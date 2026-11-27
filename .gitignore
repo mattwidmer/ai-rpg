@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+llm_log.jsonl
+database/world.db
