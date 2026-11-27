@@ -231,4 +231,9 @@ streets/fields/water of that region.
   buy from shopkeepers, fight what hunts him, harvest and catch what grows and lives,
   and reach a hard border at the block's edge without the world ending.
 
-OUTPUT — the complete world as one JSON object, nothing else.
+The whole world is built in batches (region by region, or cell by cell): each
+batch outputs the rows for its slice as one JSON object under the same table
+keys, and every cross-reference resolves to a row already in the database or
+in the current batch. References never point forward at ungenerated content.
+
+OUTPUT — the requested batch of world content as one JSON object, nothing else.

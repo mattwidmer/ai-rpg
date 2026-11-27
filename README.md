@@ -16,8 +16,6 @@ context.py           DB renderers: scene, player state, world backdrop,
                      recent turns (last n=5 verbatim pairs)
 llm.py               the one shared LLM client (config at top)
 prompts/dm_core.txt  DM role + contract + narrator doctrine
-generate_world.py    pregeneration harness: schema + instructions -> stronger
-                     model -> complete world into an empty DB
 database/
   schema_design.json   the locked schema — every table and field
   schema.sql           DDL emitted 1:1 from the JSON (JSON wins)
@@ -47,17 +45,18 @@ narrated as the edge of the mapped world.
 
 1. Build an empty DB from the schema:
    `sqlite3 database/world.db < database/schema.sql`
-2. Pregenerate the world (set `GENERATOR_MODEL` in `generate_world.py` to the
-   stronger model; the game's default model is configured in `llm.py`):
-   `python generate_world.py`
+2. Generate the world in reviewable batches: an external agent works from
+   `database/schema_design.json` + `database/world_generation.md`, writing
+   region-by-region (or cell-by-cell) JSON into the DB for review.
 3. Play:
    `python run_turn.py`            # interactive
    `python run_turn.py "I look around."`   # one shot
 
 ## Design decisions (V4 -> V5)
 
-- **Pregeneration, not on-the-fly.** A stronger model builds the whole world
-  from `schema_design.json` + `world_generation.md`; play never creates content.
+- **Pregeneration, not on-the-fly.** The world is built before play in
+  reviewable batches from `schema_design.json` + `world_generation.md`
+  (no generation code lives in the game); play never creates content.
 - **One turn architecture.** The question tree is the only path — the staged
   planner/executor and the legacy function-calling loop are gone.
 - **No admin mode, no agent tools.** `engine.py` is called directly by code;
