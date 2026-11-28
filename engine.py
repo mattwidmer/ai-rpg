@@ -51,13 +51,17 @@ def _all_tables(db):
 
 
 def _json_field(row, field):
-    v = row.get(field)
+    v = _g(row, field)
     if v is None:
         return []
     try:
         out = json.loads(v)
         return out if isinstance(out, list) else []
     except (ValueError, TypeError):
+        # Fallback: handle "a, b, c" as a list (generation tolerance)
+        if isinstance(v, str) and v.strip():
+            parts = [p.strip().strip('"').strip("'") for p in v.split(",")]
+            return [p for p in parts if p]
         return []
 
 
@@ -86,15 +90,128 @@ def _find_item(db, name):
 def _max_hp(row):
     if "max_hp" in row and row["max_hp"] is not None:
         return row["max_hp"]
-    vit = row.get("vitality") or 0
+    vit = _g(row, "vitality") or 0
     return 100 + 10 * vit
 
 
-def _dodge_pct(row, table):
+# --- equipment stat stacking ---------------------------------------------------
+
+def _g(row, key, default=None):
+    """Safe get for both dict and sqlite3.Row."""
+    if isinstance(row, dict):
+        return row.get(key, default)
+    try:
+        return row[key]
+    except (IndexError, KeyError):
+        return default
+
+def _item_enchantments(db, item_name):
+    """Return list of enchantment rows attached to an item."""
+    table, row = _find_item(db, item_name)
+    if row is None:
+        return []
+    out = []
+    for en_name in _json_field(row, "enchantments"):
+        en_row = _row(db, "enchantments", en_name)
+        if en_row is not None:
+            out.append(en_row)
+    return out
+
+
+def _equipment_stat_bonus(db, npc_row, stat_name):
+    """Sum a stat bonus from all equipped items' enchantments."""
+    total = 0
+    for col in SLOT_COLUMNS:
+        item_name = _g(npc_row, col)
+        if not item_name:
+            continue
+        for en in _item_enchantments(db, item_name):
+            v = en.get(stat_name)
+            if v:
+                total += v
+    return total
+
+
+def _effective_stat(db, npc_row, stat_name):
+    """Base stat + equipment enchantment bonuses."""
+    return (_g(npc_row, stat_name) or 0) + _equipment_stat_bonus(db, npc_row, stat_name)
+
+
+def _weapon_damage_bonus(db, npc_row):
+    """Flat damage bonus from the equipped weapon's enchantments."""
+    weapon_name = _g(npc_row, "equipped_weapon")
+    if not weapon_name:
+        return 0
+    total = 0
+    for en in _item_enchantments(db, weapon_name):
+        v = en.get("damage")
+        if v:
+            total += v
+    return total
+
+
+def _armor_damage_reduction(db, npc_row):
+    """Total percentage damage reduction from equipped armor + defense enchantments."""
+    total = 0
+    for slot in ARMOR_SLOTS:
+        item_name = _g(npc_row, f"armor_{slot}")
+        if not item_name:
+            continue
+        table, row = _find_item(db, item_name)
+        if row is None or table != "armor":
+            continue
+        total += (_g(row, "damage_reduction") or 0)
+        for en in _item_enchantments(db, item_name):
+            v = en.get("defense")
+            if v:
+                total += v
+    return total
+
+
+def _speed_bonus(db, npc_row):
+    """Speed bonus from equipped items' enchantments (adds to agility for dodge)."""
+    total = 0
+    for col in SLOT_COLUMNS:
+        item_name = _g(npc_row, col)
+        if not item_name:
+            continue
+        for en in _item_enchantments(db, item_name):
+            v = en.get("speed")
+            if v:
+                total += v
+    return total
+
+
+def _effective_max_hp(db, npc_row):
+    """Max HP including vitality jewelry bonuses."""
+    vit = _effective_stat(db, npc_row, "vitality")
+    return 100 + 10 * vit
+
+
+def _effective_max_mp(db, npc_row):
+    """Max MP including arcana jewelry bonuses."""
+    arc = _effective_stat(db, npc_row, "arcana")
+    return 100 + 10 * arc
+
+
+def _cap_current_to_max(db, npc_row):
+    """After equipment change, cap current HP/MP to the new effective max."""
+    name = npc_row["name"]
+    cur_hp = db.execute("SELECT current_hp FROM npcs WHERE name=?", (name,)).fetchone()
+    cur_mp = db.execute("SELECT current_mp FROM npcs WHERE name=?", (name,)).fetchone()
+    max_hp = _effective_max_hp(db, npc_row)
+    max_mp = _effective_max_mp(db, npc_row)
+    if cur_hp and cur_hp[0] is not None and cur_hp[0] > max_hp:
+        db.execute("UPDATE npcs SET current_hp=? WHERE name=?", (max_hp, name))
+    if cur_mp and cur_mp[0] is not None and cur_mp[0] > max_mp:
+        db.execute("UPDATE npcs SET current_mp=? WHERE name=?", (max_mp, name))
+
+
+def _dodge_pct(db, row, table):
     """Monsters have no stats — basal dodge only."""
     if table != "npcs":
         return 10
-    agi = row.get("agility") or 0
+    agi = _effective_stat(db, row, "agility") + _speed_bonus(db, row)
     return min(10 + 5 * agi, 95)
 
 
@@ -138,7 +255,7 @@ def _cell_summary(db, x, y):
     if r is None:
         return f"No cell at ({x},{y})."
     key = f"{x},{y}"
-    lines = [f"Cell ({key}) — {r.get('region', '?')}, {r.get('terrain', '?')}"]
+    lines = [f"Cell ({key}) — {_g(r, 'region', '?')}, {_g(r, 'terrain', '?')}"]
     cur = db.execute("SELECT name, role FROM npcs WHERE x=? AND y=?", (x, y))
     npcs = [f"{n}" + (f" ({role})" if role else "") for n, role in cur.fetchall()]
     lines.append(f"Npcs: {', '.join(npcs) or 'none'}")
@@ -197,7 +314,7 @@ def search_db(db, **args):
         return f"No matches for {words} in any table."
     lines = []
     for _, table, row, hits in scored[:8]:
-        label = f"{row.get('x')},{row.get('y')}" if "name" not in row else row["name"]
+        label = f"{_g(row, 'x')},{_g(row, 'y')}" if "name" not in row.keys() else row["name"]
         fields = ", ".join(sorted({c for cs in hits.values() for c in cs}))
         lines.append(f"{table}.{label}: matched {', '.join(hits)} in {fields}")
     return "\n".join(lines)
@@ -304,22 +421,26 @@ def attack(db, **args):
     move_row = _row(db, "attack_moves", move_name)
     if move_row is None or move_name not in moves:
         return f"'{move_name}' is not one of {arow['name']}'s attack_moves: {moves}."
-    dodge = _dodge_pct(trow, target)
+    dodge = _dodge_pct(db, trow, target)
     if random.randint(1, 100) <= dodge:
         return f"DODGED — {trow['name']} avoids {move_name} ({dodge}% chance)."
     base = move_row["damage"] or 0
-    mult = 1 + (arow.get("strength") or 0) / 10 if attacker == "npcs" else 1
-    dmg = base * mult
-    fort = trow.get("fortitude") or 0
-    dmg *= 1 - (fort / 2) / 100
+    str_eff = _effective_stat(db, arow, "strength") if attacker == "npcs" else 0
+    mult = 1 + str_eff / 10
+    weapon_bonus = _weapon_damage_bonus(db, arow) if attacker == "npcs" else 0
+    dmg = base * mult + weapon_bonus
+    fort_eff = _effective_stat(db, trow, "fortitude") if target == "npcs" else (_g(trow, "fortitude") or 0)
+    armor_red = _armor_damage_reduction(db, trow) if target == "npcs" else 0
+    total_reduction = min((fort_eff / 2) + armor_red, 80)
+    dmg *= (1 - total_reduction / 100)
     dmg = max(1, int(dmg))
-    hp = (trow.get("current_hp") or _max_hp(trow)) - dmg
+    hp = (_g(trow, "current_hp") or _max_hp(trow)) - dmg
     db.execute(f"UPDATE {target} SET current_hp=? WHERE name=?", (hp, trow["name"]))
     if hp <= 0:
         loot = _handle_death(db, attacker, arow, target, trow)
         extra = f" Loot to {arow['name']}: {', '.join(loot)}." if loot else ""
         return f"KILL — {trow['name']} dies from {move_name} ({dmg} damage).{extra}"
-    mx = _max_hp(trow)
+    mx = _effective_max_hp(db, trow) if target == "npcs" else _max_hp(trow)
     return (f"HIT — {arow['name']}'s {move_name} hits {trow['name']} for {dmg}. "
             f"{trow['name']} is at {hp}/{mx}.")
 
@@ -336,31 +457,35 @@ def cast_spell(db, **args):
     spell = _row(db, "spells", spell_name)
     if spell is None or (known and spell_name not in [str(k) for k in known]):
         return f"'{spell_name}' is not in {caster['name']}'s spells_known: {known}."
-    cost = spell.get("mp_cost") or 0
-    mp = caster.get("current_mp") or 0
+    cost = _g(spell, "mp_cost") or 0
+    mp = _g(caster, "current_mp") or 0
     if mp < cost:
         return f"Not enough MP — {caster['name']} has {mp}, the spell costs {cost}."
     db.execute("UPDATE npcs SET current_mp=? WHERE name=?", (mp - cost, caster["name"]))
-    if spell.get("damage") is None:
+    if _g(spell, "damage") is None:
         return (f"CAST — {caster['name']} casts {spell_name} (MP now {mp - cost}). "
-                f"{spell.get('description', '')}")
+                f"{_g(spell, 'description', '')}")
     target, trow = _find_combatant(db, target_name)
     if target is None:
         db.execute("UPDATE npcs SET current_mp=? WHERE name=?", (mp, caster["name"]))  # refund
         return f"No valid target named '{target_name}' — MP refunded."
-    dodge = _dodge_pct(trow, target)
+    dodge = _dodge_pct(db, trow, target)
     if random.randint(1, 100) <= dodge:
         return f"DODGED — {trow['name']} avoids {spell_name} ({dodge}% chance)."
-    dmg = (spell["damage"] or 0) * (1 + (caster.get("wisdom") or 0) / 10)
-    fort = trow.get("fortitude") or 0
-    dmg = max(1, int(dmg * (1 - (fort / 2) / 100)))
-    hp = (trow.get("current_hp") or _max_hp(trow)) - dmg
+    wis_eff = _effective_stat(db, caster, "wisdom")
+    fort_eff = _effective_stat(db, trow, "fortitude") if target == "npcs" else (_g(trow, "fortitude") or 0)
+    armor_red = _armor_damage_reduction(db, trow) if target == "npcs" else 0
+    total_reduction = min((fort_eff / 2) + armor_red, 80)
+    dmg = (spell["damage"] or 0) * (1 + wis_eff / 10)
+    dmg *= (1 - total_reduction / 100)
+    dmg = max(1, int(dmg))
+    hp = (_g(trow, "current_hp") or _max_hp(trow)) - dmg
     db.execute(f"UPDATE {target} SET current_hp=? WHERE name=?", (hp, trow["name"]))
     if hp <= 0:
         loot = _handle_death(db, "npcs", caster, target, trow)
         extra = f" Loot to {caster['name']}: {', '.join(loot)}." if loot else ""
         return f"KILL — {trow['name']} dies from {spell_name} ({dmg} damage).{extra}"
-    mx = _max_hp(trow)
+    mx = _effective_max_hp(db, trow) if target == "npcs" else _max_hp(trow)
     return (f"HIT — {caster['name']}'s {spell_name} hits {trow['name']} for {dmg}. "
             f"{trow['name']} is at {hp}/{mx}.")
 
@@ -374,7 +499,7 @@ def move_item(db, **args):
     table, row = _find_item(db, name)
     if row is None:
         return f"No item named '{name}' in items, weapons, armor, or crafting_materials."
-    holder = row.get("holder")
+    holder = _g(row, "holder")
     if holder != src:
         return f"'{name}' is held by '{holder}', not '{src}'."
     _set_holder(db, table, name, dst)
@@ -390,19 +515,20 @@ def trade(db, **args):
     table, row = _find_item(db, name)
     if row is None:
         return f"No item named '{name}'."
-    if row.get("holder") != seller_n:
-        return f"'{name}' is not in {seller_n}'s keeping (held by '{row.get('holder')}')."
+    if _g(row, "holder") != seller_n:
+        return f"'{name}' is not in {seller_n}'s keeping (held by '{_g(row, 'holder')}')."
     buyer = _row(db, "npcs", buyer_n)
     seller = _row(db, "npcs", seller_n)
     if buyer is None or seller is None:
         return f"Buyer and seller must both be npcs."
-    value = row.get("value") or 0
-    price = max(0, round(value * (1 - (seller.get("charisma") or 0) / 20)))
-    bgold = buyer.get("gold") or 0
+    value = _g(row, "value") or 0
+    charisma_eff = min(_effective_stat(db, seller, "charisma"), 10)
+    price = max(0, round(value * (1 - charisma_eff / 20)))
+    bgold = _g(buyer, "gold") or 0
     if bgold < price:
         return f"REFUSED — {buyer_n} has {bgold} gold; the price is {price}."
     db.execute("UPDATE npcs SET gold=? WHERE name=?", (bgold - price, buyer_n))
-    sgold = seller.get("gold") or 0
+    sgold = _g(seller, "gold") or 0
     db.execute("UPDATE npcs SET gold=? WHERE name=?", (sgold + price, seller_n))
     _set_holder(db, table, name, buyer_n)
     return f"SOLD — {buyer_n} buys {name} from {seller_n} for {price} gold."
@@ -422,7 +548,7 @@ def equip_to(db, **args):
     if table == "weapons":
         slot_col = "equipped_weapon"
     else:
-        slot = (row.get("slot") or "").strip()
+        slot = (_g(row, "slot") or "").strip()
         if table == "armor" and slot not in ARMOR_SLOTS:
             return f"'{item_n}' has no valid armor slot (got '{slot}')."
         if table == "items" and slot not in JEWELRY_SLOTS:
@@ -430,16 +556,18 @@ def equip_to(db, **args):
         # armor rows carry the bare slot name ("chest") — the npc column
         # is prefixed ("armor_chest"); jewelry slots are already columns
         slot_col = f"armor_{slot}" if table == "armor" else slot
-    floor = f"{npc.get('x')},{npc.get('y')}"
-    if row.get("holder") not in (npc_n, floor):
-        return f"'{item_n}' is not in {npc_n}'s inventory or on their cell floor (held by '{row.get('holder')}')."
-    old = npc.get(slot_col)
+    floor = f"{_g(npc, 'x')},{_g(npc, 'y')}"
+    if _g(row, "holder") not in (npc_n, floor):
+        return f"'{item_n}' is not in {npc_n}'s inventory or on their cell floor (held by '{_g(row, 'holder')}')."
+    old = _g(npc, slot_col)
     if old:
         old_table, _ = _find_item(db, old)
         if old_table:
             _set_holder(db, old_table, old, npc_n)  # back to inventory
     db.execute(f"UPDATE npcs SET {slot_col}=? WHERE name=?", (item_n, npc_n))
     _set_holder(db, table, item_n, npc_n)
+    fresh = _row(db, "npcs", npc_n)
+    _cap_current_to_max(db, fresh)
     return f"EQUIPPED — {npc_n} wears {item_n} in {slot_col}" + (f"; {old} returned to inventory." if old else ".")
 
 
@@ -454,14 +582,16 @@ def unequip_from(db, **args):
     col = f"armor_{slot}" if slot in ARMOR_SLOTS else slot
     if col not in SLOT_COLUMNS:
         return f"'{slot}' is not a valid slot: {', '.join(SLOT_COLUMNS)}."
-    item_n = npc.get(col)
+    item_n = _g(npc, col)
     if not item_n:
         return f"{npc_n} has nothing equipped in {col}."
     table, _ = _find_item(db, item_n)
-    floor = f"{npc.get('x')},{npc.get('y')}"
+    floor = f"{_g(npc, 'x')},{_g(npc, 'y')}"
     db.execute(f"UPDATE npcs SET {col}=NULL WHERE name=?", (npc_n,))
     if table:
         _set_holder(db, table, item_n, floor)
+    fresh = _row(db, "npcs", npc_n)
+    _cap_current_to_max(db, fresh)
     return f"DROPPED — {item_n} lies on the floor of ({floor})."
 
 
@@ -473,9 +603,9 @@ def harvest(db, **args):
     plant = _row(db, "plants", plant_n)
     if plant is None:
         return f"No plant named '{plant_n}'."
-    if plant.get("harvest_ready") != 1:
+    if _g(plant, "harvest_ready") != 1:
         return (f"NOT READY — {plant_n} is on cooldown "
-                f"({plant.get('current_cooldown')} turns remaining).")
+                f"({_g(plant, 'current_cooldown')} turns remaining).")
     npc = _row(db, "npcs", collector)
     if npc is None:
         return f"No npc named '{collector}'."
@@ -485,8 +615,8 @@ def harvest(db, **args):
             _set_holder(db, "crafting_materials", m, collector)
             got.append(m)
     db.execute("UPDATE plants SET current_cooldown=?, harvest_ready=0 WHERE name=?",
-               (plant.get("cooldown") or 0, plant_n))
-    return f"HARVESTED — {collector} gathers {', '.join(got) or 'nothing'}; {plant_n} regrows in {plant.get('cooldown')} turns."
+               (_g(plant, "cooldown") or 0, plant_n))
+    return f"HARVESTED — {collector} gathers {', '.join(got) or 'nothing'}; {plant_n} regrows in {_g(plant, 'cooldown')} turns."
 
 
 # === catch_critter ==============================================================
@@ -497,15 +627,15 @@ def catch_critter(db, **args):
     crit = _row(db, "critters", crit_n)
     if crit is None:
         return f"No critter named '{crit_n}'."
-    if crit.get("catchable") != 1:
+    if _g(crit, "catchable") != 1:
         return f"'{crit_n}' is not catchable."
     npc = _row(db, "npcs", catcher)
     if npc is None:
         return f"No npc named '{catcher}'."
     # Escape roll: 10% per point the critter's agility exceeds the catcher's,
     # capped at 50%. A fail leaves the critter in the cell — it got away.
-    catch_agi = npc.get("agility") or 0
-    crit_agi = crit.get("agility")
+    catch_agi = _g(npc, "agility") or 0
+    crit_agi = _g(crit, "agility")
     if crit_agi is None:
         crit_agi = 2   # unlisted critters are at least a little quick
     escape_pct = min(max(0, crit_agi - catch_agi) * 10, 50)
@@ -529,13 +659,13 @@ def tame_critter(db, **args):
     crit = _row(db, "critters", crit_n)
     if crit is None:
         return f"No critter named '{crit_n}'."
-    if crit.get("tameable") != 1:
+    if _g(crit, "tameable") != 1:
         return f"'{crit_n}' cannot be tamed."
     npc = _row(db, "npcs", tamer)
     if npc is None:
         return f"No npc named '{tamer}'."
     db.execute("UPDATE critters SET tamed=1 WHERE name=?", (crit_n,))
-    req = crit.get("tame_requirements")
+    req = _g(crit, "tame_requirements")
     return f"TAMED — {crit_n} follows {tamer} now." + (f" (Requirements were: {req})" if req else "")
 
 
@@ -560,6 +690,50 @@ def advance_time(db, **args):
             + (f" Ready to harvest: {', '.join(ready_now)}." if ready_now else ""))
 
 
+# === complete_quest_step ==========================================================
+
+def complete_quest_step(db, **args):
+    quest_n = str(args.get("quest", "")).strip()
+    try:
+        step_n = int(args.get("step", 0))
+    except (TypeError, ValueError):
+        return "step must be a number."
+    player = _row(db, "npcs", str(args.get("player", "")).strip())
+    if player is None:
+        return f"No player named '{args.get('player')}'."
+    # Verify quest exists
+    quest = db.execute("SELECT * FROM quests WHERE name=?", (quest_n,)).fetchone()
+    if quest is None:
+        return f"No quest named '{quest_n}'."
+    # Verify this step exists
+    step_row = db.execute("SELECT * FROM quest_steps WHERE quest=? AND step=?", (quest_n, step_n)).fetchone()
+    if step_row is None:
+        return f"Quest '{quest_n}' has no step {step_n}."
+    # Check player is in the right cell
+    pcell = f"{player['x']},{player['y']}"
+    if _g(step_row, "cell") != pcell:
+        return f"Step {step_n} of '{quest_n}' takes place at {_g(step_row, 'cell')}, not {pcell}."
+    # Check it's the next incomplete step (in order)
+    if _g(step_row, "completed") == 1:
+        return f"Step {step_n} of '{quest_n}' is already complete."
+    prev = db.execute("SELECT * FROM quest_steps WHERE quest=? AND step=?", (quest_n, step_n - 1)).fetchone()
+    if prev is not None and _g(prev, "completed") != 1:
+        return f"Step {step_n} is locked — complete step {step_n - 1} first."
+    # Mark complete
+    db.execute("UPDATE quest_steps SET completed=1 WHERE quest=? AND step=?", (quest_n, step_n))
+    # Check if this was the final step
+    nxt = db.execute("SELECT * FROM quest_steps WHERE quest=? AND step=?", (quest_n, step_n + 1)).fetchone()
+    if nxt is None:
+        reward = _g(quest, "reward") or ""
+        gold_reward = _g(quest, "reward_gold") or 0
+        if gold_reward > 0:
+            new_gold = (_g(player, "gold") or 0) + gold_reward
+            db.execute("UPDATE npcs SET gold=? WHERE name=?", (new_gold, player["name"]))
+            return f"QUEST COMPLETE — '{quest_n}' is finished. Reward: {reward} (+{gold_reward} gold; now {new_gold})."
+        return f"QUEST COMPLETE — '{quest_n}' is finished. Reward: {reward}" if reward else f"QUEST COMPLETE — '{quest_n}' is finished."
+    return f"STEP DONE — Step {step_n} of '{quest_n}' complete. Next: step {step_n + 1} at {_g(nxt, 'cell')}."
+
+
 # --- debug CLI -------------------------------------------------------------------
 
 FUNCTIONS = {
@@ -579,6 +753,7 @@ FUNCTIONS = {
     "catch_critter": catch_critter,
     "tame_critter": tame_critter,
     "advance_time": advance_time,
+    "complete_quest_step": complete_quest_step,
 }
 
 

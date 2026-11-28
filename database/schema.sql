@@ -106,11 +106,11 @@ CREATE TABLE npc_races (
     description  TEXT                   -- what they look like + how they live and behave — every member is written from this field
 );
 
--- random_events — mundane everyday flavor, zero consequence. Odds are hardcoded in the engine, not stored.
+-- random_events — mundane everyday flavor, zero consequence. Cell-specific.
 CREATE TABLE random_events (
     name         TEXT PRIMARY KEY,      -- "Starling Flock"
-    description  TEXT,                  -- what happens, who's involved, the scene — prose, no reward fields
-    region       TEXT                   -- → regions.name — where it can fire
+    description  TEXT,                  -- a complete small scene — who's involved, what happens, how it ends harmlessly
+    cell         TEXT                   -- "x,y" — the cell where this event can fire
 );
 
 -- regions — the designed countries; cells point here by name
@@ -234,7 +234,22 @@ CREATE TABLE plants (
 -- ground_clutter — decoration, never changes, not takeable
 CREATE TABLE ground_clutter (
     name         TEXT PRIMARY KEY,      -- what you'd point at and say
-    definition   TEXT,                  -- what it actually is / looks like
+    description  TEXT,                  -- what it actually is / looks like
     cell         TEXT,                  -- "x,y" — the cell this clutter sits in
     location_in_cell TEXT               -- exact in-cell position — a static thing has one true spot
+);
+
+CREATE TABLE quests (
+    name         TEXT PRIMARY KEY,      -- quest name
+    description  TEXT NOT NULL,         -- what the quest is about (1-2 sentences)
+    reward       TEXT                   -- what the player gets on completion (text, DM narrates)
+);
+
+CREATE TABLE quest_steps (
+    quest        TEXT NOT NULL,         -- references quests.name
+    step         INTEGER NOT NULL,      -- step number (1, 2, 3...)
+    cell         TEXT NOT NULL,         -- "x,y" — the cell where this step takes place
+    prompt       TEXT NOT NULL,         -- what the player must do (shown in context)
+    completed    INTEGER DEFAULT 0,     -- 0 = not done, 1 = done
+    PRIMARY KEY (quest, step)
 );

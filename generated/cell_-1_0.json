@@ -1,0 +1,241 @@
+{
+  "cells": [
+    {"x": -1, "y": 0, "region": "Windswept Plains", "terrain": "gravel road, open grass", "cell_type": "crossroads", "discovered": 0}
+  ],
+  "buildings": [
+    {
+      "name": "The Cart Stall",
+      "description": "An open-sided shed with a timber frame and thatched roof. Tools hang from the eaves. A workbench sits in the center with a half-repaired wagon wheel on it.",
+      "interior": "One open room. Workbench, tool rack, a stack of spare parts (wheels, axles, wooden spokes). A cot in the back corner for sleeping. Smells of linseed oil and wood shavings.",
+      "cell": "-1,0",
+      "location_in_cell": "north side of the crossroads, facing the west road",
+      "owner": "Pettibone"
+    },
+    {
+      "name": "The Wayshrine",
+      "description": "A flat-topped stone marker, waist-high, with a shallow carved basin on top. A few faded ribbons tied to a nail driven in the side. Moss on the north face.",
+      "interior": null,
+      "cell": "-1,0",
+      "location_in_cell": "where the west road meets the main square, south side",
+      "owner": null
+    }
+  ],
+  "ground_clutter": [
+    {"name": "The Stone Trough", "description": "A long granite trough, half-full of clear water. Horse flies buzz over the surface. A lead rope hangs from a ring on the near end.", "cell": "-1,0", "location_in_cell": "south of the crossroads, by the west road"},
+    {"name": "The Signpost", "description": "A timber post with three arms. Faded paint: 'WINDSWEPT PLAINS - 2 DAYS', 'BLACKSTONE - 5 DAYS', 'SUNSTONE - 9 DAYS'. A carved arrow adds 'TOILET - 10 PACE'.", "cell": "-1,0", "location_in_cell": "center of the crossroads"},
+    {"name": "A Wagon Part Stack", "description": "Three wooden wheels, two axles, a pile of iron brackets. Stacked under the Cart Stall overhang. Rust on the metal, sawdust on the wood.", "cell": "-1,0", "location_in_cell": "east side of the Cart Stall"},
+    {"name": "A Drift of Shavings", "description": "Pale wood shavings curling away from the Cart Stall door. Dry and light; a breeze moves them across the gravel.", "cell": "-1,0", "location_in_cell": "west of the Cart Stall, by the road"},
+    {"name": "A Hay Rack", "description": "A timber A-frame rack with three rows of dried hay. The bottom row is half-eaten. A rope and halter hang from the crossbar.", "cell": "-1,0", "location_in_cell": "between the trough and the Cart Stall"},
+    {"name": "The Muddy West Track", "description": "A line of deep cart ruts in the dried mud where the west road meets the gravel. The ruts are two wheels wide, four inches deep. Puddles collect in them after rain.", "cell": "-1,0", "location_in_cell": "west edge of the crossroads, where the road enters"}
+  ],
+  "npcs": [
+    {
+      "name": "Pettibone",
+      "is_player": 0,
+      "race": "Humans",
+      "x": -1, "y": 0,
+      "location_in_cell": "inside the Cart Stall, at the workbench",
+      "description": "A stocky man with a red face and oil on his forearms. Heavy wool shirt, sleeves torn off. A wedge of wood bites into his lower lip when he concentrates.",
+      "personality": "Blunt, hardworking, gruff, loyal-to-a-fault",
+      "role": "cart repairer",
+      "is_hostile": 0,
+      "fight_or_flight": 1,
+      "idle_state": "Works a wagon wheel on the bench, truing the spokes. Taps each one with a brass hammer, listening for rings.",
+      "strength": 5, "wisdom": 3, "vitality": 4, "fortitude": 4, "arcana": 1, "agility": 2, "charisma": 3,
+      "current_hp": 140, "current_mp": 110,
+      "gold": 20,
+      "attack_moves": ["backhand", "grab and throw"],
+      "spells_known": [],
+      "equipped_weapon": null,
+      "armor_head": null, "armor_chest": null, "armor_shoulders": null, "armor_arms": null, "armor_hands": null, "armor_legs": null, "armor_feet": null,
+      "necklace": null, "ring": null, "bracelet": null, "face": null
+    },
+    {
+      "name": "Yara",
+      "is_player": 0,
+      "race": "Humans",
+      "x": -1, "y": 0,
+      "location_in_cell": "by the stone trough, south side",
+      "description": "A young woman, twenty-ish, with a travel pack and a wooden staff. Dusty clothes, hair tied back with a strip of cloth. She's been walking for a while.",
+      "personality": "Polite, reserved, curious, cautious",
+      "role": null,
+      "is_hostile": 0,
+      "fight_or_flight": 0,
+      "idle_state": "Sits by the trough, drinking water, watching the west road. Her staff leans against the stone.",
+      "strength": 3, "wisdom": 4, "vitality": 3, "fortitude": 3, "arcana": 5, "agility": 4, "charisma": 3,
+      "current_hp": 130, "current_mp": 150,
+      "gold": 15,
+      "attack_moves": ["backhand", "palm strike"],
+      "spells_known": ["Spark", "Find Path", "Mute Step"],
+      "equipped_weapon": "Traveler's Staff",
+      "armor_head": null, "armor_chest": null, "armor_shoulders": null, "armor_arms": null, "armor_hands": null, "armor_legs": null, "armor_feet": null,
+      "necklace": null, "ring": null, "bracelet": null, "face": null
+    },
+    {
+      "name": "Old Fen",
+      "is_player": 0,
+      "race": "Humans",
+      "x": -1, "y": 0,
+      "location_in_cell": "on the cot inside the Cart Stall, back corner",
+      "description": "A thin man in his sixties with a grey beard and a limp. Wears a patched coat over a shirt. His hands are steady despite the shake in his left leg.",
+      "personality": "Slow, kind, forgetful, steady",
+      "role": null,
+      "is_hostile": 0,
+      "fight_or_flight": 0,
+      "idle_state": "Dozes on the cot, one boot off. Wakes if you speak loud, offers a nod, goes back to sleep.",
+      "strength": 2, "wisdom": 4, "vitality": 2, "fortitude": 3, "arcana": 1, "agility": 1, "charisma": 3,
+      "current_hp": 120, "current_mp": 110,
+      "gold": 4,
+      "attack_moves": ["backhand"],
+      "spells_known": [],
+      "equipped_weapon": null,
+      "armor_head": null, "armor_chest": null, "armor_shoulders": null, "armor_arms": null, "armor_hands": null, "armor_legs": null, "armor_feet": null,
+      "necklace": null, "ring": null, "bracelet": null, "face": null
+    }
+  ],
+  "critters": [
+    {
+      "name": "The Draft Horse",
+      "description": "A large chestnut horse with a white blaze and a thick neck. Stands tied to the hay rack, chewing slowly. Its eyes are calm and its breathing is deep. It has been here a while.",
+      "cell": "-1,0",
+      "location_in_cell": "tied to the hay rack, between it and the trough",
+      "agility": 3,
+      "catchable": 0,
+      "drops": [],
+      "tameable": 1,
+      "tame_requirements": "Feed it a Wayside Nettle (grows in a patch by the muddy west track). It needs to eat three leaves over two days.",
+      "tamed": 0
+    },
+    {
+      "name": "The Road Ravens",
+      "description": "A pair of large ravens, darker than the square crows, with a purple sheen on the breast. They sit on the Signpost and the Cart Stall roof, watching the west road for wagons.",
+      "cell": "-1,0",
+      "location_in_cell": "on the Signpost and Cart Stall roof",
+      "agility": 7,
+      "catchable": 1,
+      "drops": ["Roadraven Feather"],
+      "tameable": 0,
+      "tame_requirements": null,
+      "tamed": 0
+    }
+  ],
+  "plants": [
+    {
+      "name": "Wayside Nettle",
+      "description": "A low stinging nettle with serrated leaves and small green flowers in the leaf axils. The sting is sharp but brief. Based on common nettle. Grows in damp gravel, easy to pull.",
+      "cell": "-1,0",
+      "location_in_cell": "in a patch by the muddy west track, where the water pools",
+      "harvest": ["Wayside Nettle Leaf"],
+      "cooldown": 3,
+      "current_cooldown": 0,
+      "harvest_ready": 1
+    },
+    {
+      "name": "Gravelwhistle Grass",
+      "description": "A thin-bladed grass with a hollow stem that whistles in the wind, a high clear note. The seed heads are tight and silver. Based on wiregrass. Grows in the open gravel where nothing else takes.",
+      "cell": "-1,0",
+      "location_in_cell": "in the open gravel east of the crossroads, in a wide patch",
+      "harvest": ["Gravelwhistle Stem"],
+      "cooldown": 4,
+      "current_cooldown": 0,
+      "harvest_ready": 1
+    },
+    {
+      "name": "Shrine Moss",
+      "description": "A thick cushion of soft green moss covering the north face of the Wayshrine stone. It is always damp, even in dry weather. Small white flowers dot the surface in summer. Based on creek-side moss.",
+      "cell": "-1,0",
+      "location_in_cell": "on the north face of the Wayshrine stone",
+      "harvest": ["Shrine Moss"],
+      "cooldown": 6,
+      "current_cooldown": 0,
+      "harvest_ready": 1
+    }
+  ],
+  "monsters": [],
+  "weapons": [
+    {
+      "name": "Traveler's Staff",
+      "description": "A straight ash wood staff, six feet, with a worn groove where the hand grips. The top is rounded, not pointed. It has walked ten thousand miles and shows it in the polish.",
+      "value": 15,
+      "enchantments": [],
+      "attack_moves": ["backhand", "palm strike", "overhead swing"],
+      "holder": "Yara"
+    },
+    {
+      "name": "Pettibone's Stock: Wagon Mallet",
+      "description": "A heavy wooden mallet with a square face, for driving pegs into wheel rims. The handle is oak, the head elm. It will dent a breastplate. Leans by the door.",
+      "value": 10,
+      "enchantments": [],
+      "attack_moves": ["overhead swing", "grab and throw"],
+      "holder": "Pettibone"
+    }
+  ],
+  "armor": [
+    {
+      "name": "Pettibone's Work Coat",
+      "description": "A heavy wool coat, sleeveless over the arms, with iron studs along the shoulders. Oil-stained, patched at the elbows. Not armor, but it stops a light blow.",
+      "value": 8,
+      "slot": "chest",
+      "enchantments": [],
+      "damage_reduction": 4,
+      "holder": "Pettibone"
+    }
+  ],
+  "items": [
+    {
+      "name": "Pettibone's Stock: Axle Grease",
+      "description": "A tin of dark grease for wagon axles. Smells of tallow and iron. Keeps the metal from seizing in winter.",
+      "value": 4,
+      "slot": null,
+      "enchantments": [],
+      "holder": "Pettibone"
+    },
+    {
+      "name": "Pettibone's Stock: Iron Pegs (bundle)",
+      "description": "A bundle of wooden pegs with iron tips, for securing wheel spokes. A dozen in a cord.",
+      "value": 3,
+      "slot": null,
+      "enchantments": [],
+      "holder": "Pettibone"
+    },
+    {
+      "name": "Yara's Herb Pouch",
+      "description": "A small leather pouch at Yara's belt, stuffed with dried herbs and a few vials. The flap is stuck shut with resin. She guards it loosely.",
+      "value": 10,
+      "slot": null,
+      "enchantments": [],
+      "holder": "Yara"
+    }
+  ],
+  "crafting_materials": [
+    {
+      "name": "Wayside Nettle Leaf",
+      "description": "A bundle of dried nettle leaves, stings neutralized by the drying. Bitter, green-brown. Brewed as a tea it eases inflammation; crushed raw it numbs pain on contact.",
+      "value": 2,
+      "effect": null,
+      "holder": "-1,0"
+    },
+    {
+      "name": "Gravelwhistle Stem",
+      "description": "A bundle of the hollow grass stems, dried and straight. They ring when struck together. Good for a reed in a flute, a float in a trap, or a fine brush for ink work.",
+      "value": 2,
+      "effect": null,
+      "holder": "-1,0"
+    },
+    {
+      "name": "Shrine Moss",
+      "description": "A clump of the soft shrine moss, damp and dense. It holds water and stays fresh for weeks. Good for packing wounds, cushioning a pack, or starting a fire in wet weather.",
+      "value": 2,
+      "effect": null,
+      "holder": "-1,0"
+    },
+    {
+      "name": "Roadraven Feather",
+      "description": "A long black feather with a purple sheen, from the road ravens. Stiff shaft, broad vane. Good for a strong fletching or a cleaning brush for fine mechanisms.",
+      "value": 3,
+      "effect": null,
+      "holder": "-1,0"
+    }
+  ],
+  "enchantments": []
+}

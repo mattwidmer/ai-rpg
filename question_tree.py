@@ -202,6 +202,7 @@ R1_QUESTIONS = [
     ("de-escalate",   "Is the player trying to end, avoid, or talk down a fight? (y/n; exact name)"),
     ("building",      "Is the player entering or leaving a building? (y/n; exact name)"),
     ("chase",         "Is anyone chasing someone? (y/n; then chaser - chasee, exact names)"),
+    ("quest-step",    "Is the player completing a quest step? (y/n; exact quest name; step number)"),
     # player state
     ("move",          "Is the player moving to an adjacent cell? (y/n; the direction N, S, E, or W toward the target neighbor)"),
     ("time",          "Is the player resting, waiting, or letting time pass? (y/n)"),
@@ -289,6 +290,10 @@ def build_r2_fields(db, a):
         add("TAME", "tame.how", "How are they winning its trust? (a few words, no commas)")
     if _affirm(a.get("harvest")) is True:
         add("HARVEST", "harvest.reach", "Is the plant in reach and safe to pick from where they stand? (y/n)")
+    if _affirm(a.get("quest-step")) is True:
+        add("QUEST", "quest.how", "How exactly does the player complete this step? (a few words, no commas)")
+        add("QUEST", "quest.confirmed",
+            "Does the scene support that this step is genuinely done — right action, right place, right time? (y/n)")
     if _affirm(a.get("building")) is True:
         add("BUILDING", "building.dir", "Entering (1) or leaving (0)?")
         add("BUILDING", "building.open", "Is it open and accessible right now? (y/n)")
@@ -344,7 +349,7 @@ def _player_line(db, s):
         inv += [r[0] for r in db.execute(f"SELECT name FROM {t} WHERE holder=?", (p["name"],))]
     moves = ", ".join(json.loads(p.get("attack_moves") or "[]")) or "none"
     spells = ", ".join(json.loads(p.get("spells_known") or "[]")) or "none"
-    return (f"{p['name']} — HP {p.get('current_hp')}, MP {p.get('current_mp')}, gold {p.get('gold')}, "
+    return (f"YOU ({p['name']}) — HP {p.get('current_hp')}, MP {p.get('current_mp')}, gold {p.get('gold')}, "
             f"agility {p.get('agility')}, weapon {p.get('equipped_weapon') or 'none'}, armor {armor}, "
             f"moves: {moves}, spells: {spells}, carrying: {', '.join(inv) or 'none'}")
 
@@ -399,6 +404,10 @@ def _cell_table(db, s):
     line("plants", s["plants"], fmt_plant)
     line("floor", s["floor"], lambda r: r["name"])
     line("clutter", s["clutter"], lambda r: r["name"])
+    # Active quest steps in this cell
+    qsteps = [dict(zip([d[0] for d in db.execute("SELECT * FROM quest_steps").description], r))
+              for r in db.execute("SELECT * FROM quest_steps WHERE cell=? AND completed=0 ORDER BY quest, step", (s['key'],))]
+    line("quest-steps", qsteps, lambda r: f"{r['quest']} step {r['step']}: {r['prompt']}")
     for label, nx, ny in [("north", s["x"], s["y"] + 1), ("south", s["x"], s["y"] - 1),
                           ("east", s["x"] + 1, s["y"]), ("west", s["x"] - 1, s["y"])]:
         n = _row_dict(db, "SELECT * FROM cells WHERE x=? AND y=?", (nx, ny))
@@ -1031,7 +1040,7 @@ def run_turn(player_input, db):
     # EXECUTE — deterministic tool activation in fixed order
     PATHWAY_ORDER = ["TIME", "MOVE", "CHASE", "COMBAT", "DE-ESCALATE", "THREATEN",
                      "TALK", "TRADE", "BUILDING", "HARVEST", "CATCH", "TAME",
-                     "INSPECT", "ITEM"]
+                     "QUEST", "INSPECT", "ITEM"]
     calls = []
     enemy_retal = None             # COMBAT retaliation state, executed post-loop
     gate_reasons = {}              # DEBUG: key -> the model's inline reason
@@ -1233,6 +1242,25 @@ def run_turn(player_input, db):
             calls.append({"fn": engine.tame_critter, "args": {"name": critter, "tamer": p_name}})
             if how:
                 events.append(f"engine -> TAME — the player wins {critter}'s trust: {how}")
+        elif pw == "QUEST":
+            # R1 format: "y; QuestName; stepNumber"
+            parts = [p.strip() for p in v("quest-step").split(";")]
+            qname = parts[1] if len(parts) > 1 else ""
+            snum = parts[2] if len(parts) > 2 else "0"
+            if not qname:
+                continue
+            ok, why = _gate(v2("quest.confirmed"))
+            gate_reasons["quest.confirmed"] = why
+            if ok is False:
+                events.append(f"engine -> the quest step is not genuinely complete; "
+                              f"the scene does not support it."
+                              + (f" Model's reason: {why}." if why else ""))
+                continue
+            how = v2("quest.how")
+            calls.append({"fn": engine.complete_quest_step, "args": {
+                "quest": qname, "step": snum, "player": p_name}})
+            if how:
+                events.append(f"engine -> QUEST — the player completes the step: {how}")
         elif pw == "INSPECT":
             tgt = _names_from(v("inspect"))[0]
             why = v2("inspect.why")

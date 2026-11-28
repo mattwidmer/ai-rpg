@@ -162,7 +162,9 @@ def get_compact_cell_summary(db, x, y):
     npcs = [dict(zip([d[0] for d in db.execute("SELECT * FROM npcs").description], r))
             for r in db.execute("SELECT * FROM npcs WHERE x=? AND y=? ORDER BY name", (x, y))]
     def fmt_npc(r):
-        who = "player" if r.get("is_player") else ("hostile" if r.get("is_hostile") else r.get("role") or "npc")
+        if r.get("is_player"):
+            return f"YOU ({r['name']})"
+        who = "hostile" if r.get("is_hostile") else r.get("role") or "npc"
         return f"{r['name']} ({who})"
     line("npcs", npcs, fmt_npc)
 
@@ -186,6 +188,11 @@ def get_compact_cell_summary(db, x, y):
         return f"{r['name']} ({state})"
     line("plants", p, fmt_plant)
     line("clutter", block_rows("ground_clutter"), lambda r: r["name"])
+
+    # Quest steps active in this cell
+    qsteps = [dict(zip([d[0] for d in db.execute("SELECT * FROM quest_steps").description], r))
+              for r in db.execute("SELECT * FROM quest_steps WHERE cell=? AND completed=0 ORDER BY quest, step", (key,))]
+    line("quest steps", qsteps, lambda r: f"{r['quest']} step {r['step']}: {r['prompt']}")
 
     floor = []
     for table in HOLDABLE_TABLES:

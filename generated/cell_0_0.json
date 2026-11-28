@@ -1,0 +1,397 @@
+{
+  "cells": [
+    {"x": 0, "y": 0, "region": "Windswept Plains", "terrain": "packed earth, stone-paved square", "cell_type": "market", "discovered": 1}
+  ],
+  "buildings": [
+    {
+      "name": "Hartwell's General Store",
+      "description": "A wide timber-and-stone building with a sagging awning over the front door. Shelves visible through the window: jars, tools, cloth, rope. A bell over the door.",
+      "interior": "Three rooms deep. Front room is the shop — wooden shelves, a counter with a scale, jars of salve and dried herb. Back room is storage, stacked crates. A narrow stairs up to a loft. Smells of tallow and dried leaf.",
+      "cell": "0,0",
+      "location_in_cell": "north side of the square, facing the well",
+      "owner": "Hartwell"
+    },
+    {
+      "name": "The Anvil & Blade",
+      "description": "A squat stone building with a wide open front — half smithy, half shop. The forge is always lit, casting orange light across the displayed weapons. A rack of blades and armor plates lines the back wall.",
+      "interior": "One long room. Forge on the left, anvil in the center, display racks along the right wall. The back half is a smaller shelf of finished goods: swords, axes, breastplates, shields. Heat and the smell of coal and hot iron.",
+      "cell": "0,0",
+      "location_in_cell": "east side of the square, next to the well",
+      "owner": "Brennick"
+    }
+  ],
+  "ground_clutter": [
+    {"name": "The Central Well", "description": "A stone-rimmed well with a wooden head and rope pulley. The bucket hangs half-full. A worn groove in the lifting handle from years of use.", "cell": "0,0", "location_in_cell": "center of the square"},
+    {"name": "The Notice Board", "description": "A timber post with a flat board. Three notices pinned up: a lost cow, a request for a thatcher, a warning about foxes in the henhouse. Sun-bleached paper.", "cell": "0,0", "location_in_cell": "south side of the square, near the well"},
+    {"name": "A Market Cart", "description": "A two-wheeled wooden cart with a canvas cover, currently empty. The left wheel wobbles. A few dried apple cores in the bottom.", "cell": "0,0", "location_in_cell": "west edge of the square, by the road"},
+    {"name": "The Bread Oven Mound", "description": "A round stone mound with a dark opening, still warm. A wooden peel leans against it. The smell of fresh bread hangs in the air.", "cell": "0,0", "location_in_cell": "northwest corner of the square"},
+    {"name": "A Wooden Bench", "description": "A long timber bench, three seats wide. The middle plank is cracked. Two cups sit on it, one empty, one with cold tea.", "cell": "0,0", "location_in_cell": "south of the well, facing the square"},
+    {"name": "A Firewood Stack", "description": "Neatly split logs stacked to waist height. Oak and birch, mixed. A hatchet embedded in the top log.", "cell": "0,0", "location_in_cell": "east wall of the square, by the Anvil & Blade"}
+  ],
+  "npcs": [
+    {
+      "name": "Matthias",
+      "is_player": 1,
+      "race": "Humans",
+      "x": 0, "y": 0,
+      "location_in_cell": "center of the square, by the well",
+      "description": "Average height, lean build, sun-weathered skin. Wears a worn leather jacket over a linen shirt, trousers cuffed at the ankle, boots with cracked soles. A short sword at his hip. Dark hair cut short.",
+      "personality": "Quiet, observant, careful, patient",
+      "role": null,
+      "is_hostile": 0,
+      "fight_or_flight": 1,
+      "idle_state": "Stands by the well watching the square, hand resting on his sword hilt without meaning to.",
+      "strength": 5, "wisdom": 4, "vitality": 5, "fortitude": 4, "arcana": 3, "agility": 5, "charisma": 3,
+      "current_hp": 150, "current_mp": 130,
+      "gold": 5,
+      "attack_moves": ["backhand", "overhead swing"],
+      "spells_known": [],
+      "equipped_weapon": "Worn Shortsword",
+      "armor_head": null, "armor_chest": "Linen Tunic", "armor_shoulders": null, "armor_arms": null, "armor_hands": null, "armor_legs": null, "armor_feet": null,
+      "necklace": null, "ring": null, "bracelet": null, "face": null
+    },
+    {
+      "name": "Hartwell",
+      "is_player": 0,
+      "race": "Humans",
+      "x": 0, "y": 0,
+      "location_in_cell": "inside Hartwell's General Store, behind the counter",
+      "description": "A broad woman, fifty-ish, grey hair in a practical knot. Flour on her apron, sleeves rolled to the elbow. Reads people by their hands.",
+      "personality": "Quick-tongued, practical, generous, sharp-eyed",
+      "role": "shopkeeper",
+      "is_hostile": 0,
+      "fight_or_flight": 0,
+      "idle_state": "Wipes down the counter with a damp cloth, rearranges jars, calls out prices to herself.",
+      "strength": 3, "wisdom": 5, "vitality": 4, "fortitude": 3, "arcana": 4, "agility": 3, "charisma": 5,
+      "current_hp": 140, "current_mp": 140,
+      "gold": 45,
+      "attack_moves": ["backhand"],
+      "spells_known": ["Preserve", "Mend"],
+      "equipped_weapon": null,
+      "armor_head": null, "armor_chest": null, "armor_shoulders": null, "armor_arms": null, "armor_hands": null, "armor_legs": null, "armor_feet": null,
+      "necklace": null, "ring": null, "bracelet": null, "face": null
+    },
+    {
+      "name": "Brennick",
+      "is_player": 0,
+      "race": "Humans",
+      "x": 0, "y": 0,
+      "location_in_cell": "inside The Anvil & Blade, at the forge",
+      "description": "A heavy man, thick-armed, with a burned scar from his left ear to his jaw. Black hair greased back. Forearms mapped with small scars from flying sparks.",
+      "personality": "Proud, gruff, loyal, meticulous",
+      "role": "shopkeeper",
+      "is_hostile": 0,
+      "fight_or_flight": 1,
+      "idle_state": "Works the forge, folding a blade, testing the edge on his thumb. Murmurs to himself about temper.",
+      "strength": 6, "wisdom": 3, "vitality": 5, "fortitude": 5, "arcana": 1, "agility": 2, "charisma": 2,
+      "current_hp": 150, "current_mp": 110,
+      "gold": 60,
+      "attack_moves": ["overhead swing", "shield bash", "two-handed cleave"],
+      "spells_known": [],
+      "equipped_weapon": "Blunt Practice Blade",
+      "armor_head": null, "armor_chest": "Leather Apron", "armor_shoulders": null, "armor_arms": null, "armor_hands": "Iron Gauntlets", "armor_legs": null, "armor_feet": null,
+      "necklace": null, "ring": null, "bracelet": null, "face": null
+    },
+    {
+      "name": "Gennet",
+      "is_player": 0,
+      "race": "Humans",
+      "x": 0, "y": 0,
+      "location_in_cell": "south side of the square, by the notice board",
+      "description": "A lean man in his thirties in a leather cuirass over a plain tunic. A short sword and round shield at his belt. A notch in his front teeth.",
+      "personality": "Wary, bored, dependable, dry-humored",
+      "role": "guard",
+      "is_hostile": 0,
+      "fight_or_flight": 1,
+      "idle_state": "Leans on the notice board, shield under his arm, watching the square without really seeing it. Taps his boot against the stone.",
+      "strength": 5, "wisdom": 3, "vitality": 4, "fortitude": 4, "arcana": 1, "agility": 4, "charisma": 2,
+      "current_hp": 140, "current_mp": 110,
+      "gold": 12,
+      "attack_moves": ["backhand", "shield bash", "overhead swing"],
+      "spells_known": [],
+      "equipped_weapon": "Guard's Shortsword",
+      "armor_head": null, "armor_chest": "Leather Cuirass", "armor_shoulders": null, "armor_arms": null, "armor_hands": null, "armor_legs": null, "armor_feet": null,
+      "necklace": null, "ring": null, "bracelet": null, "face": null
+    },
+    {
+      "name": "Old Maren",
+      "is_player": 0,
+      "race": "Humans",
+      "x": 0, "y": 0,
+      "location_in_cell": "on the wooden bench, south of the well",
+      "description": "A small old woman, seventy at least, with a shawl pinned at the shoulder and a basket of dried herbs on her lap. Milky eyes, steady hands.",
+      "personality": "Patient, kind, stubborn, wise",
+      "role": null,
+      "is_hostile": 0,
+      "fight_or_flight": 0,
+      "idle_state": "Sits on the bench sorting herbs in her basket, talking to no one in particular.",
+      "strength": 1, "wisdom": 6, "vitality": 2, "fortitude": 3, "arcana": 5, "agility": 1, "charisma": 4,
+      "current_hp": 120, "current_mp": 150,
+      "gold": 3,
+      "attack_moves": ["backhand"],
+      "spells_known": ["Mend", "Preserve"],
+      "equipped_weapon": null,
+      "armor_head": null, "armor_chest": null, "armor_shoulders": null, "armor_arms": null, "armor_hands": null, "armor_legs": null, "armor_feet": null,
+      "necklace": null, "ring": null, "bracelet": null, "face": null
+    },
+    {
+      "name": "Pip",
+      "is_player": 0,
+      "race": "Humans",
+      "x": 0, "y": 0,
+      "location_in_cell": "east side of the square, near the Anvil & Blade",
+      "description": "A boy of eight or nine, red-haired, with a scraped knee and an oversized tunic that belongs to someone older.",
+      "personality": "Loud, fast, curious, fearless",
+      "role": null,
+      "is_hostile": 0,
+      "fight_or_flight": 0,
+      "idle_state": "Chases the tabby cat around the well, narrating his pursuit to anyone within earshot.",
+      "strength": 2, "wisdom": 3, "vitality": 4, "fortitude": 2, "arcana": 2, "agility": 5, "charisma": 3,
+      "current_hp": 140, "current_mp": 120,
+      "gold": 1,
+      "attack_moves": ["kick", "backhand"],
+      "spells_known": [],
+      "equipped_weapon": null,
+      "armor_head": null, "armor_chest": null, "armor_shoulders": null, "armor_arms": null, "armor_hands": null, "armor_legs": null, "armor_feet": null,
+      "necklace": null, "ring": null, "bracelet": null, "face": null
+    }
+  ],
+  "critters": [
+    {
+      "name": "The Tabby",
+      "description": "A fat orange-and-white cat with a torn left ear. Moves through the square like it owns it, which for all practical purposes it does.",
+      "cell": "0,0",
+      "location_in_cell": "around the well and bench area",
+      "agility": 4,
+      "catchable": 0,
+      "drops": [],
+      "tameable": 1,
+      "tame_requirements": "Sit still, be boring, and let it come to you. A saucer of milk helps but isn't required. Takes about three days of showing up at the same time.",
+      "tamed": 0
+    },
+    {
+      "name": "The Square Crows",
+      "description": "A pair of large black crows with iridescent green sheen on the neck feathers. They perch on the notice board and the well head, watching everything with flat beady eyes.",
+      "cell": "0,0",
+      "location_in_cell": "on the notice board and well head",
+      "agility": 6,
+      "catchable": 1,
+      "drops": ["Raven Beak Tip"],
+      "tameable": 0,
+      "tame_requirements": null,
+      "tamed": 0
+    }
+  ],
+  "plants": [
+    {
+      "name": "Hartwell's Herb Pots",
+      "description": "A row of six clay pots on the windowsill of the General Store. Dried sage, a climbing mint, a small thistle with orange buds, and three others you can't name. They smell like the inside of a medicine cabinet.",
+      "cell": "0,0",
+      "location_in_cell": "windowsill of Hartwell's General Store, north wall",
+      "harvest": ["Dried Sage Leaf"],
+      "cooldown": 5,
+      "current_cooldown": 0,
+      "harvest_ready": 1
+    }
+  ],
+  "weapons": [
+    {
+      "name": "Worn Shortsword",
+      "description": "A short steel blade, slightly curved, with a leather wrap on the grip that's gone dark with sweat. The edge is dull but serviceable. The pommel is a plain iron disc.",
+      "value": 15,
+      "enchantments": [],
+      "attack_moves": ["backhand", "overhead swing"],
+      "holder": "Matthias"
+    },
+    {
+      "name": "Blunt Practice Blade",
+      "description": "A training sword with a rolled edge, no point. Heavy iron, well-balanced. The grip is wrapped in thick leather. For teaching form, not for killing.",
+      "value": 10,
+      "enchantments": [],
+      "attack_moves": ["overhead swing", "shield bash", "two-handed cleave"],
+      "holder": "Brennick"
+    },
+    {
+      "name": "Guard's Shortsword",
+      "description": "A straight short blade, military issue. The steel is good but the finish is plain — no decoration. A round pommel with a coat of arms barely visible under the polish.",
+      "value": 25,
+      "enchantments": [],
+      "attack_moves": ["backhand", "shield bash", "overhead swing"],
+      "holder": "Gennet"
+    },
+    {
+      "name": "Hartwell's Stock: Iron Shortsword",
+      "description": "A new short blade, straight and clean. Better steel than the worn ones around town. The grip is wrapped in fresh leather. For sale on the rack by the door.",
+      "value": 40,
+      "enchantments": ["Keen Edge"],
+      "attack_moves": ["backhand", "overhead swing", "palm strike"],
+      "holder": "Hartwell"
+    },
+    {
+      "name": "Brennick's Stock: Oak Club",
+      "description": "A heavy wooden club, elm, with iron caps on both ends. Not elegant, but it will break a ribs. Leans against the display rack.",
+      "value": 12,
+      "enchantments": [],
+      "attack_moves": ["overhead swing", "grab and throw"],
+      "holder": "Brennick"
+    },
+    {
+      "name": "Brennick's Stock: Steel Longsword",
+      "description": "A proper long blade, well-made. The edge holds a faint blue line — something in the quenching. Balanced for two-handed use. The finest thing on the rack.",
+      "value": 85,
+      "enchantments": ["Keen Edge"],
+      "attack_moves": ["overhead swing", "two-handed cleave", "disarming strike"],
+      "holder": "Brennick"
+    }
+  ],
+  "armor": [
+    {
+      "name": "Linen Tunic",
+      "description": "A heavy linen shirt, quilted between the layers for padding. Stiff with age and washing. Covers torso and upper arms. Better than nothing.",
+      "value": 8,
+      "slot": "chest",
+      "enchantments": [],
+      "damage_reduction": 5,
+      "holder": "Matthias"
+    },
+    {
+      "name": "Leather Apron",
+      "description": "A thick leather apron, blackened by years of forge heat. Covers the chest and upper back. Stiff, cracked at the folds. Not armor, really — just protection from sparks.",
+      "value": 5,
+      "slot": "chest",
+      "enchantments": [],
+      "damage_reduction": 3,
+      "holder": "Brennick"
+    },
+    {
+      "name": "Iron Gauntlets",
+      "description": "A pair of iron fingerless gloves with reinforced knuckles. Heavy, cold to put on in the morning. The fingers are open so he can still feel the metal he's shaping.",
+      "value": 15,
+      "slot": "hands",
+      "enchantments": [],
+      "damage_reduction": 4,
+      "holder": "Brennick"
+    },
+    {
+      "name": "Leather Cuirass",
+      "description": "A fitted leather chest piece, boiled and layered. Covers the torso from shoulder to waist. Worn but intact. A metal stud pattern across the front for stiffness.",
+      "value": 35,
+      "slot": "chest",
+      "enchantments": [],
+      "damage_reduction": 12,
+      "holder": "Gennet"
+    },
+    {
+      "name": "Brennick's Stock: Padded Jerkin",
+      "description": "A quilted cloth jacket stuffed with straw and cotton. Lightweight, flexible. The kind a farmer's son buys before he can afford real armor. Hangs on the rack by the door.",
+      "value": 15,
+      "slot": "chest",
+      "enchantments": [],
+      "damage_reduction": 8,
+      "holder": "Brennick"
+    },
+    {
+      "name": "Brennick's Stock: Leather Bootees",
+      "description": "A pair of heavy leather boots with iron toe-caps and thick soles. Ankle-high, laced up the front. Protects feet and lower shin. For sale on the lower rack.",
+      "value": 20,
+      "slot": "feet",
+      "enchantments": [],
+      "damage_reduction": 5,
+      "holder": "Brennick"
+    }
+  ],
+  "items": [
+    {
+      "name": "Healing Salve",
+      "description": "A small clay pot of green-grey salve that smells of mint and something else you can't place. Pressed into a wound it stings, then soothes. Closes minor cuts in a day.",
+      "value": 8,
+      "slot": null,
+      "enchantments": [],
+      "holder": "Hartwell"
+    },
+    {
+      "name": "Rope Coil",
+      "description": "A coil of hemp rope, twenty feet, three-finger thick. Stiff but strong. The ends are singed to stop fraying.",
+      "value": 5,
+      "slot": null,
+      "enchantments": [],
+      "holder": "Hartwell"
+    },
+    {
+      "name": "Cloth Bundle",
+      "description": "A stack of clean linen cloth, folded and pinned. Good for bandages, rags, or a shirt if you're desperate.",
+      "value": 4,
+      "slot": null,
+      "enchantments": [],
+      "holder": "Hartwell"
+    },
+    {
+      "name": "Iron Knife",
+      "description": "A heavy iron knife, six inches of blade. Not sharp enough for food, good enough for wood. The handle is a piece of Elm wood with two rivets.",
+      "value": 6,
+      "slot": null,
+      "enchantments": [],
+      "holder": "Hartwell"
+    },
+    {
+      "name": "Tallow Candles (bundle)",
+      "description": "A bundle of six tallow candles, finger-thick. Burns yellow and smoky but holds a flame in wind. The staple light source of the Plains.",
+      "value": 3,
+      "slot": null,
+      "enchantments": [],
+      "holder": "Hartwell"
+    }
+  ],
+  "crafting_materials": [
+    {
+      "name": "Dried Sage Leaf",
+      "description": "A small bundle of dried sage leaves, grey-green and crumbly. Smells sharp and clean when crushed. Comes from the herb pots on Hartwell's windowsill; harvested and dried in place.",
+      "value": 2,
+      "effect": null,
+      "holder": "0,0"
+    },
+    {
+      "name": "Raven Beak Tip",
+      "description": "The hardened tip of a crow's beak, split and flattened. Sharp enough for an awl or a coarse needle. The square crows shed them in spring; they collect in the dust under the notice board.",
+      "value": 2,
+      "effect": null,
+      "holder": "0,0"
+    }
+  ],
+  "enchantments": [
+    {
+      "name": "Keen Edge",
+      "description": "A thin blue line runs the length of the blade, visible only at an angle. Cuts go cleaner and deeper than the steel should allow. The edge doesn't chip as fast either.",
+      "damage": 4,
+      "defense": null,
+      "speed": null,
+      "vitality": null,
+      "strength": null,
+      "wisdom": null,
+      "fortitude": null,
+      "arcana": null,
+      "agility": null,
+      "charisma": null
+    }
+  ],
+  "attack_moves": [
+    {"name": "backhand", "description": "A flat-handed strike across the chin or temple. Quick, close, not very hard unless the person swinging is big.", "damage": 6},
+    {"name": "overhead swing", "description": "A two-handed arc from above, aimed at the shoulders or head. Slow to wind up, hard to miss if you see it coming.", "damage": 10},
+    {"name": "shield bash", "description": "The flat of a shield or a packed wooden board driven into the solar plexus. Staggering more than cutting.", "damage": 7},
+    {"name": "kick", "description": "A foot to the knee, gut, or head. Fast and clean if the leg is strong enough.", "damage": 5},
+    {"name": "grab and throw", "description": "Seize the arm or collar, pivot, and put the other person into the ground. Works best against someone smaller.", "damage": 8},
+    {"name": "palm strike", "description": "An open-hand hit to the throat or nose. Close range, fast, hurts more than it should.", "damage": 7},
+    {"name": "two-handed cleave", "description": "A full-body swing with a heavy blade, aimed at the torso. Committed — if you miss, you're open.", "damage": 16},
+    {"name": "disarming strike", "description": "A targeted blow to the hand or wrist holding a weapon. Not much damage, but the weapon ends up on the ground.", "damage": 4}
+  ],
+  "spells": [
+    {"name": "Spark", "description": "A small blue flame jumps from the fingertip and lands on the target surface. It catches dry kindling instantly, wood slowly, metal not at all. Fades after a minute of burning.", "damage": null, "mp_cost": 1},
+    {"name": "Warm Air", "description": "The caster cupps their hands and pushes out a current of hot air, like leaning over a hearth. It dries wet cloth in seconds, wilts fresh herbs if held too long. Lasts about a minute. Fails on stone.", "damage": null, "mp_cost": 2},
+    {"name": "Mend", "description": "The caster presses both palms to a broken surface and holds still. Hairline cracks seal, small splits close, a snapped hinge realigns. Takes ten seconds. Works on wood, cloth, leather, bone. Metal needs longer.", "damage": null, "mp_cost": 3},
+    {"name": "Preserve", "description": "A faint film of cool air settles over the food or herb, like the first breath of frost. It stops rot and keeps color for days. The surface feels cold but isn't frozen. Fails on live animals.", "damage": null, "mp_cost": 2},
+    {"name": "Find Path", "description": "The caster closes their eyes and tilts their head like they're listening. After a few seconds they point a finger in a direction. Finds the nearest person, animal, or object they can name. Range: a hundred paces. Doesn't work on magic or underground.", "damage": null, "mp_cost": 2},
+    {"name": "Mute Step", "description": "The caster touches the soles of their feet and the next several steps make no sound at all. Boots on stone, boots on gravel — nothing. Lasts about ten steps or thirty seconds. Ends with a faint puff of displaced air.", "damage": null, "mp_cost": 3},
+    {"name": "Magic Bolt", "description": "A compact ball of blue-white light shoots from the palm, straight and fast, fist-sized. On impact it flashes hot — stings like a branding iron on flesh, scorch-marks wood, chips stone close range. Fades to smoke within a second.", "damage": 12, "mp_cost": 8},
+    {"name": "Trip Field", "description": "The caster sweeps their hand along the ground and a patch of air at foot-level goes thick, like invisible mud. Anything walking through it stumbles. Lasts four seconds. Doesn't affect roots, stone, or anchored things. Looks like heat haze.", "damage": 5, "mp_cost": 6}
+  ]
+}

@@ -90,10 +90,10 @@
       "description": "what they look like + how they live and behave — every member is written from this field"
     },
     "random_events": {
-      "_note": "mundane everyday flavor, zero consequence. Odds are hardcoded in the engine, not stored.",
+      "_note": "mundane everyday flavor, zero consequence. Cell-specific; odds and cooldown are handled by the engine.",
       "name": "PRIMARY KEY — \"Starling Flock\"",
-      "description": "what happens, who's involved, the scene — prose, no reward fields",
-      "region": "→ regions.name — where it can fire"
+      "description": "a complete small scene — who's involved, what happens, how it ends harmlessly",
+      "cell": "\"x,y\" — the cell where this event can fire"
     },
     "regions": {
       "_note": "the designed countries; cells point here by name",
@@ -205,7 +205,7 @@
     "ground_clutter": {
       "_note": "decoration, never changes, not takeable",
       "name": "PRIMARY KEY — what you'd point at and say",
-      "definition": "what it actually is / looks like",
+      "description": "what it actually is / looks like",
       "cell": "\"x,y\" — the cell this clutter sits in",
       "location_in_cell": "exact in-cell position — a static thing has one true spot"
     }
