@@ -702,13 +702,16 @@ def complete_quest_step(db, **args):
     if player is None:
         return f"No player named '{args.get('player')}'."
     # Verify quest exists
-    quest = db.execute("SELECT * FROM quests WHERE name=?", (quest_n,)).fetchone()
-    if quest is None:
+    qcols = [d[0] for d in db.execute("SELECT * FROM quests WHERE name=?", (quest_n,)).description]
+    quest = dict(zip(qcols, db.execute("SELECT * FROM quests WHERE name=?", (quest_n,)).fetchone() or []))
+    if not quest:
         return f"No quest named '{quest_n}'."
     # Verify this step exists
-    step_row = db.execute("SELECT * FROM quest_steps WHERE quest=? AND step=?", (quest_n, step_n)).fetchone()
-    if step_row is None:
+    scols = [d[0] for d in db.execute("SELECT * FROM quest_steps WHERE quest=? AND step=?", (quest_n, step_n)).description]
+    step_raw = db.execute("SELECT * FROM quest_steps WHERE quest=? AND step=?", (quest_n, step_n)).fetchone()
+    if step_raw is None:
         return f"Quest '{quest_n}' has no step {step_n}."
+    step_row = dict(zip(scols, step_raw))
     # Check player is in the right cell
     pcell = f"{player['x']},{player['y']}"
     if _g(step_row, "cell") != pcell:
@@ -716,14 +719,16 @@ def complete_quest_step(db, **args):
     # Check it's the next incomplete step (in order)
     if _g(step_row, "completed") == 1:
         return f"Step {step_n} of '{quest_n}' is already complete."
-    prev = db.execute("SELECT * FROM quest_steps WHERE quest=? AND step=?", (quest_n, step_n - 1)).fetchone()
-    if prev is not None and _g(prev, "completed") != 1:
-        return f"Step {step_n} is locked — complete step {step_n - 1} first."
+    prev_raw = db.execute("SELECT * FROM quest_steps WHERE quest=? AND step=?", (quest_n, step_n - 1)).fetchone()
+    if prev_raw is not None:
+        prev = dict(zip(scols, prev_raw))
+        if _g(prev, "completed") != 1:
+            return f"Step {step_n} is locked — complete step {step_n - 1} first."
     # Mark complete
     db.execute("UPDATE quest_steps SET completed=1 WHERE quest=? AND step=?", (quest_n, step_n))
     # Check if this was the final step
-    nxt = db.execute("SELECT * FROM quest_steps WHERE quest=? AND step=?", (quest_n, step_n + 1)).fetchone()
-    if nxt is None:
+    nxt_raw = db.execute("SELECT * FROM quest_steps WHERE quest=? AND step=?", (quest_n, step_n + 1)).fetchone()
+    if nxt_raw is None:
         reward = _g(quest, "reward") or ""
         gold_reward = _g(quest, "reward_gold") or 0
         if gold_reward > 0:
@@ -731,6 +736,7 @@ def complete_quest_step(db, **args):
             db.execute("UPDATE npcs SET gold=? WHERE name=?", (new_gold, player["name"]))
             return f"QUEST COMPLETE — '{quest_n}' is finished. Reward: {reward} (+{gold_reward} gold; now {new_gold})."
         return f"QUEST COMPLETE — '{quest_n}' is finished. Reward: {reward}" if reward else f"QUEST COMPLETE — '{quest_n}' is finished."
+    nxt = dict(zip(scols, nxt_raw))
     return f"STEP DONE — Step {step_n} of '{quest_n}' complete. Next: step {step_n + 1} at {_g(nxt, 'cell')}."
 
 
