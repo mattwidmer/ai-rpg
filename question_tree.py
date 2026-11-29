@@ -971,6 +971,8 @@ def run_turn(player_input, db):
                 events.append(f"CLARIFY — {names[0]} cannot be tamed.")
             else:
                 fired.append("TAME")
+    if _affirm(a.get("quest-step")) is True:
+        fired.append("QUEST")
     if _affirm(a.get("inspect")) is True:
         names = _names_from(a.get("inspect"))
         if names and (resolve_name(db, "any-entity", names[0])[0]
@@ -1247,10 +1249,13 @@ def run_turn(player_input, db):
             if how:
                 events.append(f"engine -> TAME — the player wins {critter}'s trust: {how}")
         elif pw == "QUEST":
-            # R1 format: "y; QuestName; stepNumber"
+            # R1 format: "y;QuestName;step" or "y;QuestName step N"
             parts = [p.strip() for p in v("quest-step").split(";")]
             qname = parts[1] if len(parts) > 1 else ""
             snum = parts[2] if len(parts) > 2 else "0"
+            # If only 2 parts, try to split on " step "
+            if len(parts) <= 2 and " step " in qname:
+                qname, snum = qname.rsplit(" step ", 1)
             if not qname:
                 continue
             ok, why = _gate(v2("quest.confirmed"))
