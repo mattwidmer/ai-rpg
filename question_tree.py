@@ -745,7 +745,32 @@ def _s2_get(s2, idx):
 
 
 def build_set3_prompt(db, snap, player_input, pathway, s2, fields, focus_names=None):
-    """Set 3: execution prompt with full context for the specific action."""
+    """Set 3: execution prompt with full context for the specific action.
+    
+    TALK uses a direct role-play frame (the model IS the character).
+    Other pathways use structured form questions."""
+    if pathway == "TALK" and focus_names:
+        # Role-play frame: the model speaks AS the NPC
+        npc_name = focus_names[0]
+        row = engine._row(db, "npcs", npc_name)
+        r = dict(row) if row is not None else {}
+        lines = [
+            f"You are {npc_name}. You are in your own voice. Speak naturally.",
+            "",
+            f"## Who You Are",
+            f"- Role: {r.get('role') or 'unknown'}",
+            f"- Personality: {r.get('personality') or 'unknown'}",
+            f"- Appearance: {r.get('description') or 'unknown'}",
+            f"- Currently doing: {r.get('idle_state') or 'idle'}",
+            "",
+            "## The Scene",
+            _cell_table_r1(db, snap), "",
+            f"## What the Player Said\n{player_input}", "",
+            "Respond in character. 1-2 sentences of plain speech. No narration, no action descriptions — just what you say.",
+        ]
+        return "\n".join(lines), 0  # 0 fields = raw text response, not pairs
+
+    # Structured form for non-TALK pathways
     lines = [
         "You are a dungeon master's assistant. Answer each numbered question. "
         "Exact names from the scene. No commas inside answers.",
@@ -957,11 +982,22 @@ def run_turn(player_input, db):
     # Build Set 3 fields for the primary pathway
     fields = build_set3_fields(primary_pw, db, snap, s2) if primary_pw else []
     r2 = {}
-    if fields:
-        # Focus names for full NPC detail in Set 3 context
-        focus = None
-        if primary_pw in ("TALK", "TRADE", "THREATEN", "DE-ESCALATE"):
-            focus = _names_from(a.get(primary_pw.lower()))
+    focus = None
+    if primary_pw in ("TALK", "TRADE", "THREATEN", "DE-ESCALATE"):
+        focus = _names_from(a.get(primary_pw.lower()))
+    
+    if primary_pw == "TALK" and focus:
+        # Role-play mode: model speaks AS the NPC, raw text response
+        s3_prompt, s3_n = build_set3_prompt(db, snap, player_input, primary_pw, s2, fields, focus)
+        import llm as _llm
+        resp = _llm.generate(s3_prompt, use_reasoning=False)
+        dialogue = resp["text"].strip().strip('"').strip("\"")
+        # Strip any narration the model adds — keep just the spoken line
+        if "\n" in dialogue:
+            dialogue = dialogue.split("\n")[0]
+        r2["talk.response"] = dialogue if dialogue.lower() not in ("no reply", "no response", "") else ""
+        print(f"[question_tree] SET3 (role-play): {json.dumps(r2)}", file=sys.stderr)
+    elif fields:
         s3_prompt, s3_n = build_set3_prompt(db, snap, player_input, primary_pw, s2, fields, focus)
         raw_s3 = _call_with_retry(s3_prompt, lambda t: parse_pairs(t, s3_n), "Set 3")
         r2 = {key: raw_s3.get(i, "") for i, (_b, key, _t) in enumerate(fields, 1)}
