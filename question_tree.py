@@ -275,7 +275,8 @@ def build_r2_fields(db, a):
         who = _names_from(a.get("talk"))[0]
         add("TALK", "talk.said", "What does the player say? (a few words, no commas)")
         add("TALK", "talk.response",
-            f"What does {who} say in reply, in their own voice? (one short line of dialogue, no commas; if they do not speak, write exactly: no reply)")
+            f"What does {who} say in reply, in their own voice and personality? (1-2 sentences of natural dialogue; "
+            f"reflect their disposition traits from the scene; if they do not speak, write exactly: no reply)")
     if _affirm(a.get("trade")) is True and npc_in_range("trade"):
         add("TRADE", "trade.item", "Which item exactly is bought or sold? (exact name)")
         add("TRADE", "trade.has-it", "Does the npc have it and want to trade it right now? (y/n)")
@@ -444,7 +445,10 @@ def build_r1_prompt(db, snap, player_input):
         "semicolons (y;Name1;Name2); leave a question blank (id:) when it does not apply. "
         "No commas inside any answer. Answer y to a question ONLY when the player's input "
         "explicitly involves that exact action — related or adjacent actions do not count, "
-        "and talking about buying is not trading.",
+        "and talking about buying is not trading. "
+        "CONVERSATION CONTINUITY: If an NPC spoke to the player in the previous turn (check LAST TURNS) "
+        "and the player's input is a response to that NPC (an answer, a question, an agreement, a refusal), "
+        "then it IS talking to that NPC — answer y to the talk question with their name.",
         "",
         "=== LAST TURNS (verbatim — history for continuity only; never copy this wording into your answers) ===",
         _recent_turns_block(db), "",
