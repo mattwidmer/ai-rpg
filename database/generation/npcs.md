@@ -15,7 +15,7 @@
 | role | TEXT \| NULL | what they're here for ("blacksmith", "shopkeeper"); NULL for passersby |
 | is_hostile | INTEGER | 0\|1 |
 | fight_or_flight | INTEGER | 0\|1 — 1 = fights back when attacked, 0 = runs |
-| idle_state | TEXT | one line of what they are DOING right now when the player isn't interacting with them. This is where actions/activities live (not in `location_in_cell` or `personality`). |
+| idle_state | TEXT | **Short, simple, present-tense.** One brief action — 3–8 words max. "Whistles to himself." "Paces back and forth." "Hums while mending a sock." NOT a paragraph. NOT multiple actions. The DM expands it naturally in narration; the data just gives a seed. |
 | strength | INTEGER | 1–10 |
 | wisdom | INTEGER | 1–10 |
 | vitality | INTEGER | 1–10, max HP = 100 + 10*vitality |
@@ -55,6 +55,7 @@
   healers/scholars higher wisdom/arcana; nobody maxed (no 10s).
 - **`is_hostile`:** 0 in Ring 1. Some 1s in Ring 2+ (bandits, aggressors). Region relations shape outer rings.
 - **`fight_or_flight`:** braves and soldiers fight (1); cowards and traders run (0).
+- **`idle_state`:** 3–8 words. One simple present-tense action. "Whistles to himself." "Paces the fence line." "Hums off-key." No paragraphs, no multiple clauses, no secondary details. The DM fills in the color.
 - **Equipment:** most carry nothing; workers/fighters carry their trade/weapon;
   the richer carry jewelry or a second blade.
 - **Equipped items:** if `equipped_weapon` is set, that weapon's `holder` must be this npc's name.
