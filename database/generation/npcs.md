@@ -6,6 +6,7 @@
 |-------|------|-------|
 | name | TEXT PK | proper name |
 | is_player | INTEGER | 0\|1 — 1 marks the player's row |
+| known | INTEGER | 0\|1 — 0 = name hidden from player until first interaction. Starter cell NPCs start at 1; all others start at 0. |
 | race | TEXT | → npc_races.name |
 | x | INTEGER | current position |
 | y | INTEGER | current position |

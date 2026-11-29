@@ -34,6 +34,7 @@ CREATE TABLE cells (
 CREATE TABLE npcs (
     name             TEXT PRIMARY KEY,   -- proper name
     is_player        INTEGER NOT NULL DEFAULT 0,  -- 0|1 — 1 marks the player's row; drives discovery, border handling, defeat
+    known            INTEGER NOT NULL DEFAULT 0,  -- 0|1 — 0 = name hidden from player until first interaction
     race             TEXT NOT NULL,      -- → npc_races.name
     x                INTEGER,            -- current position (moving things carry their own)
     y                INTEGER,
