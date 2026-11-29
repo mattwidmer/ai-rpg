@@ -355,72 +355,72 @@ def _player_line(db, s):
             f"moves: {moves}, spells: {spells}, carrying: {', '.join(inv) or 'none'}")
 
 
-def _cell_table(db, s):
-    """The scene table. Every entity line carries location_in_cell so the
-    presence and range questions (R1) can be answered from it."""
+def _cell_table_r1(db, s):
+    """Light cell context for R1 routing. Names + roles only — enough to
+    identify who/what is present and route the player's action."""
     c = s["cell"]
-    out = [f"Cell ({s['key']}) — {c.get('region')}, {c.get('terrain')} "
-           f"[{'discovered' if c.get('discovered') else 'undiscovered'}]"]
+    out = [f"Cell ({s['key']}) — {c.get('region')}, {c.get('terrain')}"]
 
-    def line(label, rows, fmt):
-        out.append(f"{label}: " + ("; ".join(fmt(r) for r in rows) if rows else "(none)"))
-
-    def fmt_npc(r):
-        base = (f"{r['name']} ({'you' if r.get('is_player') else 'hostile' if r.get('is_hostile') else r.get('role') or 'npc'}, "
-                f"fo:{'fight' if r.get('fight_or_flight', 1) else 'flight'}, agi {r.get('agility')}, "
-                f"at {r.get('location_in_cell') or 'the cell'}")
-        # held items (shop stock, gear, carried goods) — without this the
-        # model cannot name items that are in an npc's possession
-        held = []
-        for t in ("items", "weapons", "armor", "crafting_materials"):
-            for h in db.execute(f"SELECT name FROM {t} WHERE holder=?", (r["name"],)):
-                held.append(h[0])
-        if held:
-            base += f", holding: {'; '.join(held)}"
-        return base
-    line("npcs", s["npcs"], fmt_npc)
-    line("buildings", s["buildings"], lambda r: (
-        f"{r['name']} (at {r.get('location_in_cell') or 'the cell'})"))
-    def fmt_monster(r):
-        tags = []
-        if r.get("agility") is not None:
-            tags.append(f"agi {r['agility']}")
-        return r["name"] + (f" ({', '.join(tags)}) at {r.get('location_in_cell') or 'the cell'}"
-                            if tags else f", at {r.get('location_in_cell') or 'the cell'}")
-    line("monsters", s["monsters"], fmt_monster)
-    def fmt_critter(r):
-        tags = []
-        if r.get("catchable"):
-            tags.append("catchable")
-        if r.get("tameable"):
-            tags.append("tameable")
-        if r.get("agility") is not None:
-            tags.append(f"agi {r['agility']}")
-        base = r["name"] + ((" (" + ", ".join(tags) + ")") if tags else "")
-        return f"{base}, at {r.get('location_in_cell') or 'the cell'}"
-    line("critters", s["critters"], fmt_critter)
-    def fmt_plant(r):
-        state = "ready" if r.get("harvest_ready") else f"cooldown {r.get('current_cooldown')}"
-        return f"{r['name']} ({state}, at {r.get('location_in_cell') or 'the cell'})"
-    line("plants", s["plants"], fmt_plant)
-    line("floor", s["floor"], lambda r: r["name"])
-    line("clutter", s["clutter"], lambda r: r["name"])
-    # Active quest steps in this cell
+    # Quest steps (highest priority)
     qsteps = [dict(zip([d[0] for d in db.execute("SELECT * FROM quest_steps").description], r))
               for r in db.execute("SELECT * FROM quest_steps WHERE cell=? AND completed=0 ORDER BY quest, step", (s['key'],))]
-    line("quest-steps", qsteps, lambda r: f"{r['quest']} step {r['step']}: {r['prompt']}")
+    if qsteps:
+        out.append("\n## Quest Steps")
+        for q in qsteps:
+            out.append(f"- {q['quest']} step {q['step']}: {q['prompt']}")
+
+    # Monsters (high priority — threat)
+    if s["monsters"]:
+        out.append("\n## Monsters")
+        for m in s["monsters"]:
+            agi = f" (agi {m['agility']})" if m.get("agility") is not None else ""
+            out.append(f"- {m['name']}{agi} — {m.get('location_in_cell') or 'the cell'}")
+
+    # NPCs (light: name + role only)
+    npcs_light = [r for r in s["npcs"] if not r.get("is_player")]
+    if npcs_light:
+        out.append("\n## NPCs")
+        for n in npcs_light:
+            role = "hostile" if n.get("is_hostile") else (n.get("role") or "npc")
+            out.append(f"- {n['name']} ({role}) — {n.get('location_in_cell') or 'the cell'}")
+
+    # Critters
+    if s["critters"]:
+        out.append("\n## Critters")
+        for cr in s["critters"]:
+            tags = []
+            if cr.get("catchable"): tags.append("catchable")
+            if cr.get("tameable"): tags.append("tameable")
+            tag_str = f" ({', '.join(tags)})" if tags else ""
+            out.append(f"- {cr['name']}{tag_str} — {cr.get('location_in_cell') or 'the cell'}")
+
+    # Plants
+    if s["plants"]:
+        out.append("\n## Plants")
+        for p in s["plants"]:
+            state = "ready" if p.get("harvest_ready") else f"cooldown {p.get('current_cooldown')}"
+            out.append(f"- {p['name']} ({state}) — {p.get('location_in_cell') or 'the cell'}")
+
+    # Buildings
+    if s["buildings"]:
+        out.append("\n## Buildings")
+        for b in s["buildings"]:
+            out.append(f"- {b['name']} — {b.get('location_in_cell') or 'the cell'}")
+
+    # Floor items
+    if s["floor"]:
+        out.append("\n## Floor Items")
+        out.append(", ".join(r["name"] for r in s["floor"]))
+
+    # Adjacent cells
+    out.append("\n## Adjacent Cells")
     for label, nx, ny in [("north", s["x"], s["y"] + 1), ("south", s["x"], s["y"] - 1),
                           ("east", s["x"] + 1, s["y"]), ("west", s["x"] - 1, s["y"])]:
         n = _row_dict(db, "SELECT * FROM cells WHERE x=? AND y=?", (nx, ny))
         if n is None:
-            out.append(f"{label} ({nx},{ny}): WORLD EDGE")
+            out.append(f"- {label} ({nx},{ny}): WORLD EDGE")
             continue
-        # no discovered flag here: the model reads 'undiscovered' as
-        # impassable — arrival sets it via move-player, so it is never
-        # information a move decision needs
         desc = f"{n.get('region')}, {n.get('terrain')}"
-        # engine-pulled description of what is actually in the neighbor —
-        # so Q14 and the move-clear gate are answered from data, not guesswork
         bits = []
         for rows in (db.execute("SELECT name FROM buildings WHERE cell=? ORDER BY name LIMIT 3", (f"{nx},{ny}",)),
                      db.execute("SELECT name FROM npcs WHERE x=? AND y=? AND is_player=0 ORDER BY name LIMIT 4",
@@ -431,7 +431,44 @@ def _cell_table(db, s):
                 bits.append(", ".join(names))
         if bits:
             desc += " — " + "; ".join(bits)
-        out.append(f"{label} ({nx},{ny}): {desc}")
+        out.append(f"- {label} ({nx},{ny}): {desc}")
+
+    return "\n".join(out)
+
+
+def _cell_table_r2(db, s, focus_names=None):
+    """Full cell context for R2. Light base + detailed profiles for focused NPCs."""
+    out = [_cell_table_r1(db, s)]
+
+    if focus_names:
+        out.append("\n## Focus NPC Details")
+        for name in focus_names:
+            row = engine._row(db, "npcs", name)
+            if row is None:
+                continue
+            r = dict(row) if not isinstance(row, dict) else row
+            lines = [f"### {name}"]
+            lines.append(f"- Role: {r.get('role') or 'none'}")
+            lines.append(f"- Location: {r.get('location_in_cell') or 'the cell'}")
+            lines.append(f"- Appearance: {r.get('description') or 'unknown'}")
+            lines.append(f"- Personality: {r.get('personality') or 'unknown'}")
+            lines.append(f"- Currently: {r.get('idle_state') or 'idle'}")
+            # Equipment
+            gear = []
+            if r.get("equipped_weapon"): gear.append(f"weapon: {r['equipped_weapon']}")
+            for slot in ("armor_head","armor_chest","armor_shoulders","armor_arms","armor_hands","armor_legs","armor_feet"):
+                if r.get(slot): gear.append(f"{slot.replace('armor_','')}: {r[slot]}")
+            if gear:
+                lines.append(f"- Gear: {', '.join(gear)}")
+            # Held items (shop stock)
+            held = []
+            for t in ("items", "weapons", "armor", "crafting_materials"):
+                for h in db.execute(f"SELECT name FROM {t} WHERE holder=?", (name,)):
+                    held.append(h[0])
+            if held:
+                lines.append(f"- Holding: {', '.join(held)}")
+            out.append("\n".join(lines))
+
     return "\n".join(out)
 
 
@@ -453,7 +490,7 @@ def build_r1_prompt(db, snap, player_input):
         "=== LAST TURNS (verbatim — history for continuity only; never copy this wording into your answers) ===",
         _recent_turns_block(db), "",
         "=== PLAYER ===", _player_line(db, snap), "",
-        "=== CELL ===", _cell_table(db, snap), "",
+        "=== CELL ===", _cell_table_r1(db, snap), "",
         f"=== PLAYER INPUT ===\n{player_input}", "",
     ]
     n = len(R1_QUESTIONS)
@@ -472,6 +509,17 @@ def build_r1_prompt(db, snap, player_input):
     return "\n".join(lines), n_total
 
 
+def _focus_from_r1(a):
+    """Extract NPC names to focus on from R1 answers for R2 detail."""
+    names = set()
+    for key in ("talk", "trade", "threaten", "de-escalate"):
+        val = str(a.get(key, "")).strip()
+        if val.lower().startswith("y"):
+            parts = [p.strip() for p in val.split(";")][1:]
+            names.update(p for p in parts if p)
+    return list(names) if names else None
+
+
 def build_r2_prompt(db, snap, player_input, a, fields, move_target=None,
                     edge_target=None):
     """The R2 sheet: scene + what R1 answered + the fired detail fields.
@@ -487,7 +535,7 @@ def build_r2_prompt(db, snap, player_input, a, fields, move_target=None,
         "when it does not apply. No commas inside any answer.",
         "",
         "=== PLAYER ===", _player_line(db, snap), "",
-        "=== CELL ===", _cell_table(db, snap), "",
+        "=== CELL ===", _cell_table_r2(db, snap, _focus_from_r1(a)), "",
     ]
     if move_target is not None:
         lines += ["=== MOVE TARGET ===",
