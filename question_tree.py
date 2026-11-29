@@ -208,13 +208,17 @@ def _cell_table_r1(db, s):
             agi = f" (agi {m['agility']})" if m.get("agility") is not None else ""
             out.append(f"- {m['name']}{agi} — {m.get('location_in_cell') or 'the cell'}")
 
-    # NPCs (light: name + role only)
+    # NPCs (light: name + role only; unknown NPCs shown without name)
     npcs_light = [r for r in s["npcs"] if not r.get("is_player")]
     if npcs_light:
         out.append("\n## NPCs")
         for n in npcs_light:
             role = "hostile" if n.get("is_hostile") else (n.get("role") or "npc")
-            out.append(f"- {n['name']} ({role}) — {n.get('location_in_cell') or 'the cell'}")
+            loc = n.get('location_in_cell') or 'the cell'
+            if n.get("known"):
+                out.append(f"- {n['name']} ({role}) — {loc}")
+            else:
+                out.append(f"- An unknown {role} — {loc}")
 
     # Critters
     if s["critters"]:
@@ -1063,6 +1067,17 @@ def run_turn(player_input, db):
         fired.append("NPC-LIFE")
 
     print(f"[question_tree] routed: {fired}", file=sys.stderr)
+
+    # Reveal unknown NPCs on first interaction
+    for pw in ("TALK", "TRADE", "THREATEN", "DE-ESCALATE"):
+        if pw in fired:
+            key = pw.lower()
+            names = _names_from(a.get(key))
+            for nm in names:
+                row = engine._row(db, "npcs", nm)
+                if row is not None and not row["known"]:
+                    db.execute("UPDATE npcs SET known=1 WHERE name=?", (nm,))
+                    events.append(f"REVEAL — {nm} is now known to the player.")
 
     # mutual exclusions per turn
     if "CATCH" in fired and "TAME" in fired:
