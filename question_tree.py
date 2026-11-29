@@ -327,14 +327,21 @@ def _player_line(db, s):
 def parse_pairs(text, n):
     """Round reply -> {number: value string}. Missing ids and 'none' = blank.
 
-    Pairs are comma-separated by contract; a model that separates them with
-    newlines OR semicolons instead is normalized to commas first (a newline
-    or semicolon that precedes a 'number:' pair is a separator — safe
-    because no legitimate value contains a digit-colon sequence — while
-    internal newlines inside a value, e.g. multi-line NAME - action lists,
-    are kept)."""
+    Handles both numbered format (1:val,2:val) and bare values (val1 val2 val3)
+    when the model drops the number prefixes."""
     text = re.sub(r"[;\n](?=\d+\s*:)" , ", ", text)
     pairs = dict((int(k), v) for k, v in re.findall(r"(\d+)\s*:\s*([^,]*)", text))
+    # Fallback: if no numbered pairs found, split bare values
+    if not pairs:
+        # Try comma, then semicolon, then space-separated
+        raw = text.strip().strip('"')
+        parts = [p.strip() for p in raw.split(",") if p.strip()]
+        if len(parts) < n:
+            parts = [p.strip() for p in raw.replace(";", ",").split(",") if p.strip()]
+        if len(parts) < n:
+            parts = [p.strip() for p in raw.split() if p.strip()]
+        for i, v in enumerate(parts[:n], 1):
+            pairs[i] = v
     out = {}
     for i in range(1, n + 1):
         v = (pairs.get(i, "") or "").strip().strip('"').rstrip(".")
@@ -548,8 +555,8 @@ def build_set2_prompt(db, snap, player_input, s1):
     Returns (prompt, n_fields) or (None, 0) if no categories fired."""
     # Determine which categories are active
     active = []
-    for i, (key, _t) in enumerate(SET1_QUESTIONS, 1):
-        val = str(s1.get(i, "")).strip()
+    for key, _t in SET1_QUESTIONS:
+        val = str(s1.get(key, "")).strip()
         if val.lower().startswith("y"):
             active.append(key)
 
@@ -562,7 +569,7 @@ def build_set2_prompt(db, snap, player_input, s1):
 
     # NPC routing
     if "npc" in active:
-        who = _names_from(str(s1.get(1, "")))
+        who = _names_from(str(s1.get("npc", "")))
         name = who[0] if who else "the npc"
         q(f"What type of NPC interaction? (talk / trade / threaten / de-escalate / inspect)")
         q(f"Which NPC exactly? (exact name from scene; expected: {name})")
@@ -570,14 +577,14 @@ def build_set2_prompt(db, snap, player_input, s1):
 
     # Critter routing
     if "critter" in active:
-        who = _names_from(str(s1.get(2, "")))
+        who = _names_from(str(s1.get("critter", "")))
         name = who[0] if who else "the critter"
         q(f"What action with the critter? (catch / tame / attack / inspect)")
         q(f"Which critter exactly? (exact name; expected: {name})")
 
     # Plant routing
     if "plant" in active:
-        who = _names_from(str(s1.get(3, "")))
+        who = _names_from(str(s1.get("plant", "")))
         name = who[0] if who else "the plant"
         q(f"What action with the plant? (harvest / inspect)")
         q(f"Which plant exactly? (exact name; expected: {name})")
@@ -589,7 +596,7 @@ def build_set2_prompt(db, snap, player_input, s1):
 
     # Combat routing
     if "combat" in active:
-        who = _names_from(str(s1.get(5, "")))
+        who = _names_from(str(s1.get("combat", "")))
         name = who[0] if who else "the target"
         q(f"Melee attack or spell? (melee / spell)")
         q(f"Which specific move or spell? (exact name; if unsure write: first)")
@@ -597,7 +604,7 @@ def build_set2_prompt(db, snap, player_input, s1):
 
     # Building routing
     if "building" in active:
-        who = _names_from(str(s1.get(6, "")))
+        who = _names_from(str(s1.get("building", "")))
         name = who[0] if who else "the building"
         q("Entering or leaving? (enter / leave)")
         q(f"Which building exactly? (exact name; expected: {name})")
@@ -613,7 +620,7 @@ def build_set2_prompt(db, snap, player_input, s1):
 
     # Quest routing
     if "quest" in active:
-        val = str(s1.get(9, ""))
+        val = str(s1.get("quest", ""))
         parts = [p.strip() for p in val.split(";")]
         qname = parts[1] if len(parts) > 1 else ""
         snum = parts[2] if len(parts) > 2 else "0"
@@ -635,8 +642,8 @@ def build_set2_prompt(db, snap, player_input, s1):
         f"## Player Input\n{player_input}", "",
         "## Set 1 Answers",
     ]
-    for i, (key, _t) in enumerate(SET1_QUESTIONS, 1):
-        val = str(s1.get(i, "")).strip()
+    for key, _t in SET1_QUESTIONS:
+        val = str(s1.get(key, "")).strip()
         if val.lower().startswith("y"):
             lines.append(f"- {key}: {val}")
     lines.append("")
@@ -861,7 +868,10 @@ def run_turn(player_input, db):
     # NPC interaction → sub-type from Set 2
     if _affirm(s1.get("npc")) is True:
         npc_type = str(s2.get(1, "")).strip().lower()
+        # Get name: try Set 2 field 2, validate it's a real NPC, else fall back to Set 1
         npc_name = str(s2.get(2, "")).strip()
+        if engine._row(db, "npcs", npc_name) is None:
+            npc_name = (_names_from(s1.get("npc")) or [""])[0]
         if not npc_name:
             npc_name = (_names_from(s1.get("npc")) or [""])[0]
         # Map the interaction type to the executor key
