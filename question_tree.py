@@ -114,7 +114,8 @@ def _move_target(db, snap, tokens):
     if not tokens:
         return None
     t = str(tokens[0]).strip().upper()
-    dirs = {"N": (0, 1), "S": (0, -1), "E": (1, 0), "W": (-1, 0)}
+    dirs = {"N": (0, 1), "S": (0, -1), "E": (1, 0), "W": (-1, 0),
+            "NORTH": (0, 1), "SOUTH": (0, -1), "EAST": (1, 0), "WEST": (-1, 0)}
     if t in dirs:
         dx, dy = dirs[t]
         return (snap["x"] + dx, snap["y"] + dy)
