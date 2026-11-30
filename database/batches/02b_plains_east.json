@@ -1,0 +1,13 @@
+{
+  "cells": [
+    {"x": 2, "y": -1, "region": "Windswept Plains", "terrain": "open field, grazing pastures", "cell_type": "wilderness", "discovered": 0},
+    {"x": 3, "y": -1, "region": "Windswept Plains", "terrain": "small hamlet, mill, alehouse, cart stop", "cell_type": "residential", "discovered": 0},
+    {"x": 4, "y": -1, "region": "Windswept Plains", "terrain": "low meadows slanting toward the marshes to the southeast", "cell_type": "wilderness", "discovered": 0},
+    {"x": 2, "y": 0, "region": "Windswept Plains", "terrain": "wide shallow reach of the river, ford stones", "cell_type": "water", "discovered": 0},
+    {"x": 3, "y": 0, "region": "Windswept Plains", "terrain": "old causeway across the river, toll booth, wagon guards", "cell_type": "quest", "discovered": 0},
+    {"x": 4, "y": 0, "region": "Windswept Plains", "terrain": "road junction, east road meets a track southeast toward the marshes", "cell_type": "crossroads", "discovered": 0},
+    {"x": 2, "y": 1, "region": "Windswept Plains", "terrain": "fields north of the east road, hayricks", "cell_type": "wilderness", "discovered": 0},
+    {"x": 3, "y": 1, "region": "Windswept Plains", "terrain": "heather moor, scattered trees, waymarker stone", "cell_type": "wilderness", "discovered": 0},
+    {"x": 4, "y": 1, "region": "Windswept Plains", "terrain": "ruined watchtower on a low rise, old river-watching post", "cell_type": "ruins", "discovered": 0}
+  ]
+}
