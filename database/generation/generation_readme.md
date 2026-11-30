@@ -36,44 +36,38 @@ Read the relevant file(s) before generating a batch.
 
 ## PROGRESSION
 
-Danger does NOT scale with distance from the center. It scales by **front** and **depth**:
+Danger and loot scale as a **smooth gradient with distance from the origin `(0,0)`**.
+Distance is Chebyshev: `d = max(|x|, |y|)`. Bands are square rings around the
+center; content at band edges is transitional, not a wall. The player will never
+meet something over-powered for their position in the journey.
 
-1. **Fronts (region level):**
-   - Tier 1 — Windswept Plains: safe daily life; threats are criminals, strays, small beasts.
-   - Tier 2 — free borderlands (Frostglass Mountain, Cliffs of Aethelgard, Blackstone Foothills, Silverwood Forest, Sunstone Desert, Fire Opal Caverns): wild but unoccupied. Each region sets its own baseline from character (weather, predators, local grudges). Forgeborn presence is limited to small forward camps.
-   - Tier 3 — occupied (Sunken Forest E, Moonfern Marsh SE): garrison soldiers everywhere, officer-grade gear, war beasts. Steady high threat.
+| Band | d range | Danger | Loot (enchant 1–50) | Typical content |
+|---|---|---|---|---|
+| 0 | 0–2 | 1 | 0–3 | City core: no monsters; criminals, strays, hostile NPCs only |
+| 1 | 3–5 | 1–2 | 1–6 | Home outskirts; inner edges of surrounding regions; tier-1 camps & bosses (Hare, Brack) |
+| 2 | 6–9 | 2–3 | 4–12 | Regional standard; forward camps; occupied garrisons begin (E/SE) |
+| 3 | 10–12 | 3–4 | 8–20 | Elites, heavy camp strikes, officer bosses (Vane, Merren) |
+| 4 | 13–15 | 4–5 | 15–30 | Far-edge deep zones, guardian lairs, war beasts, the fortress |
 
-2. **Depth within a region:** every region reads hearth → wilds → deep from its hub/entry roads to its far edge:
-   - Hearth: hub market + adjacent residential cells; daily life, shops, light threats.
-   - Wilds: the region's middle; standard regional monsters; enemy camps sit here at chokepoints (bridges, fords, passes, ferry crossings), never randomly in open ground.
-   - Deep: the far edge/corner away from roads and hubs; elite native monsters, dungeon guardian lairs, legendary loot sites.
+Legendary loot (enchant 30–50) exists in exactly four places: the three legendary
+dungeons — Sunring Hollow, Sealed Mine Levels, Frozen Core, all in band-4 deep
+zones — and the Viceroy's final drop.
 
-3. **Dungeons** scale by floor: upper floors mid-tier, deep floors elite guardian + signature loot. The three legendary dungeons (Sunring Hollow, Sealed Mine Levels, Frozen Core) are the hardest content on the map, in their regions' deep zones.
+**Modifiers (regional character on top of the gradient):**
+- Occupied regions (E Sunken Forest, SE Moonfern Marsh): +1 danger tier across the region, cap 5.
+- Hearth cells (hub market + adjacent residential): −1 tier, floor 1 — safe pockets mid-band.
+- Dungeons scale by floor internally: upper floors at band baseline, deep floors elite;
+  the three legendary dungeons reach tier 5.
+- Enemy camps sit at chokepoints (bridges, fords, passes, ferry crossings), never randomly in open ground.
 
-4. **Gear tiers tied to sources:**
-   - Unenchanted → enchant 1–5: home shops, Tier 1 camps/dungeons.
-   - 6–15: free-region deep zones; the dwarf forge after Free the Mines.
-   - 16–25: occupied strongholds; campaign boss officer kits (Brack, Vane, Merren).
-   - 30–50 legendary: only the three legendary dungeons + the Viceroy's final drop.
+**Per-cell density:**
+  - buildings: 0–3
+  - npcs: 0–4
+  - monsters: 0–2
+  - critters: 0–3
+  - plants: 0–3
+  - ground_clutter: 2–4
 
-5. **Campaign order is the real gate:** main quests enforce pacing (rivermouth → anchorage → Perchfall); far deep-zones are gated by travel and narrative hooks.
-- **cells: 49** — connected 7×7 block from `(-3,-3)` to `(3,3)`.
-  Cell `(0,0)` is the starter cell (market square, home region, `discovered: 1`).
-  All others `discovered: 0`. Partitioned into 10 connected regions of ~4–6 cells.
-  The home region (containing `(0,0)`) is a river city.
-- **Per-cell density:**
-  - buildings: 1–3 (city 2–3, wilderness 0–1)
-  - npcs: 2–5 per cell, plus the player row
-  - monsters: 0–2 in fitting cells only; ~30 total
-  - critters: 1–4 (wild cells at top)
-  - plants: 2–5
-  - ground_clutter: 4–8
-  - floor items: 0–3 movable rows on the ground
-- **Catalogs:** attack_moves ~40, spells ~20, enchantments ~15, weather 2–3/region,
-  random_events 1–3/cell, crafting_materials ~120, weapons ~80, armor ~60, items ~120.
-- **Player:** one row in `npcs` named **"Matthias"**, `is_player: 1`, at `(0,0)`,
-  stats 4–6 in every stat, max HP/MP from vitality/arcana, ~5 gold,
-  one simple weapon equipped, light armor equipped, 1–2 attack moves, no spells.
 
 ## GENERATION ORDER
 
