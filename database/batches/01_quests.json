@@ -1,0 +1,269 @@
+{
+  "quests": [
+    {
+      "name": "The Trouble at Home",
+      "description": "The Forgeborn have put Stonebridge under tribute rule. Gennet was arrested for refusing to sign their ledger. Find the people who are tired of it and learn what is really going on.",
+      "reward": "A standing in town, a contact among the resisters, and the first thread of the war."
+    },
+    {
+      "name": "The Harbor Gang",
+      "description": "Quaysmaster Hare runs the harbor quarter by threat and toll. End his rule.",
+      "reward": "Hare's office, including the invaders' camp map - the full picture of the invasion - and his gold."
+    },
+    {
+      "name": "The Old Tunnel",
+      "description": "A mining tunnel that collapsed two generations ago has started moving again. Go down to the lower galleries and deal with what is guarding it.",
+      "reward": "The Enchanter's Ring, a true short sword, and quiet on the tunnel."
+    },
+    {
+      "name": "Under the Market",
+      "description": "Something under the market square has been taking from the town's roots. Clear the undercroft floor by floor.",
+      "reward": "The Hearthstone Pendant and whatever the Crypt Warden was keeping."
+    },
+    {
+      "name": "The Broken Fence",
+      "description": "Something has been getting through Aldric's farm fence at night. Find out what it is and deal with it.",
+      "reward": "A mended fence, a grateful farmer, and some of his grain."
+    },
+    {
+      "name": "The Skeleton on the Farm",
+      "description": "A skeleton has been seen walking the forest edge north of the square. Gennet wants it dealt with before it starts taking livestock.",
+      "reward": "Gennet's trust and whatever the skeleton was carrying."
+    },
+    {
+      "name": "The Missing Cart",
+      "description": "Pettibone's cart never came back from the east road. Find out what happened to it.",
+      "reward": "The cart's cargo, or its remains, and the truth about the east road."
+    },
+    {
+      "name": "Free the Oasis",
+      "description": "Captain Brack's camp has dammed the desert's main water hole. Break the camp, free the water, and out-patience the man who weighs his prisoners' rations.",
+      "reward": "The oasis flows again, the southern road is free, and Brack's officer kit."
+    },
+    {
+      "name": "The Buried Glassworks",
+      "description": "An old glass foundry lies buried under the dunes. Something in it has woken up. Clear it floor by floor.",
+      "reward": "A sunstone-inlaid blade, a speed ring, and the works' old tools."
+    },
+    {
+      "name": "Inside the Sunring",
+      "description": "The ring of tall dunes hides the desert's heart, where the Sunstone itself glows. Go in, face its keeper, and come out with what you are owed.",
+      "reward": "The legendary sword Daybreak, the sunstone eye charm, and the desert's respect."
+    },
+    {
+      "name": "The Dune Raiders",
+      "description": "A band of conscripts is looting the Sea of Dead Dunes - ground the lizardmen forbid to be worked. Stop them before they draw real wrath.",
+      "reward": "The dead dunes go quiet and a share of what the raiders had buried."
+    },
+    {
+      "name": "The Beacon Tower",
+      "description": "A watchtower at the Sunring's base signals the army's southern push. Wreck it so their line goes blind.",
+      "reward": "The beacon is gone, your southern flank is safe, and the tower's supply cache."
+    },
+    {
+      "name": "The Caravan's Water",
+      "description": "The caravan-mother owes a water debt that cannot be paid in gold. Find a way to settle it the desert way.",
+      "reward": "The caravan's protection for your travels and a friend who counts in dunes crossed."
+    },
+    {
+      "name": "Free the Ferry Lines",
+      "description": "A Forgeborn foundry camp taxes every boat on the ferry-lines. Smash it, win the frogmen, and expose where the deep channels are blocked.",
+      "reward": "The ferry-lines run free, the frogmen's boat crews as allies, and a chart of the hidden channels."
+    },
+    {
+      "name": "The Deep Fen",
+      "description": "Below the Lantern Fen, where the first fern lit, something old has been sleeping in the black water. Wake it, face it, and put it back to sleep.",
+      "reward": "The Moonglow Necklace, a deep-water trident, and the fen's light steadied."
+    },
+    {
+      "name": "The Root Caves",
+      "description": "Under the root-bridges a cave system runs deep into the marsh. Something large lives at the bottom of it.",
+      "reward": "A ring that wards rot, a fen-forged dagger, and safe passage through the caves."
+    },
+    {
+      "name": "The Fading Light",
+      "description": "The Lantern Fern's glow has been dimming for a month. Find out what is drinking it.",
+      "reward": "The lantern light restored and an answer you did not expect."
+    },
+    {
+      "name": "The Long Row",
+      "description": "A ferry-captain needs a run made through channels the enemy is watching. Get him and his cargo across.",
+      "reward": "The captain's gratitude, his boat crew's loyalty, and knowledge of the watched channels."
+    },
+    {
+      "name": "Free the Mines",
+      "description": "Forgeborn camps have taken the mine mouths, the surface smelt camp, and the Red Road bridge. Clear them all, then cut a deal with the dwarf foreman so he fights with you.",
+      "reward": "The mines reopen, the dwarves' share honored, and your gear forged in opal heat."
+    },
+    {
+      "name": "The Sealed Mine Levels",
+      "description": "Below the fifth level lie the deep levels the mages sealed - and the dwarves only send their own into. Go down, learn what they sealed, and deal with it.",
+      "reward": "A legendary armor set, a masterwork hammer, and the dwarves' deepest respect (or deepest grudge)."
+    },
+    {
+      "name": "Under the Lava River",
+      "description": "Below the Red Road, abandoned mine levels run under the lava river's spine. Something has moved in.",
+      "reward": "A heat ring, an ember longsword, and the lower levels made safe again."
+    },
+    {
+      "name": "The Red Road Bridge",
+      "description": "An enemy camp holds the bridge over the lava river and taxes everything that crosses it. Take the bridge.",
+      "reward": "The hoist line runs free and the camp's stock of opal ore."
+    },
+    {
+      "name": "The Old Grudge",
+      "description": "The elves-dwarves feud over a sealed ore vein has gone on for centuries. It comes to a head now, and you are in the middle.",
+      "reward": "A deal both sides can live with - or a war you will wish you had stayed out of - and access to the vein."
+    },
+    {
+      "name": "Free the Foothills",
+      "description": "A conscription tower, a ley-road toll, and a scout watch: three camps on the mage ridges. Use the ward-ropes against them and free the foothills.",
+      "reward": "The foothills are free and the mage guild's support for your war."
+    },
+    {
+      "name": "The Sealed Tower",
+      "description": "One of the ridge towers has sealed lower floors the mages never discuss. Break the seals, go down, and face what is holding the tower from inside.",
+      "reward": "A spell ring, a ward blade, and the guild's secrets - some of them."
+    },
+    {
+      "name": "The Ley Caves",
+      "description": "Under the ley-roads a cave network glows with trapped lightning. Something has nested in it.",
+      "reward": "A lightning ring, a storm blade, and safe passage on the ley-roads."
+    },
+    {
+      "name": "The Ward-Rope Dispute",
+      "description": "A mage's ward-rope is set wrong and hurting the locals who live under it. Sort out who is right and fix it.",
+      "reward": "A mended relationship with the guild and a favor from the tower that owns the rope."
+    },
+    {
+      "name": "What's Under the Tower",
+      "description": "The west-ridge tower has a deep floor the keepers never speak of. Find out what is down there before someone less careful does.",
+      "reward": "The truth about the sealed floor, and the keepers' silence - or their help."
+    },
+    {
+      "name": "The Forest Scouts",
+      "description": "An enemy scout post sits at the edge of the cathedral glades. The elves want it gone, quietly, and before the leaves know.",
+      "reward": "The elves' trust, a warden's escort for deeper forest, and the post's signal logs."
+    },
+    {
+      "name": "The Ambush Camp",
+      "description": "A camp has set up in the mirror glade, using the bad reflections to ambush travelers. Find it where it cannot be seen and take it.",
+      "reward": "The glade passes safe again and the camp's bow cache - silver-leaf string."
+    },
+    {
+      "name": "Under the First Tree",
+      "description": "Below the Heartwood, root cellars run deep into the forest's heart. Something has been keeping them for a very long time.",
+      "reward": "A legendary silver-leaf longbow, a vitality ring, and the First Tree's blessing."
+    },
+    {
+      "name": "The Mirror Cave",
+      "description": "Under the mirror glade, reflections go wrong in the dark. Follow the wrong ones down and face what is wearing someone else's face.",
+      "reward": "A mirror mask, a glass-forged sword, and a way back that was not there before."
+    },
+    {
+      "name": "The Blight in the Heartwood",
+      "description": "The great trees at the forest's heart are sickening, one glade at a time. Find the source before the canopy knows it is dying.",
+      "reward": "The blight stopped, the elves' gratitude, and a sample of something that should not exist."
+    },
+    {
+      "name": "The Pass Camp",
+      "description": "A survey camp sits at the Cold Gate, mapping the pass where the river is born. Clear it before the mountain decides what you are doing is an insult.",
+      "reward": "The pass is free, the survey maps - useful - and no golem grudge on your head."
+    },
+    {
+      "name": "The Ice Cache",
+      "description": "Deep in the crevasse fields a supply cache sits under golem watch. Take what is yours from it and nothing else.",
+      "reward": "Warm clothes for winter, good steel, and the hivemind's grudging nod."
+    },
+    {
+      "name": "The Ice Caves",
+      "description": "Under the pass, ice caves run down into the mountain. Something long and cold lives at the bottom of them.",
+      "reward": "A frost blade, an ice ring, and dry footing on the lower paths."
+    },
+    {
+      "name": "The Frozen Core",
+      "description": "At the mountain's heart sits the Frozen Core, and around it the golems' antechamber. They have no relations with you. Go in anyway and face what stands guard.",
+      "reward": "Legendary relic armor, a deep-ice necklace, and a place in the hivemind's long memory."
+    },
+    {
+      "name": "A Gift from the Mountain",
+      "description": "The hivemind has decided to give you something. It thinks in centuries and does not explain. Find out what it wants you to take - before it decides for you.",
+      "reward": "A gift you cannot refuse, and a name in a memory that lasts longer than your life."
+    },
+    {
+      "name": "Take the River Mouth",
+      "description": "Two enemy camps hold the river where it meets the sea. Break them both and reopen the lower river to local boats.",
+      "reward": "The lower river free, the garrisons' stores, and the fishmen's first open word of thanks."
+    },
+    {
+      "name": "Take the Anchorage",
+      "description": "Lieutenant Vane's forward base sits on the drowned beaches, war-turtle pens and all. Storm it, kill him, and let the kelp channels do the rest.",
+      "reward": "The anchorage free, Vane's officer kit, and an uprising that will not stop."
+    },
+    {
+      "name": "Win the Fishmen",
+      "description": "The fishmen crown city has held neutral under occupation. Give them a reason to choose your side - and then stand behind their choice.",
+      "reward": "The crown city joins the war, its hidden channels open to you, and a tide-king's word."
+    },
+    {
+      "name": "Under the Drowned City",
+      "description": "Below the crown city basin, garrisoned ruins run deep through the kelp. Clear them floor by floor, past the guards, to what lives at the bottom.",
+      "reward": "An enchanted trident, a breathing ring, and the undercroft free of soldiers."
+    },
+    {
+      "name": "The Ship Graveyard",
+      "description": "In the channels lie the wrecks of the invaders' first raid - the one that failed. Their captains still stand watch down there. Go among them, take what they carried, and give the dead some peace.",
+      "reward": "A captain's sword, a tide necklace, and a story the whole coast will tell."
+    },
+    {
+      "name": "What the Water Remembers",
+      "description": "The old fishmen tell stories about the first raid: who sailed it, why it failed, and what came back up from it. Sit with them and learn what is still in the water.",
+      "reward": "Names, dates, and a truth that changes how you see the war."
+    },
+    {
+      "name": "Free Perchfall",
+      "description": "The garrison holds the port town, the watch holds the cliff ledges, and the blockade holds the harbor mouth. Take them in order, with the birdmen dropping in from above.",
+      "reward": "Perchfall free of white banners, the harbor open, and the perches' loyalty."
+    },
+    {
+      "name": "Burn the Ledgers",
+      "description": "Tide-Speaker Merren runs the custom house, and the ledger room holds every tribute record that keeps the occupation alive. Kill her, then burn the ink.",
+      "reward": "The occupation's paper soul in ashes, garrisons fracturing across both regions, and the custom house stores."
+    },
+    {
+      "name": "Sink the Fleet",
+      "description": "Every warship lies at anchor in the harbor channel. With the blocked channels, the wrecked shipyard, and the frogmen boat crews, give them to the sea.",
+      "reward": "A fleet at the bottom, a coast that can breathe, and no second fleet coming through."
+    },
+    {
+      "name": "Storm the Fortress",
+      "description": "The lighthouse fortress on the northern point holds the Viceroy. Cut the beacon, work the cannon line, and find his door before the bells ring.",
+      "reward": "The fortress gates open from inside, and one night that ends a war."
+    },
+    {
+      "name": "Defeat the Viceroy",
+      "description": "Viceroy Sarn signs every order in the occupation. End him, and the banners come down perch by perch while the army sails home.",
+      "reward": "The end of the occupation. The map is clear."
+    },
+    {
+      "name": "The Sea Caves",
+      "description": "In the sea caves at the cliff base, vaults run dry-land deep. Something has made its den in them under the occupation.",
+      "reward": "An eagle talisman necklace, a speed ring, and the vault's old birdman stores."
+    },
+    {
+      "name": "Behind the Cliffs",
+      "description": "Behind the highest ledges of the Gull Stair a hidden depth runs up out of sight. The top-nest birdmen will not say what lives there.",
+      "reward": "A wingspan cape, a legendary flight gadget, and a seat in the highest nest's council."
+    },
+    {
+      "name": "The Last Free Tavern",
+      "description": "One establishment in Perchfall still refuses the invaders' rules. Keep it that way long enough to learn who runs it - and what they are hiding.",
+      "reward": "A safe house in occupied territory, a contact network, and the tavern's secret stock."
+    },
+    {
+      "name": "The Nest Revolt",
+      "description": "Rank among the birdmen is nest height, and the high nests are talking about the occupation. Give them the push they are waiting for.",
+      "reward": "The perches turned to your side, war-eagles at your call, and a city that fights from above."
+    }
+  ]
+}
