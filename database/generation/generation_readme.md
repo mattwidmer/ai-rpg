@@ -67,12 +67,9 @@ zones — and the Viceroy's final drop.
   - critters: 0–3
   - plants: 0–3
   - ground_clutter: 2–4
-
+  - random events: 1-4
 
 ## GENERATION ORDER
-
-Batches must follow this order. All content for a cell is generated in one JSON output,
-but the model THINKS in this order to keep things coherent:
 
 ### Per-Cell Generation Order (biggest first, outside-in)
 
@@ -105,52 +102,12 @@ Generate in this order. Each step references only what was created in earlier st
 
 ### Per-Region Additions (after all cells in the region are done)
 
-6. **Weather** — 2–3 conditions for the region.
-7. **Random Events** — 1–3 per cell.
-
-### Foundation Tables (generated once, referenced by all cells)
-
-- `npc_races` — generated first, before any cells
-- `regions` — generated before any cells
-- `attack_moves` — introduced as needed. Basic humanoid moves defined in the first cells;
-  creature/exotic moves added when the first cells with those creatures are generated.
-- `spells` — same approach. Basic cantrips first; advanced spells added with later regions.
-
-## CONSISTENCY WEB
-
-- `regions.ruling_race` → a race you defined. Region population drawn from it first.
-- `regions.environment` / `climate` shape terrain, plants, critters, weather, building materials.
-- `regions.major_export` drives what merchants stock.
-- `regions.player_relations` shapes npc disposition (friendly → `is_hostile: 0`; hostile → some `is_hostile: 1`).
-- Every building with an interior has an **owner** — an npc in the same cell with `role: "shopkeeper"`.
-- Shopkeepers HOLD their stock: items/weapons/armor rows have `holder` = shopkeeper name. Max 10–15 items per shopkeeper.
-- Every npc and monster references existing `attack_moves`. NPCs with `arcana >= 5` may reference `spells`.
-- Every monster `drops`, plant `harvest`, catchable critter `drops` → existing `crafting_materials`.
-- `weather.region` and `random_events.cell` must match cells/regions you defined.
-- Cell `cell_type` matches actual content: market has shops, dungeon has monsters, wilderness has critters/plants.
-
-## RANDOM EVENTS — NARRATIVE COLLISION RULE
-
-Random events are cell-specific (1–3 per cell). They fire at a low rate during play.
-**Collision rule:** if a random event's subject (an npc, critter, or object named in
-the event) is currently the target of an active player interaction this turn
-(talk, threaten, trade, attack, inspect), the event is suppressed — the DM narrates
-only ambient scene detail instead. This prevents "the child falls down" from firing
-while the player is mid-conversation with that child.
-
-Events also have an implicit per-cell cooldown: once fired, the same event does not
-fire again in that cell for at least 10 turns.
+**Weather** — 4–7 weather conditions for the region. Varying severity.
 
 ## QUALITY BAR
-
 - Prose fields are 1–4 sentences, concrete and sensory.
 - No two cells read from the same template: vary names, layouts, clutter, who stands where.
 - Every region feels like a different place: its race, goods, weather, attitude.
 - Numbers stay inside schema ranges. Most of the world is ordinary; rare things are rare.
 - The world must be playable as generated: walk every path, buy from shopkeepers,
   fight what hunts, harvest and catch what grows and lives, reach hard borders.
-
-## PER-TABLE SCHEMA FILES
-
-Each file in `database/generation/` contains the schema fields + generation rules
-for one table. Read the relevant file(s) before generating that table's rows.
