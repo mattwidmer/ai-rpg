@@ -1,0 +1,13 @@
+{
+  "cells": [
+    {"x": 2, "y": 2, "region": "Windswept Plains", "terrain": "ploughed fields, scarecrows", "cell_type": "wilderness", "discovered": 0},
+    {"x": 3, "y": 2, "region": "Windswept Plains", "terrain": "town's north quarter, tanner's row, houses", "cell_type": "residential", "discovered": 0},
+    {"x": 4, "y": 2, "region": "Windswept Plains", "terrain": "road junction, east road meets a track northeast toward the Cliffs", "cell_type": "crossroads", "discovered": 0},
+    {"x": 2, "y": 3, "region": "Windswept Plains", "terrain": "meadow with a rain pond", "cell_type": "wilderness", "discovered": 0},
+    {"x": 3, "y": 3, "region": "Windswept Plains", "terrain": "low hill, small hearth-shrine with offerings", "cell_type": "sacred", "discovered": 0},
+    {"x": 4, "y": 3, "region": "Windswept Plains", "terrain": "oak copse, waystones", "cell_type": "wilderness", "discovered": 0},
+    {"x": 2, "y": 4, "region": "Windswept Plains", "terrain": "rolling fields heading north", "cell_type": "wilderness", "discovered": 0},
+    {"x": 3, "y": 4, "region": "Windswept Plains", "terrain": "dry creek bed with willows", "cell_type": "wilderness", "discovered": 0},
+    {"x": 4, "y": 4, "region": "Windswept Plains", "terrain": "old boundary stones, collapsed wall", "cell_type": "ruins", "discovered": 0}
+  ]
+}
