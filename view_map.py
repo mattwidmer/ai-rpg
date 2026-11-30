@@ -164,8 +164,6 @@ def render_html(cells, pending=None):
         divs.append('<div class="row">' + "".join(row) + "</div>")
 
     by_region = {}
-    for (_, _, ctype, _) in cells.values():
-        pass
     for (region, _, _, _) in cells.values():
         by_region[region] = by_region.get(region, 0) + 1
     legend = " ".join(
