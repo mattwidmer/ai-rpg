@@ -12,3 +12,15 @@ INSERT INTO cells (x, y, region, terrain, cell_type, discovered) VALUES
 (-2,  1, 'Windswept Plains', 'northwestern fields, drainage ditches, hayricks', 'wilderness', 0),
 (-3,  1, 'Windswept Plains', 'Westgate Waystation, roadside inn at the edge of town', 'residential', 0),
 (-4,  1, 'Windswept Plains', 'broken mill wheel and shattered dam on the creek that feeds the river', 'ruins', 0);
+
+-- Block: SW corner of home region, x[-4..-2], y[-4..-2] — band 1 (d 2-4)
+INSERT INTO cells (x, y, region, terrain, cell_type, discovered) VALUES
+(-2, -2, 'Windswept Plains', 'junction of the west road and south road, signpost and wayshrine', 'crossroads', 0),
+(-3, -2, 'Windswept Plains', 'marsh-fed creek winding in from the southeast, willow islands', 'water', 0),
+(-4, -2, 'Windswept Plains', 'old fen shrine, half-buried standing stones with moss-covered offerings', 'sacred', 0),
+(-2, -3, 'Windswept Plains', 'a slow oxbow of the creek, silt banks', 'water', 0),
+(-3, -3, 'Windswept Plains', 'old marsh causeway gone to rotting pilings, something patrols the crossing at dusk', 'monsters', 0),
+(-4, -3, 'Windswept Plains', 'marsh grass begins, heron perches', 'wilderness', 0),
+(-2, -4, 'Windswept Plains', 'Reed Row, stilt houses of the ferry families over the western crossing', 'residential', 0),
+(-3, -4, 'Windswept Plains', 'mudflats at the mouth of the marsh channel', 'water', 0),
+(-4, -4, 'Windswept Plains', 'sunken wagon bridge over the marsh channel, one wheel left on the deck', 'ruins', 0);
