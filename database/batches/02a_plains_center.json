@@ -1,0 +1,13 @@
+{
+  "cells": [
+    {"x": -1, "y": -1, "region": "Windswept Plains", "terrain": "open field, farm pastures", "cell_type": "wilderness", "discovered": 0},
+    {"x": 0, "y": -1, "region": "Windswept Plains", "terrain": "packed-earth lanes, stables, cart yard", "cell_type": "residential", "discovered": 0},
+    {"x": 1, "y": -1, "region": "Windswept Plains", "terrain": "grassy hillside, old tunnel mouth", "cell_type": "dungeon", "discovered": 0},
+    {"x": -1, "y": 0, "region": "Windswept Plains", "terrain": "riverbank, old ferry stones", "cell_type": "water", "discovered": 0},
+    {"x": 0, "y": 0, "region": "Windswept Plains", "terrain": "market square, cobbles, bridge over the river", "cell_type": "market", "discovered": 1},
+    {"x": 1, "y": 0, "region": "Windswept Plains", "terrain": "riverbank east of the bridge", "cell_type": "water", "discovered": 0},
+    {"x": -1, "y": 1, "region": "Windswept Plains", "terrain": "road junction, signpost, wayside shrine", "cell_type": "crossroads", "discovered": 0},
+    {"x": 0, "y": 1, "region": "Windswept Plains", "terrain": "row of old cellars, stone stair going down", "cell_type": "dungeon", "discovered": 0},
+    {"x": 1, "y": 1, "region": "Windswept Plains", "terrain": "riverbank warehouses, gang quarters", "cell_type": "quest", "discovered": 0}
+  ]
+}
