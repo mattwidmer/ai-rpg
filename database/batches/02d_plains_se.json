@@ -1,0 +1,13 @@
+{
+  "cells": [
+    {"x": 2, "y": -2, "region": "Windswept Plains", "terrain": "orchard row, houses, cider press", "cell_type": "residential", "discovered": 0},
+    {"x": 3, "y": -2, "region": "Windswept Plains", "terrain": "stony fields, rabbit warrens", "cell_type": "wilderness", "discovered": 0},
+    {"x": 4, "y": -2, "region": "Windswept Plains", "terrain": "road junction, south road meets a track southeast toward the marshes", "cell_type": "crossroads", "discovered": 0},
+    {"x": 2, "y": -3, "region": "Windswept Plains", "terrain": "marsh-fed creek flowing south, reed-lined banks", "cell_type": "water", "discovered": 0},
+    {"x": 3, "y": -3, "region": "Windswept Plains", "terrain": "reedy lowland, first slant of the marsh", "cell_type": "wilderness", "discovered": 0},
+    {"x": 4, "y": -3, "region": "Windswept Plains", "terrain": "drained paddy fields, old sluice gate", "cell_type": "wilderness", "discovered": 0},
+    {"x": 2, "y": -4, "region": "Windswept Plains", "terrain": "marsh grass, heron perches", "cell_type": "wilderness", "discovered": 0},
+    {"x": 3, "y": -4, "region": "Windswept Plains", "terrain": "ferryman's cottage at the creek mouth", "cell_type": "residential", "discovered": 0},
+    {"x": 4, "y": -4, "region": "Windswept Plains", "terrain": "last dry ground before the marshes, boundary palisade", "cell_type": "wilderness", "discovered": 0}
+  ]
+}
