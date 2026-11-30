@@ -36,13 +36,27 @@ Read the relevant file(s) before generating a batch.
 
 ## PROGRESSION
 
-Danger scales with distance from the center cell `(0,0)`:
-- **Ring 1** (cells adjacent to center): Safe. No monsters. Shops, farms, daily life. Player levels up here through exploration and first encounters in Ring 2.
-- **Ring 2–3**: Low-level magical monsters appear. A few hostile NPCs (bandits, aggressors). Simple loot.
-- **Ring 4–5**: Mid-level monsters. Dangerous bandit groups. Better loot, enchanted items appear.
-- **Ring 6+** (region borders): High-level monsters. Organized threats. Rare/legendary loot.
+Danger does NOT scale with distance from the center. It scales by **front** and **depth**:
 
-The starter region (Windswept Plains) is the safest region overall. Outer regions (Frostglass Mountain, Sunken Forest) are dangerous even in their inner rings.
+1. **Fronts (region level):**
+   - Tier 1 — Windswept Plains: safe daily life; threats are criminals, strays, small beasts.
+   - Tier 2 — free borderlands (Frostglass Mountain, Cliffs of Aethelgard, Blackstone Foothills, Silverwood Forest, Sunstone Desert, Fire Opal Caverns): wild but unoccupied. Each region sets its own baseline from character (weather, predators, local grudges). Forgeborn presence is limited to small forward camps.
+   - Tier 3 — occupied (Sunken Forest E, Moonfern Marsh SE): garrison soldiers everywhere, officer-grade gear, war beasts. Steady high threat.
+
+2. **Depth within a region:** every region reads hearth → wilds → deep from its hub/entry roads to its far edge:
+   - Hearth: hub market + adjacent residential cells; daily life, shops, light threats.
+   - Wilds: the region's middle; standard regional monsters; enemy camps sit here at chokepoints (bridges, fords, passes, ferry crossings), never randomly in open ground.
+   - Deep: the far edge/corner away from roads and hubs; elite native monsters, dungeon guardian lairs, legendary loot sites.
+
+3. **Dungeons** scale by floor: upper floors mid-tier, deep floors elite guardian + signature loot. The three legendary dungeons (Sunring Hollow, Sealed Mine Levels, Frozen Core) are the hardest content on the map, in their regions' deep zones.
+
+4. **Gear tiers tied to sources:**
+   - Unenchanted → enchant 1–5: home shops, Tier 1 camps/dungeons.
+   - 6–15: free-region deep zones; the dwarf forge after Free the Mines.
+   - 16–25: occupied strongholds; campaign boss officer kits (Brack, Vane, Merren).
+   - 30–50 legendary: only the three legendary dungeons + the Viceroy's final drop.
+
+5. **Campaign order is the real gate:** main quests enforce pacing (rivermouth → anchorage → Perchfall); far deep-zones are gated by travel and narrative hooks.
 - **cells: 49** — connected 7×7 block from `(-3,-3)` to `(3,3)`.
   Cell `(0,0)` is the starter cell (market square, home region, `discovered: 1`).
   All others `discovered: 0`. Partitioned into 10 connected regions of ~4–6 cells.
