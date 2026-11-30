@@ -24,3 +24,15 @@ INSERT INTO cells (x, y, region, terrain, cell_type, discovered) VALUES
 (-2, -4, 'Windswept Plains', 'Reed Row, stilt houses of the ferry families over the western crossing', 'residential', 0),
 (-3, -4, 'Windswept Plains', 'mudflats at the mouth of the marsh channel', 'water', 0),
 (-4, -4, 'Windswept Plains', 'sunken wagon bridge over the marsh channel, one wheel left on the deck', 'ruins', 0);
+
+-- Block: NW corner of home region, x[-4..-2], y[2..4] — band 1 (d 2-4)
+INSERT INTO cells (x, y, region, terrain, cell_type, discovered) VALUES
+(-2,  2, 'Windswept Plains', 'northwestern hillside pasture, sheep folds', 'wilderness', 0),
+(-3,  2, 'Windswept Plains', 'the north road forks; a track heads west toward the foothills', 'crossroads', 0),
+(-4,  2, 'Windswept Plains', 'stone ring of an abandoned cattle market, arches fallen', 'ruins', 0),
+(-2,  3, 'Windswept Plains', "weavers' houses along the north lane, drying racks", 'residential', 0),
+(-3,  3, 'Windswept Plains', 'heather moorland sloping toward the foothills', 'wilderness', 0),
+(-4,  3, 'Windswept Plains', 'old quarry pit on the western edge, something nests in the deep cuts', 'monsters', 0),
+(-2,  4, 'Windswept Plains', 'a spring-fed brook running down from the foothills to join the river', 'water', 0),
+(-3,  4, 'Windswept Plains', 'last flat before the foothill scarp, waystone', 'wilderness', 0),
+(-4,  4, 'Windswept Plains', 'talus fields at the base of the foothill scarp', 'wilderness', 0);
