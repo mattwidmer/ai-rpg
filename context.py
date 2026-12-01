@@ -104,12 +104,18 @@ def get_cell_contents(db, x, y):
 
 
 def get_player_state(db):
-    """The player's full row plus one-line hints about neighboring cells."""
+    """The player's full row plus one-line hints about neighboring cells.
+
+    Empty equipment/trinket slots and blank fields are omitted — they add
+    a kilobyte of identical noise to every narrator prompt."""
     r = _row_dict(db.execute("SELECT * FROM npcs WHERE is_player=1"))
     if r is None:
         return "No player row found (npcs.is_player=1)."
     out = ["=== PLAYER ===", r["name"]]
-    out.append(_fmt_row({k: v for k, v in r.items() if k != "name"}))
+    slim = {k: v for k, v in r.items()
+            if k != "name" and v is not None
+            and not (isinstance(v, str) and v.strip() in ("", "[]", "{}"))}
+    out.append(_fmt_row(slim))
     x, y = r.get("x"), r.get("y")
     out.append("\n=== ADJACENT CELLS ===")
     for label, nx, ny in [("North", x, y + 1), ("South", x, y - 1),

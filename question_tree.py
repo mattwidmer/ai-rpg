@@ -798,6 +798,24 @@ PATHWAY_CHUNKS = {
 }
 
 
+AMBIENT_ANGLES = ("light and shadow", "sounds", "weather and the sky",
+                  "creatures or travelers passing by", "the time of day")
+
+
+def _ambient_seed(db, snap):
+    """One rotating ambient beat for no-event turns, so each one has fresh
+    material to write from. Prefers the region's weather rows when they exist."""
+    region = (snap.get("cell") or {}).get("region")
+    rows = []
+    if region:
+        rows = [r[0] for r in db.execute(
+            "SELECT description FROM weather WHERE region=? ORDER BY name", (region,))]
+    n = db.execute("SELECT COUNT(*) FROM turn_history").fetchone()[0]
+    if rows:
+        return f"weather — {rows[n % len(rows)]}"
+    return AMBIENT_ANGLES[n % len(AMBIENT_ANGLES)]
+
+
 def build_write_prompt(db, snap, player_input, events, fired):
     lines = [CORE_PROMPT.rstrip(), ""]
     if any("WORLD EDGE" in e for e in events):
@@ -806,7 +824,11 @@ def build_write_prompt(db, snap, player_input, events, fired):
                   " a new scene.\n"]
     lines.append("=== THIS TURN'S EVENTS, IN ORDER ===")
     if not events:
-        lines.append("(Nothing happened this turn — narrate only the scene.)")
+        lines += ["(Nothing happened this turn.)",
+                  f"AMBIENT FOCUS for this turn: {_ambient_seed(db, snap)}",
+                  "Write only NEW ambient detail not present in the previous turn's description — "
+                  "advance the light, sound, weather, or passing activity. Do NOT restate the "
+                  "layout, exits, or objects already described."]
     for e in events:
         lines += [e, ""]
     prev = db.execute("SELECT player_input, narration FROM turn_history ORDER BY id DESC LIMIT 1").fetchone()
