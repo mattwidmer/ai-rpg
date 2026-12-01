@@ -9,8 +9,15 @@
 | region | TEXT | → regions.name |
 | terrain | TEXT | dominant ground, word or two |
 | cell_type | TEXT | market \| residential \| quest \| wilderness \| monsters \| dungeon \| ruins \| crossroads \| water \| sacred |
-| discovered | INTEGER | 0\|1 — 0 at generation; set to 1 on player's first arrival |
+| discovered | INTEGER | 0\|1 — 0 at generation; set to 1 on player's first arrival (**visited**) |
+| seen | INTEGER | 0\|1 — fog of war: set when the cell is adjacent to a visited cell (the player has looked at it). Seen cells show a terrain-only glimpse; only visited cells reveal contents |
 | layout | TEXT | mermaid flowchart of the cell's in-cell areas (see LAYOUT below) |
+
+## FOG OF WAR
+
+- **Seen** (`seen=1`): the cell is the player's current cell or adjacent to one. Set by `engine.move_player` on every move for the destination's 3×3 neighborhood; persisted in `cells.seen`, so walk-past cells stay visible forever.
+- **Visited** (`discovered=1`): the player has stood in the cell. Only visited cells unlock their deeper contents (NPCs, buildings, monsters, floor items).
+- Hidden cells (seen=0, discovered=0) are never sent to the client and render nothing on the map.
 
 ## Generation Rules
 

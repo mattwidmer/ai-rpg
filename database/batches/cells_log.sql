@@ -80,3 +80,38 @@ INSERT INTO cells (x, y, region, terrain, cell_type, discovered) VALUES
 ( 2, -5, 'Windswept Plains', 'the marsh slant ends, dry ground begins', 'wilderness', 0),
 ( 3, -5, 'Windswept Plains', 'a marsh-edge watch cabin, rope bridge to the bank', 'quest', 0),
 ( 4, -5, 'Windswept Plains', 'drained fields down toward the desert windbreaks', 'wilderness', 0);
+
+-- ============================================================
+-- 2025-07-14 — settlement conversions + Ringstead ghoul infestation
+-- (user-approved: three mid-sized towns to break up one-stop shopping;
+--  cattle town made ghoul-ridden)
+-- ============================================================
+
+UPDATE cells SET cell_type='market',
+  terrain='Reed Row, stilt-town on the western crossing; chandler''s shop, boat-gear stalls, ferry landing'
+WHERE x=-2 AND y=-4;
+
+UPDATE cells SET cell_type='market',
+  terrain='Millgate, small mill town by the creek; grain market, cider press yard, cart stop, alehouse'
+WHERE x=3 AND y=-1;
+
+UPDATE cells SET cell_type='market',
+  terrain='Ringstead, fallen cattle market; ring of stone arches, dead streets — ghoul-ridden'
+WHERE x=-4 AND y=2;
+
+INSERT INTO attack_moves (name, damage) VALUES ('raking claw', 6);
+
+INSERT INTO monsters (name, description, cell, location_in_cell, max_hp, current_hp, attack_moves, drops, agility) VALUES
+('Ringstead Ghoul', 'A risen cattle-market worker in rotted leather apron, jaw hung loose, fingers ended in blackened claws.', '-4,2', 'the dead high street between the fallen arches', 40, 40, '["raking claw", "stab"]', '[]', 3),
+('Ghoul Matron', 'An old ghoul in the bones of a drover''s coat; the stock-ring pit is hers. She moves slow and hits like a falling gate.', '-4,2', 'the stock-ring pit, where cattle were once driven', 65, 65, '["raking claw", "stab"]', '[]', 3);
+
+-- ============================================================
+-- 2025-07-14 — fog of war: persistent "seen" column
+-- seen = adjacent to a visited cell (glimpse); discovered = visited (contents)
+-- ============================================================
+
+ALTER TABLE cells ADD COLUMN seen INTEGER NOT NULL DEFAULT 0;
+UPDATE cells SET seen=1 WHERE EXISTS (
+  SELECT 1 FROM cells v WHERE v.discovered=1
+  AND ABS(v.x - cells.x) <= 1 AND ABS(v.y - cells.y) <= 1
+);  -- backfilled 18 cells around existing visited cells

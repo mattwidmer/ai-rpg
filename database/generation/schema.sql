@@ -26,7 +26,8 @@ CREATE TABLE cells (
     region     TEXT NOT NULL,            -- → regions.name
     terrain   TEXT,                      -- dominant ground, word or two
     cell_type  TEXT,                     -- market|residential|quest|wilderness|monsters|dungeon|ruins|crossroads|water|sacred
-    discovered INTEGER NOT NULL DEFAULT 0,   -- 0|1, set on the player's first arrival
+    discovered INTEGER NOT NULL DEFAULT 0,   -- 0|1, set on the player's first arrival (visited)
+    seen       INTEGER NOT NULL DEFAULT 0,   -- 0|1, fog of war: adjacent to a visited cell
     layout     TEXT,                     -- mermaid flowchart of in-cell areas (see cells.md)
     PRIMARY KEY (x, y)
 );

@@ -359,6 +359,10 @@ def move_player(db, **args):
     db.execute("UPDATE npcs SET x=?, y=? WHERE name=?", (nx, ny, player["name"]))
     if cell["discovered"] != 1:
         db.execute("UPDATE cells SET discovered=1 WHERE x=? AND y=?", (nx, ny))
+    # fog of war: everything the player can see from here is SEEN — saved
+    # permanently, so walk-past cells stay hoverable for a glimpse forever
+    db.execute("UPDATE cells SET seen=1 "
+               "WHERE ABS(x-?)<=1 AND ABS(y-?)<=1", (nx, ny))
     return _cell_summary(db, nx, ny)
 
 

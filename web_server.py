@@ -107,11 +107,11 @@ def build_state(db, include_all_cells=False):
     if include_all_cells:
         rows = db.execute("SELECT * FROM cells ORDER BY y, x").fetchall()
     else:
-        # fog of war: everything seen before + the 8 cells around the player
+        # fog of war: every cell ever seen (persisted in cells.seen)
+        # plus every visited cell; hidden cells never reach the client
         rows = db.execute(
-            "SELECT * FROM cells WHERE discovered=1 "
-            "OR (ABS(x-?)<=1 AND ABS(y-?)<=1) ORDER BY y, x",
-            (x, y)).fetchall()
+            "SELECT * FROM cells WHERE seen=1 OR discovered=1 ORDER BY y, x"
+        ).fetchall()
     cells = []
     for c in rows:
         c = dict(c)

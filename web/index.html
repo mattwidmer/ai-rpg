@@ -252,10 +252,9 @@ function renderMap() {
 
   const showAll = document.getElementById("allcells").checked;
   for (const c of state.cells) {
-    // fog of war: render seen cells + the 8 neighbors of the player
-    const near = Math.max(Math.abs(c.x - p.x), Math.abs(c.y - p.y)) <= 1;
-    if (!showAll && !c.discovered && !near) continue;
-    const dim = (showAll || c.discovered || near) ? "1" : "0.35";
+    // fog of war: the server only sends seen/visited cells
+    if (!showAll && !c.seen && !c.discovered) continue;
+    const dim = (showAll || c.seen || c.discovered) ? "1" : "0.35";
     svg += `<rect x="${px(c.x)}" y="${py(c.y)}" width="${CELL-1}" height="${CELL-1}"
             fill="${COLORS[c.cell_type] || "#555"}" opacity="${dim}" data-cell="${c.x},${c.y}">`;
     if (c.discovered) {
