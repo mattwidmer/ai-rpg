@@ -27,6 +27,7 @@ sys.path.insert(0, str(HERE))
 import engine
 import context
 from run_turn import run_turn
+import question_tree
 from question_tree import StageFailed
 
 DB_PATH = HERE / "database" / "world.db"
@@ -174,6 +175,23 @@ def state(all: bool = False):
         db.close()
 
 
+# which pipeline stage the in-flight turn is in (for the loading bar)
+_STAGE_LOCK = threading.Lock()
+_CURRENT_STAGE = "Thinking..."
+
+
+def _stage_reporter(label):
+    with _STAGE_LOCK:
+        global _CURRENT_STAGE
+        _CURRENT_STAGE = label
+
+
+@app.get("/stage")
+def stage():
+    with _STAGE_LOCK:
+        return {"stage": _CURRENT_STAGE}
+
+
 @app.post("/action")
 def action(a: Action):
     text = a.text.strip()
@@ -182,10 +200,15 @@ def action(a: Action):
     with TURN_LOCK:
         db = connect()
         try:
+            question_tree.stage_hook = _stage_reporter
+            _stage_reporter("Reading your words...")
             try:
                 narration = run_turn(text, db)
             except StageFailed as e:
                 raise HTTPException(400, str(e))
+            finally:
+                question_tree.stage_hook = None
+                _stage_reporter("Thinking...")
             return {"narration": narration, "state": build_state(db)}
         finally:
             db.close()

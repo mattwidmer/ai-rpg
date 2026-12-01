@@ -858,10 +858,31 @@ def build_write_prompt(db, snap, player_input, events, fired):
 
 # --- the turn ------------------------------------------------------------------------
 
+# --- stage reporting (UI hook) -------------------------------------------------
+# The web server sets `stage_hook` so the loading bar can show which pipeline
+# stage is running. CLI leaves it None.
+stage_hook = None   # callable(label: str)
+
+_STAGE_LABELS = {
+    "Set 1": "Categorizing scene...",
+    "Set 2": "Getting specifics...",
+    "Set 3": "Resolving the action...",
+}
+
+
+def _report_stage(stage):
+    if stage_hook is not None:
+        try:
+            stage_hook(_STAGE_LABELS.get(stage, f"{stage}..."))
+        except Exception:
+            pass
+
+
 def _call_with_retry(prompt, parser, stage):
     # non-thinking mode for every call (owner decision): thinking made the
     # model drop the numbered format — it reasoned through the questions and
     # emitted bare values only
+    _report_stage(stage)
     reply = llm.generate(prompt, use_reasoning=False)
     parsed = parser(reply["text"])
     if parsed is not None:
@@ -1544,6 +1565,7 @@ def run_turn(player_input, db):
             events.append("engine -> " + reaction)
 
     # WRITE — the narrator
+    _report_stage("Writing your story...")
     write_prompt = build_write_prompt(db, snap, player_input, events, fired)
     narration = llm.generate(write_prompt, use_reasoning=False)["text"].strip()
     if not narration:

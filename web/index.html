@@ -35,6 +35,15 @@
   .you { color: var(--accent); font-style: italic; }
   .dm { color: var(--ink); }
   .sys { color: var(--dim); font-size: 13px; font-style: italic; }
+  #loading { display: flex; align-items: center; gap: 10px; padding: 7px 20px;
+             background: #14120f; border-top: 1px solid var(--line);
+             font: 13px Georgia, serif; color: var(--ink-dim); }
+  #loading.hidden { display: none; }
+  #loadtrack { flex: 1; height: 6px; background: #2a2723; border-radius: 3px; overflow: hidden; }
+  #loadbar { height: 100%; width: 30%; background: var(--accent); border-radius: 3px;
+             animation: loadslide 1.4s ease-in-out infinite alternate; }
+  @keyframes loadslide { from { margin-left: 0%; } to { margin-left: 70%; } }
+  #loadlabel { white-space: nowrap; }
   #inputrow { display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--panel); }
   #action { flex: 1; background: #171512; color: var(--ink); border: 1px solid var(--line);
             border-radius: 4px; padding: 9px 12px; font: 15px Georgia, serif; }
@@ -79,6 +88,10 @@
 
 <div class="col" id="mid">
   <div id="transcript"></div>
+  <div id="loading" class="hidden">
+    <div id="loadtrack"><div id="loadbar"></div></div>
+    <span id="loadlabel">Thinking...</span>
+  </div>
   <div id="inputrow">
     <input id="action" type="text" placeholder="What do you do?" autocomplete="off">
     <button id="send">Act</button>
@@ -326,6 +339,25 @@ async function loadState(all) {
   renderAll();
 }
 
+let stageTimer = null;
+
+function startLoading() {
+  document.getElementById("loading").classList.remove("hidden");
+  document.getElementById("loadlabel").textContent = "Thinking...";
+  stageTimer = setInterval(async () => {
+    try {
+      const r = await fetch("/stage");
+      const d = await r.json();
+      document.getElementById("loadlabel").textContent = d.stage;
+    } catch (e) { /* server hiccups — keep last label */ }
+  }, 700);
+}
+
+function stopLoading() {
+  if (stageTimer) { clearInterval(stageTimer); stageTimer = null; }
+  document.getElementById("loading").classList.add("hidden");
+}
+
 async function send() {
   const inp = document.getElementById("action");
   const btn = document.getElementById("send");
@@ -337,6 +369,7 @@ async function send() {
     `<div class="turn you">You: ${esc(text)}</div>
      <div class="turn sys" id="wait">…</div>`;
   scrollDown();
+  startLoading();
   try {
     const r = await fetch("/action", {
       method: "POST",
@@ -354,6 +387,7 @@ async function send() {
       `<div class="turn sys">[error] ${esc(e.message)}</div>`;
     scrollDown();
   } finally {
+    stopLoading();
     btn.disabled = false;
     inp.focus();
   }
