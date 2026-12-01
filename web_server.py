@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""web_server.py — browser frontend for the V5 RPG.
+
+Run:  python3 web_server.py [port]      (default 8765)
+
+Serves web/index.html plus a tiny JSON API on top of the existing engine:
+  GET  /            -> the game page
+  GET  /state       -> player panel data, current cell, map cells, recent turns
+  POST /action      -> one DM turn (run_turn), returns narration + fresh state
+
+The DB (database/world.db) is the save file — same as the CLI game.
+"""
+
+import sqlite3
+import sys
+import threading
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE))
+
+import engine
+import context
+from run_turn import run_turn
+from question_tree import StageFailed
+
+DB_PATH = HERE / "database" / "world.db"
+WEB_DIR = HERE / "web"
+TURN_LOCK = threading.Lock()
+
+app = FastAPI()
+
+
+def connect():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def build_state(db, include_all_cells=False):
+    """Everything the UI needs in one payload."""
+    p = db.execute("SELECT * FROM npcs WHERE is_player=1").fetchone()
+    if p is None:
+        raise HTTPException(400, "No player row found (npcs.is_player=1).")
+    p = dict(p)
+    x, y = p["x"], p["y"]
+
+    stats = {}
+    for s in ("strength", "wisdom", "vitality", "fortitude", "arcana",
+              "agility", "charisma"):
+        stats[s] = engine._effective_stat(db, p, s)
+
+    inventory = []
+    for table in ("weapons", "armor", "items", "crafting_materials"):
+        for r in db.execute(f"SELECT name, value FROM {table} WHERE holder=?",
+                            (p["name"],)):
+            inventory.append({"name": r[0], "value": r[1]})
+
+    if include_all_cells:
+        cells = [dict(c) for c in db.execute(
+            "SELECT x, y, region, terrain, cell_type FROM cells ORDER BY y, x")]
+    else:
+        cells = [dict(c) for c in db.execute(
+            "SELECT x, y, region, terrain, cell_type FROM cells "
+            "WHERE discovered=1 ORDER BY y, x")]
+
+    turns = [dict(t) for t in db.execute(
+        "SELECT ts, x, y, player_input, narration FROM turn_history "
+        "ORDER BY id DESC LIMIT 30").fetchall()][::-1]
+
+    return {
+        "player": {
+            "name": p["name"],
+            "x": x, "y": y,
+            "hp": p["current_hp"], "max_hp": engine._effective_max_hp(db, p),
+            "mp": p["current_mp"], "max_mp": engine._effective_max_mp(db, p),
+            "gold": p["gold"],
+            "stats": stats,
+            "dodge_pct": engine._dodge_pct(db, p, "npcs"),
+            "weapon_bonus": engine._weapon_damage_bonus(db, p),
+            "armor_reduction": engine._armor_damage_reduction(db, p),
+            "equipped_weapon": p.get("equipped_weapon"),
+            "armor": {k: p.get(k) for k in
+                      ("armor_head", "armor_chest", "armor_shoulders",
+                       "armor_arms", "armor_hands", "armor_legs", "armor_feet")
+                      if p.get(k)},
+            "trinkets": {k: p.get(k) for k in
+                         ("necklace", "ring", "bracelet", "face") if p.get(k)},
+            "inventory": inventory,
+        },
+        "cell_summary": context.get_compact_cell_summary(db, x, y),
+        "cells": cells,
+        "turns": turns,
+    }
+
+
+class Action(BaseModel):
+    text: str
+
+
+@app.get("/")
+def index():
+    return FileResponse(WEB_DIR / "index.html")
+
+
+@app.get("/state")
+def state(all: bool = False):
+    db = connect()
+    try:
+        return build_state(db, include_all_cells=all)
+    finally:
+        db.close()
+
+
+@app.post("/action")
+def action(a: Action):
+    text = a.text.strip()
+    if not text:
+        raise HTTPException(400, "Empty action.")
+    with TURN_LOCK:
+        db = connect()
+        try:
+            try:
+                narration = run_turn(text, db)
+            except StageFailed as e:
+                raise HTTPException(400, str(e))
+            return {"narration": narration, "state": build_state(db)}
+        finally:
+            db.close()
+
+
+if __name__ == "__main__":
+    import uvicorn
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+    print(f"V5 RPG — http://localhost:{port}")
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")

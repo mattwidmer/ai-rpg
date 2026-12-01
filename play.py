@@ -25,7 +25,7 @@ import context
 import question_tree
 from run_turn import run_turn, _log_turn
 
-DB_PATH = HERE / "world.db"
+DB_PATH = HERE / "database" / "world.db"
 
 
 def get_player(db):
