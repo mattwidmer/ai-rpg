@@ -4,8 +4,8 @@
 
 | Field | Type | Notes |
 |-------|------|-------|
-| x | INTEGER PK (with y) | -15 to 14 |
-| y | INTEGER PK (with x) | -15 to 14 |
+| x | INTEGER PK (with y) | -22 to 22 |
+| y | INTEGER PK (with x) | -22 to 22 |
 | region | TEXT | → regions.name |
 | terrain | TEXT | dominant ground, word or two |
 | cell_type | TEXT | market \| residential \| quest \| wilderness \| monsters \| dungeon \| ruins \| crossroads \| water \| sacred |
@@ -21,8 +21,8 @@
 
 ## Generation Rules
 
-- 900 rows: nine 10×10 region blocks on a 30×30 grid. The home region
-  (Windswept Plains) is `x[-5..4], y[-5..4]`.
+- 2,025 rows: nine 15×15 region blocks on a 45×45 grid. The home region
+  (Windswept Plains) is `x[-7..7], y[-7..7]`.
 - Cell `(0,0)` is the **starter cell**: market square, home region, `discovered: 1`. All others `discovered: 0`.
 - The home region (containing `(0,0)`) is a river city.
 - `terrain`: a word or two that fits the region's environment and the cell_type.

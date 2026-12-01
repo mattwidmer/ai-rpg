@@ -31,7 +31,10 @@ Read the relevant file(s) before generating a batch.
 ## WORLD SCALE
 
 - **9 regions:** 1 center (Windswept Plains) + 8 surrounding (N, NE, E, SE, S, SW, W, NW).
-- **~100 cells per region** (roughly 10×10, borders not perfectly straight). ~900 cells total.
+- **225 cells per region** (15×15, exact borders). 2,025 cells total on a 45×45 grid,
+  `x[-22..22], y[-22..22]`. Home region: `x[-7..7], y[-7..7]`.
+- Husk cells (region + generic terrain, no cell_type) stand in for regions not yet
+  generated; vetted generation replaces them one batch at a time.
 - **12 races:** 8 ruling + 4 scattered (Beastmen, Mushroom Men, Scarabs, Forgeborn).
 
 ## PROGRESSION
@@ -48,6 +51,8 @@ meet something over-powered for their position in the journey.
 | 2 | 6–9 | 2–3 | 4–12 | Regional standard; forward camps; occupied garrisons begin (E/SE) |
 | 3 | 10–12 | 3–4 | 8–20 | Elites, heavy camp strikes, officer bosses (Vane, Merren) |
 | 4 | 13–15 | 4–5 | 15–30 | Far-edge deep zones, guardian lairs, war beasts, the fortress |
+| 5 | 16–19 | 5 | 20–35 | Deep outer regions; elite camps, warlord lieutenants |
+| 6 | 20–22 | 5 | 30–50 | World edges; final approach to the Viceroy's fortress, legendary tier |
 
 Legendary loot (enchant 30–50) exists in exactly four places: the three legendary
 dungeons — Sunring Hollow, Sealed Mine Levels, Frozen Core, all in band-4 deep

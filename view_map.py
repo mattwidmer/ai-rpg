@@ -30,10 +30,10 @@ SYMBOLS = {
     "monsters": "!",
 }
 
-X0, X1, Y0, Y1 = -15, 14, -15, 14  # full planned extent
+X0, X1, Y0, Y1 = -22, 22, -22, 22  # full planned extent (45x45)
 # nine 10x10 region blocks: center is x[-5..4], y[-5..4]
-VSEP_X = {-6, 4}   # vertical separators after these columns (left/right edge of C)
-HSEP_Y = {5, -5}   # horizontal separators below these rows (top/bottom edge of C)
+VSEP_X = {-8, 7}   # vertical separators after these columns (left/right edge of C)
+HSEP_Y = {8, -8}   # horizontal separators below these rows (top/bottom edge of C)
 
 
 def load_cells():

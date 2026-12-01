@@ -21,8 +21,8 @@
 
 -- cells — the one table whose identity IS coordinates
 CREATE TABLE cells (
-    x          INTEGER NOT NULL,
-    y          INTEGER NOT NULL,
+    x          INTEGER NOT NULL,     -- -22 to 22
+    y          INTEGER NOT NULL,     -- -22 to 22
     region     TEXT NOT NULL,            -- → regions.name
     terrain   TEXT,                      -- dominant ground, word or two
     cell_type  TEXT,                     -- market|residential|quest|wilderness|monsters|dungeon|ruins|crossroads|water|sacred

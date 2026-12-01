@@ -89,7 +89,7 @@
 <div id="tip"></div>
 
 <script>
-const X0 = -15, YTOP = 14, CELL = 26;
+const X0 = -22, YTOP = 22, CELL = 26;   // 45x45 grid
 const COLORS = {
   market: "#d9b382", residential: "#c9c2a6", quest: "#e0a1a1",
   wilderness: "#a8bf8f", monsters: "#b58ea8", dungeon: "#8d99ae",
@@ -246,7 +246,7 @@ function renderTranscript() {
 
 function renderMap() {
   const p = state.player;
-  const W = 30 * CELL, H = 30 * CELL;
+  const W = 45 * CELL, H = 45 * CELL;
   let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
   svg += `<rect x="0" y="0" width="${W}" height="${H}" fill="#141210"/>`;
 
@@ -266,12 +266,12 @@ function renderMap() {
     svg += `</rect>`;
   }
 
-  for (const xv of [-6, 4]) {
+  for (const xv of [-8, 7]) {
     const lx = px(xv) + CELL;
     svg += `<line x1="${lx}" y1="0" x2="${lx}" y2="${H}" stroke="#e8e2d6" stroke-width="2" opacity="0.5"/>`;
   }
-  for (const yv of [5, -5]) {
-    const ly = py(yv) + CELL;   // bottom edge of the row: between y=5|4 and y=-5|-6
+  for (const yv of [8, -8]) {
+    const ly = py(yv) + CELL;   // bottom edge of the row: between y=8|7 and y=-8|-7
     svg += `<line x1="0" y1="${ly}" x2="${W}" y2="${ly}" stroke="#e8e2d6" stroke-width="2" opacity="0.5"/>`;
   }
 

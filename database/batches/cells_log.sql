@@ -115,3 +115,10 @@ UPDATE cells SET seen=1 WHERE EXISTS (
   SELECT 1 FROM cells v WHERE v.discovered=1
   AND ABS(v.x - cells.x) <= 1 AND ABS(v.y - cells.y) <= 1
 );  -- backfilled 18 cells around existing visited cells
+
+-- ============================================================
+-- 2025-07-14 — world grown 30x30 -> 45x45 (nine 15x15 regions)
+-- 1925 husk cells inserted by database/batches/make_husks.py
+-- (idempotent; region + generic terrain, cell_type NULL until vetted).
+-- Home region now x[-7..7], y[-7..7]; all 100 existing cells unchanged.
+-- ============================================================
