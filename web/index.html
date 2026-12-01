@@ -35,14 +35,17 @@
   .you { color: var(--accent); font-style: italic; }
   .dm { color: var(--ink); }
   .sys { color: var(--dim); font-size: 13px; font-style: italic; }
-  #loading { display: flex; align-items: center; gap: 10px; padding: 7px 20px;
+  #loading { display: flex; align-items: center; gap: 8px; padding: 6px 20px;
              background: #14120f; border-top: 1px solid var(--line);
-             font: 13px Georgia, serif; color: var(--ink-dim); }
+             font: 13px Georgia, serif; color: #c9c4ba; }
   #loading.hidden { display: none; }
-  #loadtrack { flex: 1; height: 6px; background: #2a2723; border-radius: 3px; overflow: hidden; }
-  #loadbar { height: 100%; width: 30%; background: var(--accent); border-radius: 3px;
-             animation: loadslide 1.4s ease-in-out infinite alternate; }
-  @keyframes loadslide { from { margin-left: 0%; } to { margin-left: 70%; } }
+  #spinner { position: relative; width: 1em; height: 1.2em; display: inline-block;
+             font-family: monospace; }
+  #spinner .sp { position: absolute; left: 0; top: 0; }
+  #spinner .x { animation: spinx 0.6s steps(1) infinite; }
+  #spinner .p { animation: spinp 0.6s steps(1) infinite; }
+  @keyframes spinx { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  @keyframes spinp { 0%, 49% { opacity: 0; } 50%, 100% { opacity: 1; } }
   #loadlabel { white-space: nowrap; }
   #inputrow { display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--panel); }
   #action { flex: 1; background: #171512; color: var(--ink); border: 1px solid var(--line);
@@ -89,7 +92,7 @@
 <div class="col" id="mid">
   <div id="transcript"></div>
   <div id="loading" class="hidden">
-    <div id="loadtrack"><div id="loadbar"></div></div>
+    <span id="spinner"><span class="sp x">✕</span><span class="sp p">+</span></span>
     <span id="loadlabel">Thinking...</span>
   </div>
   <div id="inputrow">
