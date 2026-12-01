@@ -57,3 +57,26 @@ INSERT INTO cells (x, y, region, terrain, cell_type, discovered) VALUES
 (-1, -4, 'Windswept Plains', 'last flat before the marsh channel, leaning fence posts', 'wilderness', 0),
 ( 0, -4, 'Windswept Plains', 'a wide slow stretch of the creek, sandbars', 'water', 0),
 ( 1, -4, 'Windswept Plains', 'slough edge, black mud under reeds', 'wilderness', 0);
+
+-- Block: completion ring of the home region — west column x=-5, y[-4..4] + south row y=-5, x[-5..4]
+-- (resizes C to 10x10: x[-5..4], y[-5..4]) — band 1 (d=5)
+INSERT INTO cells (x, y, region, terrain, cell_type, discovered) VALUES
+(-5, -4, 'Windswept Plains', 'marsh grass along the western channel, driftwood piles', 'wilderness', 0),
+(-5, -3, 'Windswept Plains', 'an old scarp watch post, stone footing only', 'ruins', 0),
+(-5, -2, 'Windswept Plains', 'a foothill creek mouth feeding the marsh, willow fringe', 'water', 0),
+(-5, -1, 'Windswept Plains', "the scarp's foot, black stone veins showing through grass", 'wilderness', 0),
+(-5,  0, 'Windswept Plains', 'the old western gate, gatehouse stub and fallen palisade', 'ruins', 0),
+(-5,  1, 'Windswept Plains', 'ash grove along the scarp foot', 'wilderness', 0),
+(-5,  2, 'Windswept Plains', 'a pair of boundary standing stones, worn smooth by offerings', 'sacred', 0),
+(-5,  3, 'Windswept Plains', 'the scarp face begins, ledges and talus', 'wilderness', 0),
+(-5,  4, 'Windswept Plains', 'a collapsed cairn circle on the scarp bench', 'ruins', 0),
+(-5, -5, 'Windswept Plains', 'the old southern gate, leaning waypost and fallen palisade', 'ruins', 0),
+(-4, -5, 'Windswept Plains', 'dry grassland beginning, first warm winds from the desert side', 'wilderness', 0),
+(-3, -5, 'Windswept Plains', 'a slow drainage channel heading south, silted banks', 'water', 0),
+(-2, -5, 'Windswept Plains', 'grassy slope to the channel bank', 'wilderness', 0),
+(-1, -5, 'Windswept Plains', 'the south road forks; a track west toward the caverns', 'crossroads', 0),
+( 0, -5, 'Windswept Plains', 'sandbars where two creeks meet before heading south', 'water', 0),
+( 1, -5, 'Windswept Plains', 'an old ferry landing, rotted pilings in the mud', 'ruins', 0),
+( 2, -5, 'Windswept Plains', 'the marsh slant ends, dry ground begins', 'wilderness', 0),
+( 3, -5, 'Windswept Plains', 'a marsh-edge watch cabin, rope bridge to the bank', 'quest', 0),
+( 4, -5, 'Windswept Plains', 'drained fields down toward the desert windbreaks', 'wilderness', 0);

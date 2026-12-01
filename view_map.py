@@ -31,9 +31,9 @@ SYMBOLS = {
 }
 
 X0, X1, Y0, Y1 = -15, 14, -15, 14  # full planned extent
-# center block is x[-4..4], y[-4..4] (9x9 around the origin) -> frame all four edges
-VSEP_X = {-5, 4}   # vertical separators after these columns (left/right edge of C)
-HSEP_Y = {5, -4}   # horizontal separators below these rows (top/bottom edge of C)
+# nine 10x10 region blocks: center is x[-5..4], y[-5..4]
+VSEP_X = {-6, 4}   # vertical separators after these columns (left/right edge of C)
+HSEP_Y = {5, -5}   # horizontal separators below these rows (top/bottom edge of C)
 
 
 def load_cells():
