@@ -11,6 +11,7 @@ Serves web/index.html plus a tiny JSON API on top of the existing engine:
 The DB (database/world.db) is the save file — same as the CLI game.
 """
 
+import json
 import sqlite3
 import sys
 import threading
@@ -54,19 +55,72 @@ def build_state(db, include_all_cells=False):
               "agility", "charisma"):
         stats[s] = engine._effective_stat(db, p, s)
 
+    def jfield(row, key):
+        v = row.get(key)
+        if isinstance(v, str):
+            try:
+                return json.loads(v or "[]")
+            except json.JSONDecodeError:
+                return []
+        return v or []
+
+    # full item rows so the UI can show hover details
     inventory = []
     for table in ("weapons", "armor", "items", "crafting_materials"):
-        for r in db.execute(f"SELECT name, value FROM {table} WHERE holder=?",
-                            (p["name"],)):
-            inventory.append({"name": r[0], "value": r[1]})
+        cur = db.execute(f"SELECT * FROM {table} WHERE holder=?", (p["name"],))
+        cols = [d[0] for d in cur.description]
+        for r in cur:
+            row = dict(zip(cols, r))
+            row["enchantments"] = jfield(row, "enchantments")
+            row["table"] = table
+            inventory.append(row)
+
+    # spell details for the player's known spells
+    spells = []
+    for name in jfield(p, "spells_known"):
+        r = db.execute("SELECT * FROM spells WHERE name=?", (name,)).fetchone()
+        if r is not None:
+            spells.append(dict(r))
+
+    # active enchantment effects from everything equipped
+    effects = []
+    equipped = [p.get(k) for k in ("equipped_weapon",
+                                   "armor_head", "armor_chest", "armor_shoulders",
+                                   "armor_arms", "armor_hands", "armor_legs",
+                                   "armor_feet", "necklace", "ring",
+                                   "bracelet", "face")]
+    for item_name in equipped:
+        if not item_name:
+            continue
+        found = engine._find_item(db, item_name)
+        if found is None:
+            continue
+        _, irow = found
+        for en_name in jfield(irow, "enchantments"):
+            er = db.execute("SELECT * FROM enchantments WHERE name=?",
+                            (en_name,)).fetchone()
+            if er is not None:
+                e = dict(er)
+                e["item"] = item_name
+                effects.append(e)
 
     if include_all_cells:
-        cells = [dict(c) for c in db.execute(
-            "SELECT x, y, region, terrain, cell_type FROM cells ORDER BY y, x")]
+        rows = db.execute("SELECT * FROM cells ORDER BY y, x").fetchall()
     else:
-        cells = [dict(c) for c in db.execute(
-            "SELECT x, y, region, terrain, cell_type FROM cells "
-            "WHERE discovered=1 ORDER BY y, x")]
+        # fog of war: everything seen before + the 8 cells around the player
+        rows = db.execute(
+            "SELECT * FROM cells WHERE discovered=1 "
+            "OR (ABS(x-?)<=1 AND ABS(y-?)<=1) ORDER BY y, x",
+            (x, y)).fetchall()
+    cells = []
+    for c in rows:
+        c = dict(c)
+        if c["discovered"]:
+            # visited cells get a contents summary for hover
+            c["summary"] = context.get_compact_cell_summary(db, c["x"], c["y"])
+        else:
+            c.pop("region", None)  # unvisited: landscape only, nothing revealed
+        cells.append(c)
 
     turns = [dict(t) for t in db.execute(
         "SELECT ts, x, y, player_input, narration FROM turn_history "
@@ -91,9 +145,13 @@ def build_state(db, include_all_cells=False):
             "trinkets": {k: p.get(k) for k in
                          ("necklace", "ring", "bracelet", "face") if p.get(k)},
             "inventory": inventory,
+            "spells": spells,
+            "effects": effects,
         },
         "cell_summary": context.get_compact_cell_summary(db, x, y),
         "cells": cells,
+        "enchantments": [dict(e) for e in db.execute(
+            "SELECT * FROM enchantments ORDER BY name")],
         "turns": turns,
     }
 

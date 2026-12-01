@@ -12,19 +12,19 @@
   body { margin: 0; background: var(--bg); color: var(--ink);
          font: 15px/1.5 Georgia, serif; height: 100vh; display: flex; }
   .col { display: flex; flex-direction: column; min-height: 0; }
-  #left  { width: 280px; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 14px; }
+  #left  { width: 290px; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 14px; }
   #mid   { flex: 1; display: flex; flex-direction: column; min-width: 320px; }
   #right { width: 460px; background: var(--panel); border-left: 1px solid var(--line); padding: 12px; overflow: auto; }
   h1 { font-size: 17px; margin: 0 0 10px; color: var(--accent); letter-spacing: .05em; }
   h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .1em;
        color: var(--dim); margin: 14px 0 6px; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
   .row { display: flex; justify-content: space-between; font-size: 14px; }
-  .row span:first-child { color: var(--dim); }
   .bar { height: 8px; background: #171512; border-radius: 4px; overflow: hidden; margin: 2px 0 8px; }
   .bar i { display: block; height: 100%; background: var(--accent); }
   .hp i { background: #b3542f; }
   .mp i { background: #4f7fa8; }
   ul { margin: 4px 0; padding-left: 18px; font-size: 14px; }
+  li.tip, .row span.tip { cursor: help; border-bottom: 1px dotted var(--dim); }
   #transcript { flex: 1; overflow-y: auto; padding: 16px 20px; }
   .turn { margin-bottom: 14px; white-space: pre-wrap; }
   .you { color: var(--accent); font-style: italic; }
@@ -39,28 +39,35 @@
   #send:disabled { opacity: .5; cursor: wait; }
   #mapwrap { width: 100%; }
   svg { width: 100%; height: auto; display: block; }
-  .celltitle { font-size: 12px; }
   label.chk { font-size: 13px; color: var(--dim); margin-top: 8px; display: block; }
+  #tip { position: fixed; display: none; max-width: 340px; background: #171512;
+         border: 1px solid var(--accent); border-radius: 4px; padding: 8px 10px;
+         font: 13px/1.45 Georgia, serif; color: var(--ink); z-index: 99;
+         pointer-events: none; white-space: pre-wrap; box-shadow: 0 4px 14px #000a; }
 </style>
 </head>
 <body>
 
 <div class="col" id="left">
-  <h1>Matthias</h1>
+  <h1 id="pname">—</h1>
   <div class="row"><span>Position</span><span id="pos">—</span></div>
   <h2>Vitals</h2>
-  <div class="row"><span>HP</span><span id="hp">—</span></div>
+  <div class="row"><span>HP</span><span id="hp" class="tip" data-tipkey="stat-hp">—</span></div>
   <div class="bar hp"><i id="hpbar" style="width:0%"></i></div>
-  <div class="row"><span>MP</span><span id="mp">—</span></div>
+  <div class="row"><span>MP</span><span id="mp" class="tip" data-tipkey="stat-mp">—</span></div>
   <div class="bar mp"><i id="mpbar" style="width:0%"></i></div>
   <div class="row"><span>Gold</span><span id="gold">—</span></div>
   <h2>Stats</h2>
   <div id="stats"></div>
-  <div class="row"><span>Dodge</span><span id="dodge">—</span></div>
-  <div class="row"><span>Weapon bonus</span><span id="wpn">—</span></div>
-  <div class="row"><span>Armor reduction</span><span id="arm">—</span></div>
+  <div class="row"><span>Dodge</span><span id="dodge" class="tip" data-tipkey="stat-dodge">—</span></div>
+  <div class="row"><span>Weapon bonus</span><span id="wpn" class="tip" data-tipkey="stat-wpn">—</span></div>
+  <div class="row"><span>Armor reduction</span><span id="arm" class="tip" data-tipkey="stat-arm">—</span></div>
   <h2>Equipment</h2>
   <ul id="equip"></ul>
+  <h2>Known spells</h2>
+  <ul id="spells"></ul>
+  <h2>Current effects</h2>
+  <ul id="effects"></ul>
   <h2>Carrying</h2>
   <ul id="inv"></ul>
 </div>
@@ -76,8 +83,10 @@
 <div class="col" id="right">
   <h1>Map</h1>
   <div id="mapwrap"></div>
-  <label class="chk"><input type="checkbox" id="allcells"> show all planned cells</label>
+  <label class="chk"><input type="checkbox" id="allcells"> show all planned cells (dev)</label>
 </div>
+
+<div id="tip"></div>
 
 <script>
 const X0 = -15, YTOP = 14, CELL = 26;
@@ -86,19 +95,77 @@ const COLORS = {
   wilderness: "#a8bf8f", monsters: "#b58ea8", dungeon: "#8d99ae",
   ruins: "#b0aca3", crossroads: "#d6c690", water: "#8fb8c9", sacred: "#cbb7dd"
 };
+const STAT_TIPS = {
+  strength: "Melee damage. Move damage × (1 + STR/10). STR 5 → +50%.",
+  wisdom: "Spell damage. Spell damage × (1 + WIS/10).",
+  vitality: "Max HP = 100 + 10 × VIT. Jewelry can add to this.",
+  fortitude: "Reduces incoming damage by FORT/2 %, combined with armor, capped at 80% total reduction.",
+  arcana: "Max MP = 100 + 10 × ARC. Jewelry can add to this.",
+  agility: "Dodge chance = 10% + 5% per point, capped at 95%. Also makes critters harder to catch.",
+  charisma: "Cheaper prices: value × (1 − CHA/20), about 5% off per point."
+};
 let state = null;
+const TIP = {};   // key -> html
 
+function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 function px(x) { return (x - X0) * CELL; }
 function py(y) { return (YTOP - y) * CELL; }
 
-async function loadState(all) {
-  const r = await fetch("/state?all=" + all);
-  state = await r.json();
-  renderAll();
+// --- tooltip engine ---------------------------------------------------------
+const tipEl = document.getElementById("tip");
+function showTip(key, ev) {
+  const html = TIP[key];
+  if (!html) return;
+  tipEl.innerHTML = html;
+  tipEl.style.display = "block";
+  moveTip(ev);
+}
+function moveTip(ev) {
+  const r = tipEl.getBoundingClientRect();
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+  tipEl.style.left = x + "px";
+  tipEl.style.top = y + "px";
+}
+function hideTip() { tipEl.style.display = "none"; }
+document.addEventListener("mousemove", e => {
+  if (tipEl.style.display === "block") moveTip(e);
+});
+
+// --- rendering ---------------------------------------------------------------
+function enchantDetail(name) {
+  const en = (state.enchantments || []).find(e => e.name === name);
+  if (!en) return esc(name);
+  const mods = Object.entries(en)
+    .filter(([k]) => ["damage","defense","speed","vitality","strength","wisdom",
+                      "fortitude","arcana","agility","charisma"].includes(k) && en[k])
+    .map(([k, v]) => `+${v} ${k}`).join(", ");
+  return `<b>${esc(en.name)}</b> — ${mods}<br>${esc(en.description)}`;
+}
+
+function itemTip(it) {
+  let h = `<b>${esc(it.name)}</b><br>${esc(it.description || "")}`;
+  if (it.value != null) h += `\nValue: ${it.value}g`;
+  if (it.slot) h += `\nSlot: ${it.slot}`;
+  if (it.damage_reduction != null) h += `\nDamage reduction: ${it.damage_reduction}%`;
+  if (Array.isArray(it.attack_moves) && it.attack_moves.length)
+    h += `\nMoves: ${it.attack_moves.join(", ")}`;
+  if (it.effect) h += `\nEffect: ${esc(it.effect)}`;
+  if (Array.isArray(it.enchantments) && it.enchantments.length)
+    h += `\nEnchantments:\n${it.enchantments.map(enchantDetail).join("\n")}`;
+  return h;
+}
+
+function spellTip(sp) {
+  let h = `<b>${esc(sp.name)}</b><br>${esc(sp.description || "")}`;
+  h += `\nDamage: ${sp.damage ?? "—"}   MP cost: ${sp.mp_cost ?? 0}`;
+  return h;
 }
 
 function renderPlayer() {
   const p = state.player;
+  document.getElementById("pname").textContent = p.name;
   document.getElementById("pos").textContent = `(${p.x}, ${p.y})`;
   document.getElementById("hp").textContent = `${p.hp}/${p.max_hp}`;
   document.getElementById("mp").textContent = `${p.mp}/${p.max_mp}`;
@@ -108,60 +175,135 @@ function renderPlayer() {
   document.getElementById("dodge").textContent = p.dodge_pct + "%";
   document.getElementById("wpn").textContent = "+" + p.weapon_bonus;
   document.getElementById("arm").textContent = p.armor_reduction + "%";
-  const s = p.stats;
-  document.getElementById("stats").innerHTML =
-    Object.entries(s).map(([k, v]) =>
-      `<div class="row"><span>${k}</span><span>${v}</span></div>`).join("");
+
+  TIP["stat-hp"] = "Current / maximum hit points. At 0 you are defeated.";
+  TIP["stat-mp"] = "Current / maximum magic points, spent on spells.";
+  TIP["stat-dodge"] = STAT_TIPS.agility;
+  TIP["stat-wpn"] = "Flat damage added to every attack, from your weapon's enchantments.";
+  TIP["stat-arm"] = "Percent of incoming damage absorbed by armor + defense enchantments (with FORT, capped at 80%).";
+
+  document.getElementById("stats").innerHTML = Object.entries(p.stats)
+    .map(([k, v]) => {
+      TIP[k] = STAT_TIPS[k] || "";
+      return `<div class="row"><span class="tip" data-tipkey="${k}">${k}</span><span>${v}</span></div>`;
+    }).join("");
+
+  // equipment (hover for details)
   const eq = [p.equipped_weapon, ...Object.values(p.armor), ...Object.values(p.trinkets)]
     .filter(Boolean);
-  document.getElementById("equip").innerHTML =
-    eq.length ? eq.map(e => `<li>${e}</li>`).join("") : "<li>none</li>";
-  const inv = state.player.inventory;
-  document.getElementById("inv").innerHTML =
-    inv.length ? inv.map(i => `<li>${i.name}${i.value ? ` (${i.value}g)` : ""}</li>`).join("")
-               : "<li>nothing</li>";
+  document.getElementById("equip").innerHTML = eq.length
+    ? eq.map(n => {
+        const it = p.inventory.find(i => i.name === n);
+        if (it) TIP["item:" + n] = itemTip(it);
+        return `<li class="tip" data-tipkey="item:${esc(n)}">${esc(n)}</li>`;
+      }).join("")
+    : "<li>none</li>";
+
+  // known spells
+  document.getElementById("spells").innerHTML = p.spells.length
+    ? p.spells.map(sp => {
+        TIP["spell:" + sp.name] = spellTip(sp);
+        return `<li class="tip" data-tipkey="spell:${esc(sp.name)}">${esc(sp.name)}</li>`;
+      }).join("")
+    : "<li>none</li>";
+
+  // current effects: enchantments from equipment (+ future potion/debuff rows)
+  const effs = p.effects || [];
+  let eh = "";
+  for (const e of effs) {
+    const key = "eff:" + e.item + ":" + e.name;
+    TIP[key] = `<b>${esc(e.name)}</b> on ${esc(e.item)}<br>${esc(e.description || "")}`;
+    const mods = Object.entries(e).filter(([k, v]) =>
+      ["damage","defense","speed","vitality","strength","wisdom",
+       "fortitude","arcana","agility","charisma"].includes(k) && v)
+      .map(([k, v]) => `+${v} ${k}`).join(", ");
+    eh += `<li class="tip" data-tipkey="${esc(key)}">${esc(e.name)} — ${mods}</li>`;
+  }
+  if (!eh) eh = "<li>none</li>";
+  eh += `<li style="color:var(--dim);list-style:none">potions: none · debuffs: none</li>`;
+  document.getElementById("effects").innerHTML = eh;
+
+  // inventory — names only, details on hover
+  const inv = p.inventory;
+  document.getElementById("inv").innerHTML = inv.length
+    ? inv.map(it => {
+        TIP["item:" + it.name] = itemTip(it);
+        return `<li class="tip" data-tipkey="item:${esc(it.name)}">${esc(it.name)}</li>`;
+      }).join("")
+    : "<li>nothing</li>";
 }
 
 function renderTranscript() {
   const t = document.getElementById("transcript");
-  let html = `<div class="turn sys">You stand in the market square of Stonebridge.\n${state.cell_summary.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</div>`;
+  let html = `<div class="turn sys">You stand in the market square of Stonebridge.\n${esc(state.cell_summary)}</div>`;
   for (const turn of state.turns) {
-    html += `<div class="turn you">You: ${escapeHtml(turn.player_input)}</div>
-             <div class="turn dm">${escapeHtml(turn.narration || "")}</div>`;
+    html += `<div class="turn you">You: ${esc(turn.player_input)}</div>
+             <div class="turn dm">${esc(turn.narration || "")}</div>`;
   }
   t.innerHTML = html;
   t.scrollTop = t.scrollHeight;
 }
 
 function renderMap() {
+  const p = state.player;
   const W = 30 * CELL, H = 30 * CELL;
   let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
   svg += `<rect x="0" y="0" width="${W}" height="${H}" fill="#141210"/>`;
+
+  const showAll = document.getElementById("allcells").checked;
   for (const c of state.cells) {
-    const fill = COLORS[c.cell_type] || "#555";
-    svg += `<rect x="${px(c.x)}" y="${py(c.y)}" width="${CELL-1}" height="${CELL-1}" fill="${fill}">
-            <title>${c.x},${c.y} — ${escapeHtml(c.terrain)}</title></rect>`;
+    // fog of war: render seen cells + the 8 neighbors of the player
+    const near = Math.max(Math.abs(c.x - p.x), Math.abs(c.y - p.y)) <= 1;
+    if (!showAll && !c.discovered && !near) continue;
+    const dim = (c.discovered || near) ? "1" : "0.35";
+    svg += `<rect x="${px(c.x)}" y="${py(c.y)}" width="${CELL-1}" height="${CELL-1}"
+            fill="${COLORS[c.cell_type] || "#555"}" opacity="${dim}" data-cell="${c.x},${c.y}">`;
+    if (c.discovered) {
+      TIP["cell:" + c.x + "," + c.y] = esc(c.summary);
+    } else {
+      // unvisited: vague landscape only, nothing revealed
+      TIP["cell:" + c.x + "," + c.y] = `Unexplored — ${esc(c.terrain)}`;
+    }
+    svg += `</rect>`;
   }
-  // region separators: vertical after x=-6 and x=4; horizontal below y=5 and y=-5
+
   for (const xv of [-6, 4]) {
     const lx = px(xv) + CELL;
-    svg += `<line x1="${lx}" y1="0" x2="${lx}" y2="${H}" stroke="#e8e2d6" stroke-width="2"/>`;
+    svg += `<line x1="${lx}" y1="0" x2="${lx}" y2="${H}" stroke="#e8e2d6" stroke-width="2" opacity="0.5"/>`;
   }
   for (const yv of [5, -5]) {
     const ly = py(yv);
-    svg += `<line x1="0" y1="${ly}" x2="${W}" y2="${ly}" stroke="#e8e2d6" stroke-width="2"/>`;
+    svg += `<line x1="0" y1="${ly}" x2="${W}" y2="${ly}" stroke="#e8e2d6" stroke-width="2" opacity="0.5"/>`;
   }
-  // player marker
-  const p = state.player;
+
   svg += `<circle cx="${px(p.x)+CELL/2}" cy="${py(p.y)+CELL/2}" r="7" fill="#ffdf6b" stroke="#1c1a17" stroke-width="2"/>`;
   svg += `</svg>`;
-  document.getElementById("mapwrap").innerHTML = svg;
+  const wrap = document.getElementById("mapwrap");
+  wrap.innerHTML = svg;
+
+  // cell hover (delegated)
+  wrap.onmousemove = e => {
+    const r = e.target.closest("[data-cell]");
+    if (r) showTip("cell:" + r.dataset.cell, e); else hideTip();
+  };
+  wrap.onmouseleave = hideTip;
 }
 
-function renderAll() { renderPlayer(); renderTranscript(); renderMap(); }
+function renderAll() {
+  // bind generic tooltips after DOM updates
+  document.querySelectorAll("[data-tipkey]").forEach(el => {
+    el.onmouseenter = e => showTip(el.dataset.tipkey, e);
+    el.onmouseleave = hideTip;
+  });
+  renderPlayer();
+  renderTranscript();
+  renderMap();
+}
 
-function escapeHtml(s) {
-  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+async function loadState(all) {
+  const r = await fetch("/state?all=" + all);
+  state = await r.json();
+  renderAll();
 }
 
 async function send() {
@@ -172,7 +314,7 @@ async function send() {
   inp.value = "";
   btn.disabled = true;
   document.getElementById("transcript").innerHTML +=
-    `<div class="turn you">You: ${escapeHtml(text)}</div>
+    `<div class="turn you">You: ${esc(text)}</div>
      <div class="turn sys" id="wait">…</div>`;
   scrollDown();
   try {
@@ -189,7 +331,7 @@ async function send() {
   } catch (e) {
     document.getElementById("wait")?.remove();
     document.getElementById("transcript").innerHTML +=
-      `<div class="turn sys">[error] ${escapeHtml(e.message)}</div>`;
+      `<div class="turn sys">[error] ${esc(e.message)}</div>`;
     scrollDown();
   } finally {
     btn.disabled = false;
@@ -206,9 +348,7 @@ document.getElementById("send").addEventListener("click", send);
 document.getElementById("action").addEventListener("keydown", e => {
   if (e.key === "Enter") send();
 });
-document.getElementById("allcells").addEventListener("change", e => {
-  loadState(e.target.checked);
-});
+document.getElementById("allcells").addEventListener("change", e => renderMap());
 
 loadState(false);
 </script>
