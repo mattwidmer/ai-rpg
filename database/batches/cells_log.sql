@@ -122,3 +122,15 @@ UPDATE cells SET seen=1 WHERE EXISTS (
 -- (idempotent; region + generic terrain, cell_type NULL until vetted).
 -- Home region now x[-7..7], y[-7..7]; all 100 existing cells unchanged.
 -- ============================================================
+
+-- ============================================================
+-- 2025-07-14 — (0,0) reworked into the waking glade
+-- cells(0,0): sacred; open glade, stream, four paths; mermaid layout added
+-- cells(0,-1): Stonebridge heart moved here (market square south of the ford)
+-- cells(1,0): terrain no longer references the removed bridge
+-- +3 crafting_materials: faun fur, glowpollen, dreamthistle seed
+-- +3 critters: Glade Faun (catchable/tameable), Sun-Bee (catchable), Glow-Moth
+-- +2 plants: Glowblossom, Dreamthistle
+-- +3 ground_clutter: Worn flat stone (the waking spot), Humming pebbles, Soft moss carpet
+-- player (Matthias) moved back to (0,0)
+-- ============================================================
