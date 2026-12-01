@@ -272,7 +272,7 @@ function renderMap() {
     svg += `<line x1="${lx}" y1="0" x2="${lx}" y2="${H}" stroke="#e8e2d6" stroke-width="2" opacity="0.5"/>`;
   }
   for (const yv of [5, -5]) {
-    const ly = py(yv);
+    const ly = py(yv) + CELL;   // bottom edge of the row: between y=5|4 and y=-5|-6
     svg += `<line x1="0" y1="${ly}" x2="${W}" y2="${ly}" stroke="#e8e2d6" stroke-width="2" opacity="0.5"/>`;
   }
 
