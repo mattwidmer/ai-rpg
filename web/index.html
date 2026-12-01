@@ -255,7 +255,7 @@ function renderMap() {
     // fog of war: render seen cells + the 8 neighbors of the player
     const near = Math.max(Math.abs(c.x - p.x), Math.abs(c.y - p.y)) <= 1;
     if (!showAll && !c.discovered && !near) continue;
-    const dim = (c.discovered || near) ? "1" : "0.35";
+    const dim = (showAll || c.discovered || near) ? "1" : "0.35";
     svg += `<rect x="${px(c.x)}" y="${py(c.y)}" width="${CELL-1}" height="${CELL-1}"
             fill="${COLORS[c.cell_type] || "#555"}" opacity="${dim}" data-cell="${c.x},${c.y}">`;
     if (c.discovered) {
@@ -353,7 +353,7 @@ document.getElementById("send").addEventListener("click", send);
 document.getElementById("action").addEventListener("keydown", e => {
   if (e.key === "Enter") send();
 });
-document.getElementById("allcells").addEventListener("change", e => renderMap());
+document.getElementById("allcells").addEventListener("change", e => loadState(e.target.checked));
 
 loadState(false);
 </script>
