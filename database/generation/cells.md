@@ -4,19 +4,19 @@
 
 | Field | Type | Notes |
 |-------|------|-------|
-| x | INTEGER PK (with y) | -3 to 3 |
-| y | INTEGER PK (with x) | -3 to 3 |
+| x | INTEGER PK (with y) | -15 to 14 |
+| y | INTEGER PK (with x) | -15 to 14 |
 | region | TEXT | → regions.name |
 | terrain | TEXT | dominant ground, word or two |
 | cell_type | TEXT | market \| residential \| quest \| wilderness \| monsters \| dungeon \| ruins \| crossroads \| water \| sacred |
 | discovered | INTEGER | 0\|1 — 0 at generation; set to 1 on player's first arrival |
+| layout | TEXT | mermaid flowchart of the cell's in-cell areas (see LAYOUT below) |
 
 ## Generation Rules
 
-- 49 rows: the 7×7 block from `(-3,-3)` to `(3,3)`.
-- Every interior cell has four neighbors; edge cells face hard borders.
+- 900 rows: nine 10×10 region blocks on a 30×30 grid. The home region
+  (Windswept Plains) is `x[-5..4], y[-5..4]`.
 - Cell `(0,0)` is the **starter cell**: market square, home region, `discovered: 1`. All others `discovered: 0`.
-- The 49 cells are partitioned into 10 connected territories of roughly 4–6 cells each.
 - The home region (containing `(0,0)`) is a river city.
 - `terrain`: a word or two that fits the region's environment and the cell_type.
 - `cell_type` must match what you actually fill the cell with:
@@ -25,6 +25,50 @@
   - wilderness → critters, plants
   - sacred → shrine-like building
   - water → no buildings, aquatic critters
+
+## LAYOUT — MERMAID IN-CELL CHARTS
+
+Every cell gets a `layout`: a small mermaid flowchart of the **2–5 separate areas**
+inside the cell and how you travel between them. The DM reads this fresh each turn
+to route the player through the cell, so keep it simple enough for a small model
+to parse in one read.
+
+Grammar:
+- First line is exactly `graph LR`.
+- **Areas**: square brackets `[Area Name]`, max 3–4 words. 2–5 per cell.
+- **Entry/exit stubs**: stadium brackets `([from ...])` — where you arrive from or
+  leave to a neighboring cell. Not counted toward the 2–5 area limit.
+- **Open two-way access**: `A --- B`.
+- **Conditional or one-way travel**: `A -->|condition| B` — the label is a short
+  plain-English condition ("ford at low water", "ladder down only", "sentry, guarded").
+
+Rules of thumb:
+- Edge labels are plain English, never abstract codes — the DM anchors on the prose.
+- One-way routes get a directed edge only; do not also draw the reverse `---`.
+- Even an open field gets at least 2 nodes (the area + an entry stub).
+- Water cells: banks/edges are areas; crossings are labeled edges (ford, bridge, ferry).
+- Dungeon cells: floors/readings are areas; stairs get directed edges.
+
+Example — market cell `(0,0)`:
+```
+graph LR
+  W([west road]) --- A[Market Square]
+  N([north lane]) --- A
+  S([south lanes]) --- A
+  E([east road]) --- A
+  A --- B[River Bridge]
+  B -->|ford at low water| C[East Bank]
+```
+
+Example — ruins cell `(4,1)`:
+```
+graph LR
+  W([from the meadow]) --- A[Tower Base]
+  A -->|ladder up| B[Broken Gallery]
+  B -->|collapsed stair, down only| A
+  A --- C[Ruin Yard]
+  C -->|gap in the wall| E([track to the east road])
+```
 
 ## Cross-References
 

@@ -27,6 +27,7 @@ CREATE TABLE cells (
     terrain   TEXT,                      -- dominant ground, word or two
     cell_type  TEXT,                     -- market|residential|quest|wilderness|monsters|dungeon|ruins|crossroads|water|sacred
     discovered INTEGER NOT NULL DEFAULT 0,   -- 0|1, set on the player's first arrival
+    layout     TEXT,                     -- mermaid flowchart of in-cell areas (see cells.md)
     PRIMARY KEY (x, y)
 );
 
