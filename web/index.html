@@ -15,6 +15,11 @@
   #left  { width: 290px; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 14px; }
   #mid   { flex: 1; display: flex; flex-direction: column; min-width: 320px; }
   #right { width: 460px; background: var(--panel); border-left: 1px solid var(--line); padding: 12px; overflow: auto; }
+  #right.wide { width: 680px; }
+  #viewtoggle { margin-top: 10px; width: 100%; background: #171512; color: var(--ink);
+                border: 1px solid var(--line); border-radius: 4px; padding: 8px;
+                font: 14px Georgia, serif; cursor: pointer; }
+  #viewtoggle:hover { border-color: var(--accent); }
   h1 { font-size: 17px; margin: 0 0 10px; color: var(--accent); letter-spacing: .05em; }
   h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .1em;
        color: var(--dim); margin: 14px 0 6px; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
@@ -83,13 +88,15 @@
 <div class="col" id="right">
   <h1>Map</h1>
   <div id="mapwrap"></div>
+  <button id="viewtoggle">Full Map</button>
   <label class="chk"><input type="checkbox" id="allcells"> show all planned cells (dev)</label>
 </div>
 
 <div id="tip"></div>
 
 <script>
-const X0 = -22, YTOP = 22, CELL = 26;   // 45x45 grid
+const X0 = -22, YTOP = 22, CELL = 34;   // 45x45 grid
+let view = "zoom";                        // "zoom" (15x15 around player) | "full"
 const COLORS = {
   market: "#d9b382", residential: "#c9c2a6", quest: "#e0a1a1",
   wilderness: "#a8bf8f", monsters: "#b58ea8", dungeon: "#8d99ae",
@@ -244,6 +251,13 @@ function renderTranscript() {
   t.scrollTop = t.scrollHeight;
 }
 
+// 15x15 window centered on the player, clamped to the world edges
+function zoomViewBox(p) {
+  const LX = Math.max(X0, Math.min(p.x - 7, X0 + 30));
+  const TY = Math.max(-8, Math.min(p.y + 7, YTOP));       // window rows TY..TY-14
+  return `${px(LX)} ${py(TY)} ${15 * CELL} ${15 * CELL}`;
+}
+
 function renderMap() {
   const p = state.player;
   const W = 45 * CELL, H = 45 * CELL;
@@ -268,17 +282,19 @@ function renderMap() {
 
   for (const xv of [-8, 7]) {
     const lx = px(xv) + CELL;
-    svg += `<line x1="${lx}" y1="0" x2="${lx}" y2="${H}" stroke="#e8e2d6" stroke-width="2" opacity="0.5"/>`;
+    svg += `<line x1="${lx}" y1="0" x2="${lx}" y2="${H}" stroke="#e8e2d6" stroke-width="3" opacity="0.5"/>`;
   }
   for (const yv of [8, -8]) {
     const ly = py(yv) + CELL;   // bottom edge of the row: between y=8|7 and y=-8|-7
-    svg += `<line x1="0" y1="${ly}" x2="${W}" y2="${ly}" stroke="#e8e2d6" stroke-width="2" opacity="0.5"/>`;
+    svg += `<line x1="0" y1="${ly}" x2="${W}" y2="${ly}" stroke="#e8e2d6" stroke-width="3" opacity="0.5"/>`;
   }
 
-  svg += `<circle cx="${px(p.x)+CELL/2}" cy="${py(p.y)+CELL/2}" r="7" fill="#ffdf6b" stroke="#1c1a17" stroke-width="2"/>`;
+  svg += `<circle cx="${px(p.x)+CELL/2}" cy="${py(p.y)+CELL/2}" r="9" fill="#ffdf6b" stroke="#1c1a17" stroke-width="3"/>`;
   svg += `</svg>`;
   const wrap = document.getElementById("mapwrap");
   wrap.innerHTML = svg;
+  wrap.querySelector("svg").setAttribute(
+    "viewBox", view === "zoom" ? zoomViewBox(p) : `0 0 ${W} ${H}`);
 
   // cell hover (delegated)
   wrap.onmousemove = e => {
@@ -351,6 +367,13 @@ function scrollDown() {
 document.getElementById("send").addEventListener("click", send);
 document.getElementById("action").addEventListener("keydown", e => {
   if (e.key === "Enter") send();
+});
+document.getElementById("viewtoggle").addEventListener("click", () => {
+  view = view === "zoom" ? "full" : "zoom";
+  document.getElementById("right").classList.toggle("wide", view === "full");
+  document.getElementById("viewtoggle").textContent =
+    view === "zoom" ? "Full Map" : "15×15 View";
+  renderMap();
 });
 document.getElementById("allcells").addEventListener("change", e => loadState(e.target.checked));
 
