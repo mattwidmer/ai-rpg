@@ -36,3 +36,24 @@ INSERT INTO cells (x, y, region, terrain, cell_type, discovered) VALUES
 (-2,  4, 'Windswept Plains', 'a spring-fed brook running down from the foothills to join the river', 'water', 0),
 (-3,  4, 'Windswept Plains', 'last flat before the foothill scarp, waystone', 'wilderness', 0),
 (-4,  4, 'Windswept Plains', 'talus fields at the base of the foothill scarp', 'wilderness', 0);
+
+-- Blocks: north strip x[-1..1], y[2..4] + south strip x[-1..1], y[-4..-2] — band 1 (d 2-4)
+INSERT INTO cells (x, y, region, terrain, cell_type, discovered) VALUES
+(-1,  2, 'Windswept Plains', 'green lane with elms lining the north road', 'wilderness', 0),
+( 0,  2, 'Windswept Plains', "the miller's row, houses with grinding stones in their yards", 'residential', 0),
+( 1,  2, 'Windswept Plains', 'apple orchard gone to seed, birch windbreak', 'wilderness', 0),
+(-1,  3, 'Windswept Plains', 'a hollow with an old barrow mound and fallen ringstones', 'ruins', 0),
+( 0,  3, 'Windswept Plains', 'clover pasture with a lone linden', 'wilderness', 0),
+( 1,  3, 'Windswept Plains', 'heather and gorse on a low knoll', 'wilderness', 0),
+(-1,  4, 'Windswept Plains', "the north brook's head, mossy spring stones", 'water', 0),
+( 0,  4, 'Windswept Plains', 'rolling fields toward the mountain road', 'wilderness', 0),
+( 1,  4, 'Windswept Plains', 'the north road meets an eastern track here, signpost', 'crossroads', 0),
+(-1, -2, 'Windswept Plains', 'fields between the stables and the marsh slant, sunken lanes', 'wilderness', 0),
+( 0, -2, 'Windswept Plains', "coopers' houses, barrels drying in the yards", 'residential', 0),
+( 1, -2, 'Windswept Plains', 'gravel pits worked for road stone, cart tracks on the rim', 'wilderness', 0),
+(-1, -3, 'Windswept Plains', 'a slow bend of the marsh-fed creek', 'water', 0),
+( 0, -3, 'Windswept Plains', 'an old sluice house, brick gone to half-collapsed', 'ruins', 0),
+( 1, -3, 'Windswept Plains', 'reedy lowland between the creeks', 'wilderness', 0),
+(-1, -4, 'Windswept Plains', 'last flat before the marsh channel, leaning fence posts', 'wilderness', 0),
+( 0, -4, 'Windswept Plains', 'a wide slow stretch of the creek, sandbars', 'water', 0),
+( 1, -4, 'Windswept Plains', 'slough edge, black mud under reeds', 'wilderness', 0);
