@@ -193,6 +193,10 @@ def _cell_table_r1(db, s):
     c = s["cell"]
     out = [f"Cell ({s['key']}) — {c.get('region')}, {c.get('terrain')}"]
 
+    # In-cell layout (mermaid) — areas and how they connect
+    if c.get("layout"):
+        out.append("\n## Cell Layout (mermaid)\n" + str(c["layout"]))
+
     # Quest steps (highest priority)
     qsteps = [dict(zip([d[0] for d in db.execute("SELECT * FROM quest_steps").description], r))
               for r in db.execute("SELECT * FROM quest_steps WHERE cell=? AND completed=0 ORDER BY quest, step", (s['key'],))]
@@ -561,62 +565,62 @@ def build_set2_prompt(db, snap, player_input, s1):
             active.append(key)
 
     if not active:
-        return None, 0
+        return None, []
 
-    questions = []
-    def q(text):
-        questions.append(text)
+    fields = []   # (key, text) — keyed so mixed-category sheets never shift positions
+    def q(key, text):
+        fields.append((key, text))
 
     # NPC routing
     if "npc" in active:
         who = _names_from(str(s1.get("npc", "")))
         name = who[0] if who else "the npc"
-        q(f"What type of NPC interaction? (talk / trade / threaten / de-escalate / inspect)")
-        q(f"Which NPC exactly? (exact name from scene; expected: {name})")
-        q("Is this interaction quest-related? (y/n; quest name; step number)")
+        q("npc.type", f"What type of NPC interaction? (talk / trade / threaten / de-escalate / inspect)")
+        q("npc.name", f"Which NPC exactly? (exact name from scene; expected: {name})")
+        q("npc.quest", "Is this interaction quest-related? (y/n; quest name; step number)")
 
     # Critter routing
     if "critter" in active:
         who = _names_from(str(s1.get("critter", "")))
         name = who[0] if who else "the critter"
-        q(f"What action with the critter? (catch / tame / attack / inspect)")
-        q(f"Which critter exactly? (exact name; expected: {name})")
+        q("cri.action", f"What action with the critter? (catch / tame / attack / inspect)")
+        q("cri.name", f"Which critter exactly? (exact name; expected: {name})")
 
     # Plant routing
     if "plant" in active:
         who = _names_from(str(s1.get("plant", "")))
         name = who[0] if who else "the plant"
-        q(f"What action with the plant? (harvest / inspect)")
-        q(f"Which plant exactly? (exact name; expected: {name})")
+        q("pl.action", f"What action with the plant? (harvest / inspect)")
+        q("pl.name", f"Which plant exactly? (exact name; expected: {name})")
 
     # Movement routing
     if "move" in active:
-        q("Confirm direction. (N / S / E / W)")
-        q("Is anyone chasing anyone? (y/n; chaser - chasee)")
+        q("move.dir", "Confirm direction. (N / S / E / W)")
+        q("move.chase", "Is anyone chasing anyone? (y/n; chaser - chasee)")
 
     # Combat routing
     if "combat" in active:
         who = _names_from(str(s1.get("combat", "")))
         name = who[0] if who else "the target"
-        q(f"Melee attack or spell? (melee / spell)")
-        q(f"Which specific move or spell? (exact name; if unsure write: first)")
-        q(f"Confirm target. (exact name; expected: {name})")
+        q("combat.kind", f"Melee attack or spell? (melee / spell)")
+        q("combat.move", f"Which specific move or spell? (exact name; if unsure write: first)")
+        q("combat.target", f"Confirm target. (exact name; expected: {name})")
 
     # Building routing
     if "building" in active:
         who = _names_from(str(s1.get("building", "")))
         name = who[0] if who else "the building"
-        q("Entering or leaving? (enter / leave)")
-        q(f"Which building exactly? (exact name; expected: {name})")
+        q("bld.action", "Entering or leaving? (enter / leave)")
+        q("bld.name", f"Which building exactly? (exact name; expected: {name})")
 
     # Item routing
     if "item" in active:
-        q("What item action? (pick-up / drop / use / equip / unequip)")
-        q("Which item(s) exactly? (exact name(s); weapons, armor, or other; separate with semicolons)")
+        q("item.action", "What item action? (pick-up / drop / use / equip / unequip)")
+        q("item.name", "Which item(s) exactly? (exact name(s); weapons, armor, or other; separate with semilcolons")
 
     # Time routing
     if "time" in active:
-        q("Roughly how long? (one phrase)")
+        q("time.howlong", "Roughly how long? (one phrase)")
 
     # Quest routing
     if "quest" in active:
@@ -626,12 +630,12 @@ def build_set2_prompt(db, snap, player_input, s1):
         snum = parts[2] if len(parts) > 2 else "0"
         if len(parts) <= 2 and " step " in qname:
             qname, snum = qname.rsplit(" step ", 1)
-        q(f"Confirm quest and step. (quest name; step number; expected: {qname} step {snum})")
-        q("How exactly does the player complete this step? (a few words)")
-        q("Does the scene support that this step is genuinely done — right action, right place? (y/n)")
+        q("quest.confirm", f"Confirm quest and step. (quest name; step number; expected: {qname} step {snum})")
+        q("quest.how", "How exactly does the player complete this step? (a few words)")
+        q("quest.supported", "Does the scene support that this step is genuinely done — right action, right place? (y/n)")
 
-    if not questions:
-        return None, 0
+    if not fields:
+        return None, []
 
     lines = [
         "You are a dungeon master's assistant. Answer each numbered question based on the scene and player input. "
@@ -648,11 +652,11 @@ def build_set2_prompt(db, snap, player_input, s1):
             lines.append(f"- {key}: {val}")
     lines.append("")
     lines.append("QUESTIONS:")
-    for i, text in enumerate(questions, 1):
+    for i, (_key, text) in enumerate(fields, 1):
         lines.append(f"{i}: {text}")
-    n = len(questions)
+    n = len(fields)
     lines.append(f"\nOUTPUT — one line of comma-separated pairs covering EVERY number 1-{n}. Nothing else.")
-    return "\n".join(lines), n
+    return "\n".join(lines), fields
 
 
 # =============================================================================
@@ -668,37 +672,37 @@ def build_set3_fields(pathway, db, snap, s2):
 
     if pathway == "TALK":
         # Get the NPC name from set2
-        npc_name = _s2_get(s2, 2) or "the npc"
+        npc_name = _s2_get(s2, "npc.name") or "the npc"
         add("TALK", "talk.response",
             f"What does {npc_name} say in reply, in their own voice and personality? "
             f"(1-2 sentences of natural dialogue reflecting their disposition; if they do not speak, write exactly: no reply)")
 
     elif pathway == "TRADE":
-        npc_name = _s2_get(s2, 2) or "the npc"
+        npc_name = _s2_get(s2, "npc.name") or "the npc"
         add("TRADE", "trade.item", "Which item exactly is bought or sold? (exact name)")
         add("TRADE", "trade.has-it", f"Does {npc_name} have it and want to trade it right now? (y/n)")
 
     elif pathway == "THREATEN":
-        npc_name = _s2_get(s2, 2) or "the npc"
+        npc_name = _s2_get(s2, "npc.name") or "the npc"
         add("THREATEN", "threaten.backs-down",
             f"Given {npc_name}'s nature and personality, will they back down? (y/n)")
 
     elif pathway == "DE-ESCALATE":
-        npc_name = _s2_get(s2, 2) or "the npc"
+        npc_name = _s2_get(s2, "npc.name") or "the npc"
         add("DE-ESCALATE", "deesc.stands-down",
             f"Given {npc_name}'s personality and situation, will they stand down? (y/n)")
 
     elif pathway == "CATCH":
-        cri_name = _s2_get(s2, 2) or "the critter"
+        cri_name = _s2_get(s2, "cri.name") or "the critter"
         add("CATCH", "catch.setup", f"Is the catch set up plausibly — close enough to {cri_name}, not spooked? (y/n)")
 
     elif pathway == "TAME":
-        cri_name = _s2_get(s2, 2) or "the critter"
+        cri_name = _s2_get(s2, "cri.name") or "the critter"
         add("TAME", "tame.reqs", f"Does the player have what {cri_name}'s tame requirements ask for? (y/n)")
         add("TAME", "tame.how", "How are they winning its trust? (a few words)")
 
     elif pathway == "HARVEST":
-        pl_name = _s2_get(s2, 2) or "the plant"
+        pl_name = _s2_get(s2, "pl.name") or "the plant"
         add("HARVEST", "harvest.reach", f"Is {pl_name} in reach and safe to pick from where they stand? (y/n)")
 
     elif pathway == "MOVE":
@@ -709,7 +713,7 @@ def build_set3_fields(pathway, db, snap, s2):
         add("CHASE", "chase.outcome", "Does the chaser catch the chasee? (y/n)")
 
     elif pathway == "COMBAT":
-        tgt = _s2_get(s2, 3) or "the target"
+        tgt = _s2_get(s2, "combat.target") or "the target"
         # Check if target is a monster/critter (AI) vs NPC
         row_mon = engine._row(db, "monsters", tgt)
         row_cri = engine._row(db, "critters", tgt)
@@ -719,7 +723,7 @@ def build_set3_fields(pathway, db, snap, s2):
                 f"With which of its moves does {tgt} strike? (one exact name from: {', '.join(emoves) or 'none'}; if none fits, write: first)")
 
     elif pathway == "BUILDING":
-        b_name = _s2_get(s2, 2) or "the building"
+        b_name = _s2_get(s2, "bld.name") or "the building"
         add("BUILDING", "building.open", f"Is {b_name} open and accessible right now? (y/n)")
 
     elif pathway == "ITEM":
@@ -788,11 +792,15 @@ def build_set3_prompt(db, snap, player_input, pathway, s2, fields, focus_names=N
     return "\n".join(lines), len(fields)
 
 
+# Every pathway the player yes'd carries its full rows into the writer's
+# context, so the target of the action is described from its own data.
 PATHWAY_CHUNKS = {
-    "COMBAT": ["cell:npcs", "cell:monsters"], "DE-ESCALATE": ["cell:npcs"],
+    "COMBAT": ["cell:npcs", "cell:monsters", "cell:critters"],   # a target may be any of these
+    "DE-ESCALATE": ["cell:npcs"],
     "THREATEN": ["cell:npcs"], "TALK": ["cell:npcs"],
     "TRADE": ["cell:npcs", "cell:floor"], "BUILDING": ["cell:buildings"],
     "HARVEST": ["cell:plants"], "CATCH": ["cell:critters"], "TAME": ["cell:critters"],
+    "INSPECT": ["cell:critters", "cell:plants", "cell:clutter"],   # a target may be any of these
     "ITEM": ["cell:floor", "player"], "CHASE": ["cell:npcs", "cell:monsters", "cell:critters"],
     "NPC-LIFE": ["cell:npcs"],
 }
@@ -852,6 +860,10 @@ def build_write_prompt(db, snap, player_input, events, fired):
             pass
     x, y = snap["x"], snap["y"]
     lines += ["=== SCENE (compact) ===", context.get_compact_cell_summary(db, x, y), ""]
+    layout = (snap.get("cell") or {}).get("layout")
+    if layout:
+        lines += ["=== CELL LAYOUT (mermaid — the areas of this cell and how they connect) ===",
+                  str(layout), ""]
     lines += [f"=== PLAYER INPUT ===\n{player_input}"]
     return "\n".join(lines)
 
@@ -915,11 +927,11 @@ def run_turn(player_input, db):
     print(f"[question_tree] SET1: {json.dumps(s1)}", file=sys.stderr)
 
     # === SET 2 — Per-Category Routing ===
-    s2_prompt, s2_n = build_set2_prompt(db, snap, player_input, s1)
+    s2_prompt, s2_fields = build_set2_prompt(db, snap, player_input, s1)
     s2 = {}
     if s2_prompt is not None:
-        raw_s2 = _call_with_retry(s2_prompt, lambda t: parse_pairs(t, s2_n), "Set 2")
-        s2 = {i: raw_s2.get(i, "") for i in range(1, s2_n + 1)}
+        raw_s2 = _call_with_retry(s2_prompt, lambda t: parse_pairs(t, len(s2_fields)), "Set 2")
+        s2 = {key: raw_s2.get(i, "") for i, (key, _t) in enumerate(s2_fields, 1)}
         print(f"[question_tree] SET2: {json.dumps(s2)}", file=sys.stderr)
 
     # === Map Set 1+2 into the executor-compatible dict `a` ===
@@ -935,9 +947,9 @@ def run_turn(player_input, db):
 
     # NPC interaction → sub-type from Set 2
     if _affirm(s1.get("npc")) is True:
-        npc_type = str(s2.get(1, "")).strip().lower()
-        # Get name: try Set 2 field 2, validate it's a real NPC, else fall back to Set 1
-        npc_name = str(s2.get(2, "")).strip()
+        npc_type = str(s2.get("npc.type", "")).strip().lower()
+        # Get name: try the Set 2 field, validate it's a real NPC, else fall back to Set 1
+        npc_name = str(s2.get("npc.name", "")).strip()
         if engine._row(db, "npcs", npc_name) is None:
             npc_name = (_names_from(s1.get("npc")) or [""])[0]
         if not npc_name:
@@ -951,8 +963,8 @@ def run_turn(player_input, db):
 
     # Critter interaction → sub-type from Set 2
     if _affirm(s1.get("critter")) is True:
-        cri_type = str(s2.get(1, "")).strip().lower()
-        cri_name = str(s2.get(2, "")).strip()
+        cri_type = str(s2.get("cri.action", "")).strip().lower()
+        cri_name = str(s2.get("cri.name", "")).strip()
         if not cri_name:
             cri_name = (_names_from(s1.get("critter")) or [""])[0]
         type_map = {"catch": "catch", "tame": "tame", "attack": "attack", "inspect": "inspect"}
@@ -962,7 +974,7 @@ def run_turn(player_input, db):
     # Plant interaction → sub-type from Set 2
     if _affirm(s1.get("plant")) is True:
         pl_type = str(s2.get(1, "")).strip().lower()
-        pl_name = str(s2.get(2, "").strip())
+        pl_name = str(s2.get("pl.name", "")).strip()
         if not pl_name:
             pl_name = (_names_from(s1.get("plant")) or [""])[0]
         if pl_type == "harvest":
@@ -974,14 +986,13 @@ def run_turn(player_input, db):
     if _affirm(s1.get("combat")) is True:
         tgt = (_names_from(s1.get("combat")) or [""])[0]
         a["attack"] = f"y;{tgt}"
-        # Set 2 combat answers: 1=melee/spell, 2=move name, 3=target confirm
-        move_or_spell = str(s2.get(2, "")).strip()
+        move_or_spell = str(s2.get("combat.move", "")).strip()
         if move_or_spell:
             a["attack.move"] = move_or_spell
 
     # Chase from Set 2 (if move was active)
     if _affirm(s1.get("move")) is True:
-        chase_val = str(s2.get(2, "")).strip()
+        chase_val = str(s2.get("move.chase", "")).strip()
         if chase_val.lower().startswith("y"):
             a["chase"] = chase_val
 
@@ -1278,7 +1289,12 @@ def run_turn(player_input, db):
                     events.append(f"engine -> CAPTURE — {ce} is caught up and captured on the spot.")
         elif pw == "COMBAT":
             tgt = _names_from(v("attack"))[0]
-            move_or_spell = v2("attack.move")
+            move_or_spell = v2("attack.move") or str(a.get("attack.move", "")).strip()
+            if not move_or_spell or move_or_spell.lower() == "first":
+                # unspecified / "first" -> the player's first named attack move
+                p_row = engine._row(db, "npcs", p_name)
+                pmoves = [str(m) for m in json.loads(p_row.get("attack_moves") or "[]")] if p_row else []
+                move_or_spell = pmoves[0] if pmoves else ""
             ok, why = _gate(v2("attack.landed"))
             gate_reasons["attack.landed"] = why
             # RETALIATION: the model rules whether the enemy strikes back this
@@ -1557,12 +1573,6 @@ def run_turn(player_input, db):
                 print(f"[question_tree] attack {json.dumps(rargs)} -> {res[:120]}", file=sys.stderr)
             else:
                 events.append(f"engine -> {et_name} has no named moves; it does not attack.")
-
-    # combat follow-up: fight_or_flight reactions, in attack order
-    for tgt, res in attack_results:
-        reaction = post_attack_reaction(db, snap, tgt, res)
-        if reaction:
-            events.append("engine -> " + reaction)
 
     # WRITE — the narrator
     _report_stage("Writing your story...")

@@ -239,6 +239,9 @@ def render_chunk(db, chunk_id):
         table, where, params = table_map[chunk_id]
         rows = [dict(zip([d[0] for d in db.execute(f"SELECT * FROM {table}").description], r))
                 for r in db.execute(f"SELECT * FROM {table} {where} ORDER BY name", params)]
+        if chunk_id == "cell:npcs":
+            # the player already has his own PLAYER chunk — no duplicate row
+            rows = [r for r in rows if not r.get("is_player")]
         if not rows:
             return f"(No {table[:-1]} in this cell.)"
         out = [f"=== {chunk_id.upper()} ==="]

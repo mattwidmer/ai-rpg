@@ -134,3 +134,7 @@ UPDATE cells SET seen=1 WHERE EXISTS (
 -- +3 ground_clutter: Worn flat stone (the waking spot), Humming pebbles, Soft moss carpet
 -- player (Matthias) moved back to (0,0)
 -- ============================================================
+
+-- 2025-07-14 — player location text refreshed for the glade
+UPDATE npcs SET location_in_cell='on the worn flat stone at the center of the glade',
+  idle_state='Watching the faun and the bees.' WHERE is_player=1;

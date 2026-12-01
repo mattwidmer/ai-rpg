@@ -415,7 +415,15 @@ def set_hostility(db, **args):
 
 def attack(db, **args):
     attacker, arow = _find_combatant(db, str(args.get("attacker", "")).strip())
-    target, trow = _find_combatant(db, str(args.get("target", "")).strip())
+    # Attacking a critter is a catch attempt (owner decision): same escape
+    # roll, same drops. A tamed companion does not fight the player.
+    target_name = str(args.get("target", "")).strip()
+    tcrit = _row(db, "critters", target_name)
+    if tcrit is not None:
+        if _g(tcrit, "tamed") == 1:
+            return f"'{target_name}' is {arow['name']}'s companion; it does not fight."
+        return catch_critter(db, name=target_name, catcher=arow["name"])
+    target, trow = _find_combatant(db, target_name)
     move_name = str(args.get("move_name", "")).strip()
     if attacker is None:
         return f"No combatant named '{args.get('attacker')}'."
