@@ -289,15 +289,20 @@ function renderMap() {
   wrap.onmouseleave = hideTip;
 }
 
-function renderAll() {
-  // bind generic tooltips after DOM updates
+function bindTips() {
   document.querySelectorAll("[data-tipkey]").forEach(el => {
+    if (el._tipBound) return;
+    el._tipBound = true;
     el.onmouseenter = e => showTip(el.dataset.tipkey, e);
     el.onmouseleave = hideTip;
   });
+}
+
+function renderAll() {
   renderPlayer();
   renderTranscript();
   renderMap();
+  bindTips();   // after the DOM has been rebuilt
 }
 
 async function loadState(all) {
