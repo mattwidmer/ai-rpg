@@ -8,14 +8,19 @@ admin mode — the database is built before play and only ever changed by play.
 
 ```
 run_turn.py          entry point: one turn = question tree + history row
-question_tree.py     the turn engine: R1 sheet (23 questions) -> route ->
-                     R2 field dictionary -> fixed-order execution -> narrator
+question_tree.py     the turn engine: Set 1 (10 questions) -> route ->
+                     Set 2 routing fields -> Set 3 execution fields -> narrator
 engine.py            all deterministic game rules: movement, combat math,
                      trade gold, equip slots, harvest/tame, time
 context.py           DB renderers: scene, player state, world backdrop,
                      recent turns (last n=5 verbatim pairs)
 llm.py               the one shared LLM client (config at top)
 prompts/dm_core.txt  DM role + contract + narrator doctrine
+web_server.py        FastAPI server: GET /state, POST /action, GET /stage
+web/index.html       three-column play UI (player panel, transcript, map)
+run_game.sh          one-command launcher (server on :8765)
+view_map.py          terminal/HTML map viewer for the whole world
+prompt_trace.py      prints every prompt of a turn (prompt auditing)
 database/
   schema_design.json   the locked schema — every table and field
   schema.sql           DDL emitted 1:1 from the JSON (JSON wins)
@@ -25,21 +30,27 @@ database/
 
 ## How a turn works
 
-1. Player input + scene + last 5 turns go to the model as the **R1 sheet**:
-   23 numbered yes/no questions with exact names.
+1. Player input + scene + last 5 turns go to the model as the **Set 1 sheet**:
+   10 yes/no questions with exact names — nine categories (npc, critter,
+   plant, move, combat, building, item, time, quest) plus a second-action
+   question that merges into that category's answer for multi-intent turns.
 2. The engine routes pathways from the answers, validating every target
    against the database (range gates, name resolution). Misses become
    in-fiction clarification beats — never a guess.
-3. Fired pathways get **R2 fields** (exact move names, gate calls with inline
-   reasons, dialogue lines) — one more model call.
+3. Fired categories get **Set 2 fields** (interaction types, exact names,
+   move names, chase pairs); the primary pathway gets **Set 3 execution
+   fields** (gate calls with inline reasons — an explicit no is a fizzle).
 4. The engine executes in fixed order through `engine.py`: movement, chase
    speed from stats, attacks/dodges/deaths/loot, trades at charisma-adjusted
-   prices, equip, harvest, tame, time.
-5. The narrator writes 3–6 sentences from the event list. The finished turn
+   prices, equip, harvest, tame, time. Multi-target pathways loop over every
+   named target; critters are never caught — they always escape harm.
+5. The narrator writes one story reaction per actor (player, companions) from
+   the event list — no rehashing of previous scenery. The finished turn
    (input + narration) is appended to `turn_history` by the engine.
 
-Two model calls per turn. World edges are hard: a move into a missing cell is
-narrated as the edge of the mapped world.
+Up to four model calls per action turn (two on pure-narration turns). World
+edges are hard: a move into a missing cell is narrated as the edge of the
+mapped world.
 
 ## Running it
 
@@ -49,8 +60,9 @@ narrated as the edge of the mapped world.
    `database/schema_design.json` + `database/world_generation.md`, writing
    region-by-region (or cell-by-cell) JSON into the DB for review.
 3. Play:
-   `python run_turn.py`            # interactive
-   `python run_turn.py "I look around."`   # one shot
+   `./run_game.sh`                          # browser game on :8765
+   `python run_turn.py`                      # terminal, interactive
+   `python run_turn.py "I look around."`     # terminal, one shot
 
 ## Design decisions (V4 -> V5)
 

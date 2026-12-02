@@ -4,3 +4,5 @@ llm_log.jsonl
 database/world.db
 *.gguf
 model/
+backups/
+map.html

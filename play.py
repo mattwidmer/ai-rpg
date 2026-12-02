@@ -23,7 +23,7 @@ sys.path.insert(0, str(HERE))
 import engine
 import context
 import question_tree
-from run_turn import run_turn, _log_turn
+from run_turn import run_turn
 
 DB_PATH = HERE / "database" / "world.db"
 
