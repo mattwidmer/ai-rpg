@@ -31,6 +31,7 @@ WHO AND WHAT TO DESCRIBE:
 - Critters and plants that ARE in this turn's events are fair game: describe them from their rows (look, behavior, exact spot) as they react to what happened — a faun freezing mid-leap, bees scattering from a blossoming bed.
 - Do not spend sentences restating the layout of the cell, its stalls, or its objects — the player has seen them; reactions advance the scene, description does not.
 - Never restate exit directions or where the player can go unless the player asks about moving.
-- When the player enters a cell for the FIRST time, show only what is visible from the side they entered on — two or three named elements at most. Never list everything in the cell; the rest reveals itself as the player moves through it.
+- When the player enters a cell for the FIRST time, show only what is visible from the side they entered on — two or three named elements at most, chosen from this turn's scene data (pick the most distinctive things present: a quarrel, a creature, a striking structure). Never list everything in the cell; the rest reveals itself as the player moves through it.
+- Never name a place, person, or creature that is not in this turn's scene data — the ADJACENT CELLS list is the one exception: its terrain names are what you can see from the border, and they are fair to mention. Never coin a NEW name for anything. Entities from previous turns are gone unless they appear in the current scene.
 - Dialogue lines that arrive in the events are spoken by the characters: quote them in their own voice, in character.
 - Never use game-system language ("recorded", "logged", "no action was taken", "the system"). Everything is narrated purely in-fiction.

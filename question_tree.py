@@ -152,6 +152,28 @@ def _move_target_block(db, x, y):
     return "\n".join(out)
 
 
+def _inspect_block(db, name):
+    """Render the inspected entity's row as a short block for the narrator."""
+    for t in ("critters", "plants", "buildings", "ground_clutter", "npcs", "monsters"):
+        row = engine._row(db, t, name)
+        if row is not None:
+            bits = [f"{name} ({t[:-1]})"]
+            for f in ("description", "location_in_cell"):
+                if row.get(f):
+                    bits.append(str(row[f]))
+            if t == "plants":
+                bits.append("ready to harvest" if row.get("harvest_ready")
+                            else f"on cooldown ({row.get('current_cooldown') or 0} turns)")
+            if t == "critters":
+                bits.append("tamed companion" if row.get("tamed")
+                            else ("tameable" if row.get("tameable") else "not tameable"))
+            return "\n".join(bits)
+    table, row = engine._find_item(db, name)
+    if row is not None:
+        return f"{name} ({table}): {row.get('description') or ''} (value {row.get('value')} gold)"
+    return f"{name} — no details on file."
+
+
 def _edge_target_block(db, snap, name):
     """When an attack target resolves to a monster/critter in an ADJACENT
     cell, render it for R2 — the scene table only shows the current cell,
@@ -801,6 +823,7 @@ PATHWAY_CHUNKS = {
     "TRADE": ["cell:npcs", "cell:floor"], "BUILDING": ["cell:buildings"],
     "HARVEST": ["cell:plants"], "TAME": ["cell:critters"],
     "INSPECT": ["cell:critters", "cell:plants", "cell:clutter"],   # a target may be any of these
+    "MOVE": ["cell:npcs", "cell:critters", "cell:plants", "cell:clutter"],  # arrival turns need the new cell's contents
     "ITEM": ["cell:floor", "player"], "CHASE": ["cell:npcs", "cell:monsters", "cell:critters"],
     "NPC-LIFE": ["cell:npcs"],
 }
@@ -955,6 +978,7 @@ def run_turn(player_input, db):
     # === Map Set 1+2 into the executor-compatible dict `a` ===
     a = {}
     reasons = {}
+    events = []
     # Direct mappings from Set 1
     a["move"] = s1.get("move", "")
     a["time"] = s1.get("time", "")
@@ -1050,8 +1074,6 @@ def run_turn(player_input, db):
     atk_names = _names_from(a.get("attack"))
     if _affirm(a.get("attack")) is True and atk_names:
         edge_target = _edge_target_block(db, snap, atk_names[0].strip())
-
-    events = []
 
     # === SET 3 — Execution Fields ===
     # Determine primary pathway for Set 3 focus
@@ -1184,7 +1206,9 @@ def run_turn(player_input, db):
     if _affirm(a.get("inspect")) is True:
         names = _names_from(a.get("inspect"))
         if names and (resolve_name(db, "any-entity", names[0])[0]
-                      or resolve_name(db, "item", names[0])[0]):
+                      or resolve_name(db, "item", names[0])[0]
+                      or resolve_name(db, "plant", names[0])[0]
+                      or engine._row(db, "ground_clutter", names[0]) is not None):
             fired.append("INSPECT")
     if _affirm(a.get("items")) is True:
         fired.append("ITEM")
