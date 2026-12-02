@@ -112,7 +112,7 @@
 
 <script>
 const X0 = -22, YTOP = 22, CELL = 34;   // 45x45 grid
-let view = "zoom";                        // "zoom" (15x15 around player) | "full"
+let view = "zoom";                        // "zoom" (9x9 around player) | "full"
 const COLORS = {
   market: "#d9b382", residential: "#c9c2a6", quest: "#e0a1a1",
   wilderness: "#a8bf8f", monsters: "#b58ea8", dungeon: "#8d99ae",
@@ -267,11 +267,13 @@ function renderTranscript() {
   t.scrollTop = t.scrollHeight;
 }
 
-// 15x15 window centered on the player, clamped to the world edges
+// WINxWIN square window centered on the player, clamped to the world edges
+const WIN = 9;
 function zoomViewBox(p) {
-  const LX = Math.max(X0, Math.min(p.x - 7, X0 + 30));
-  const TY = Math.max(-8, Math.min(p.y + 7, YTOP));       // window rows TY..TY-14
-  return `${px(LX)} ${py(TY)} ${15 * CELL} ${15 * CELL}`;
+  const h = (WIN - 1) / 2;                                        // 4
+  const LX = Math.max(X0, Math.min(p.x - h, X0 + (45 - WIN)));
+  const TY = Math.max(X0 + (WIN - 1), Math.min(p.y + h, YTOP));    // rows TY..TY-(WIN-1)
+  return `${px(LX)} ${py(TY)} ${WIN * CELL} ${WIN * CELL}`;
 }
 
 function renderMap() {
@@ -409,7 +411,7 @@ document.getElementById("viewtoggle").addEventListener("click", () => {
   view = view === "zoom" ? "full" : "zoom";
   document.getElementById("right").classList.toggle("wide", view === "full");
   document.getElementById("viewtoggle").textContent =
-    view === "zoom" ? "Full Map" : "15×15 View";
+    view === "zoom" ? "Full Map" : "9×9 View";
   renderMap();
 });
 document.getElementById("allcells").addEventListener("change", e => loadState(e.target.checked));
