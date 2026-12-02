@@ -421,7 +421,8 @@ def attack(db, **args):
     if tcrit is not None:
         if _g(tcrit, "tamed") == 1:
             return f"'{target_name}' is {arow['name']}'s companion; it does not fight."
-        return f"'{target_name}' is no fighter — it watches you with wide eyes and does not engage."
+        return (f"The blow misses entirely — {target_name} slips free, completely unhurt. "
+                f"It looks back at the player, and there is sadness in its eyes.")
     target, trow = _find_combatant(db, target_name)
     move_name = str(args.get("move_name", "")).strip()
     if attacker is None:
