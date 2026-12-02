@@ -11,7 +11,7 @@ run_turn.py          entry point: one turn = question tree + history row
 question_tree.py     the turn engine: R1 sheet (23 questions) -> route ->
                      R2 field dictionary -> fixed-order execution -> narrator
 engine.py            all deterministic game rules: movement, combat math,
-                     trade gold, equip slots, harvest/catch/tame, time
+                     trade gold, equip slots, harvest/tame, time
 context.py           DB renderers: scene, player state, world backdrop,
                      recent turns (last n=5 verbatim pairs)
 llm.py               the one shared LLM client (config at top)
@@ -34,8 +34,8 @@ database/
    reasons, dialogue lines) — one more model call.
 4. The engine executes in fixed order through `engine.py`: movement, chase
    speed from stats, attacks/dodges/deaths/loot, trades at charisma-adjusted
-   prices, equip, harvest, catch escape rolls, tame, time.
-5. The narrator writes 2–4 sentences from the event list. The finished turn
+   prices, equip, harvest, tame, time.
+5. The narrator writes 3–6 sentences from the event list. The finished turn
    (input + narration) is appended to `turn_history` by the engine.
 
 Two model calls per turn. World edges are hard: a move into a missing cell is

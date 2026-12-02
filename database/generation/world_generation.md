@@ -76,8 +76,8 @@ The database starts empty — your output is the entire world, including the pla
   can buy them by trade.
 - Every npc and monster references existing `attack_moves`. NPCs with `arcana >= 5`
   may reference a few existing `spells`.
-- Every monster `drops` and every plant `harvest` and every catchable critter's
-  `drops` reference existing `crafting_materials` rows.
+- Every monster `drops` and every plant `harvest` reference existing
+  `crafting_materials` rows. (Critters never drop anything.)
 - `weather.region` and `random_events.region` must be regions you defined, fitting
   the region's climate and life.
 - Cell `cell_type` matches the cell's actual content: a market type has shops and
@@ -139,11 +139,15 @@ matches the tier. `drops`: 1–2 materials that fit the creature ("Warg Fang",
 "Golem Chunk"). `agility`: fast creatures 6–9, slow brutes 1–4.
 
 ### critters (~100 rows)
-Small animals per region ecology. `description`: look + behavior around the player.
-`catchable`/`tameable`: mix them — about half catchable, a third tameable with
-concrete `tame_requirements` naming food or technique found in that same cell
-("the dried fish on the market stall", "a steady hand and the seed pods from its thicket").
-`drops` for catchable ones: 1 material. `agility`: 2–8.
+Small animals per region ecology; they are never combatants and never drop loot.
+Two tiers by a single flag:
+- **Display (`tameable = 0`)** — scenery that moves: butterflies, a flock of
+  birds, dragonflies over a fen. Most cells get these only.
+- **Companions (`tameable = 1`)** — cute or cool animals the player can tame:
+  foxes, dogs, cats, wolves, horses, magical beasts. Rarer — one per region
+  as a treat, at most. Concrete `tame_requirements` naming food or technique
+  found in that same cell ("the dried fish on the market stall", "a steady hand
+  and the seed pods from its thicket").
 
 ### plants (~130 rows)
 Per region ecology, matching terrain. `description`: look + what it does in the
@@ -198,7 +202,7 @@ stat enchantments. `holder`: shopkeepers' stock, carried by npcs who'd plausibly
 it, or floor in fitting cells.
 
 ### crafting_materials (~120 rows)
-The yield of the world: monster drops, plant harvests, critter catches, plus
+The yield of the world: monster drops, plant harvests, plus
 gathered raw goods (clay, reeds, ore, fiber) that regions produce and trade.
 `description`: what it is + where it comes from + what it's good for — one sentence.
 `value`: 1–20 common, 50+ rare. `effect`: only when the material itself has a property
@@ -228,7 +232,7 @@ streets/fields/water of that region.
   allows; most of the world is ordinary — the rare things are rare because there are
   few of them.
 - The world must be playable as generated: the player can walk every interior path,
-  buy from shopkeepers, fight what hunts him, harvest and catch what grows and lives,
+  buy from shopkeepers, fight what hunts him, harvest what grows, tame what follows,
   and reach a hard border at the block's edge without the world ending.
 
 The whole world is built in batches (region by region, or cell by cell): each

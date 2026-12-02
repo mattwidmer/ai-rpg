@@ -6,7 +6,7 @@ Two rounds of questions per turn:
   R1               a fixed 23-question sheet: the player's intent in prose,
                    does it realistically play out, what actions are actually
                    taken; per-nature interaction yes/no questions that carry
-                   the exact names (harvest, catch, tame, attack, talk,
+                   the exact names (harvest, tame, attack, talk,
                    trade, threaten, de-escalate, building, a general chase);
                    player state (move, time, inspect); cell-entity life (the
                    same-area range list, npc reactions, speech, zone moves,
@@ -25,11 +25,10 @@ Two rounds of questions per turn:
                    A miss on either routes to CLARIFY, never a guess.
   EXECUTE          engine functions activate deterministically in a fixed
                    order. The engine resolves chase speed from stats for ANY
-                   chaser and chasee pair (a caught catchable critter chased
-                   by the player chains into the catch backend), trade
-                   direction from item holders, fight_or_flight after
-                   attacks, the catch escape roll, and in-cell flight to a
-                   far zone.
+                   chaser and chasee pair (critters are never caught — a
+                   faster chaser corners them), trade direction from item
+                   holders, fight_or_flight after attacks, and in-cell
+                   flight to a far zone.
   WRITE            the narrator gets the chosen context blocks plus an
                    ordered list of what happened, including the player's
                    choreography line and every world-life beat.
@@ -155,7 +154,7 @@ def _edge_target_block(db, snap, name):
     so without this the model adjudicates attacks on things it cannot see.
     Returns a short block string, or None when the target is in-scene."""
     key = snap["key"]
-    for table, extra in (("monsters", "max_hp, current_hp"), ("critters", "agility, catchable, tameable")):
+    for table, extra in (("monsters", "max_hp, current_hp"), ("critters", "tameable")):
         row = _row_dict(db, f"SELECT name, cell, location_in_cell, {extra} FROM {table} WHERE name=?",
                         (name,))
         if row is None:
@@ -167,10 +166,6 @@ def _edge_target_block(db, snap, name):
         bits = [f"{name} ({table[:-1]}"]
         if "current_hp" in row:
             bits.append(f", {row.get('current_hp')}/{row.get('max_hp')} hp")
-        if row.get("agility") is not None:
-            bits.append(f", agi {row.get('agility')}")
-        if row.get("catchable"):
-            bits.append(", catchable")
         if row.get("tameable"):
             bits.append(", tameable")
         bits.append(f") at {row.get('location_in_cell') or 'the cell'}")
@@ -229,7 +224,7 @@ def _cell_table_r1(db, s):
         out.append("\n## Critters")
         for cr in s["critters"]:
             tags = []
-            if cr.get("catchable"): tags.append("catchable")
+
             if cr.get("tameable"): tags.append("tameable")
             tag_str = f" ({', '.join(tags)})" if tags else ""
             out.append(f"- {cr['name']}{tag_str} — {cr.get('location_in_cell') or 'the cell'}")
@@ -583,7 +578,7 @@ def build_set2_prompt(db, snap, player_input, s1):
     if "critter" in active:
         who = _names_from(str(s1.get("critter", "")))
         name = who[0] if who else "the critter"
-        q("cri.action", f"What action with the critter? (catch / tame / attack / inspect)")
+        q("cri.action", f"What action with the critter? (tame / inspect)")
         q("cri.name", f"Which critter exactly? (exact name; expected: {name})")
 
     # Plant routing
@@ -692,10 +687,6 @@ def build_set3_fields(pathway, db, snap, s2):
         add("DE-ESCALATE", "deesc.stands-down",
             f"Given {npc_name}'s personality and situation, will they stand down? (y/n)")
 
-    elif pathway == "CATCH":
-        cri_name = _s2_get(s2, "cri.name") or "the critter"
-        add("CATCH", "catch.setup", f"Is the catch set up plausibly — close enough to {cri_name}, not spooked? (y/n)")
-
     elif pathway == "TAME":
         cri_name = _s2_get(s2, "cri.name") or "the critter"
         add("TAME", "tame.reqs", f"Does the player have what {cri_name}'s tame requirements ask for? (y/n)")
@@ -799,7 +790,7 @@ PATHWAY_CHUNKS = {
     "DE-ESCALATE": ["cell:npcs"],
     "THREATEN": ["cell:npcs"], "TALK": ["cell:npcs"],
     "TRADE": ["cell:npcs", "cell:floor"], "BUILDING": ["cell:buildings"],
-    "HARVEST": ["cell:plants"], "CATCH": ["cell:critters"], "TAME": ["cell:critters"],
+    "HARVEST": ["cell:plants"], "TAME": ["cell:critters"],
     "INSPECT": ["cell:critters", "cell:plants", "cell:clutter"],   # a target may be any of these
     "ITEM": ["cell:floor", "player"], "CHASE": ["cell:npcs", "cell:monsters", "cell:critters"],
     "NPC-LIFE": ["cell:npcs"],
@@ -967,9 +958,13 @@ def run_turn(player_input, db):
         cri_name = str(s2.get("cri.name", "")).strip()
         if not cri_name:
             cri_name = (_names_from(s1.get("critter")) or [""])[0]
-        type_map = {"catch": "catch", "tame": "tame", "attack": "attack", "inspect": "inspect"}
-        exec_key = type_map.get(cri_type, "catch")
-        a[exec_key] = f"y;{cri_name}"
+        if cri_type == "tame":
+            a["tame"] = f"y;{cri_name}"
+        elif cri_type == "inspect":
+            a["inspect"] = f"y;{cri_name}"
+        else:
+            events.append(f"CLARIFY — the intent with {cri_name} is unclear ({cri_type or 'no action named'}); "
+                          f"only taming and inspecting apply to critters.")
 
     # Plant interaction → sub-type from Set 2
     if _affirm(s1.get("plant")) is True:
@@ -1024,8 +1019,6 @@ def run_turn(player_input, db):
         primary_pw = "COMBAT"
     if primary_pw is None and _affirm(a.get("harvest")) is True:
         primary_pw = "HARVEST"
-    if primary_pw is None and _affirm(a.get("catch")) is True:
-        primary_pw = "CATCH"
     if primary_pw is None and _affirm(a.get("tame")) is True:
         primary_pw = "TAME"
     if primary_pw is None and _affirm(a.get("move")) is True:
@@ -1131,16 +1124,6 @@ def run_turn(player_input, db):
                 good.append(row["name"])
         if good:
             fired.append("HARVEST")
-    if _affirm(a.get("catch")) is True:
-        names = _names_from(a.get("catch"))
-        if names:
-            ok, row = resolve_name(db, "critter", names[0])
-            if not ok:
-                events.append(f"CLARIFY — '{names[0]}' does not match any critter in this scene.")
-            elif row is None or not row.get("catchable"):
-                events.append(f"CLARIFY — {names[0]} cannot be caught.")
-            else:
-                fired.append("CATCH")
     if _affirm(a.get("tame")) is True:
         names = _names_from(a.get("tame"))
         if names:
@@ -1180,16 +1163,10 @@ def run_turn(player_input, db):
                     events.append(f"REVEAL — {nm} is now known to the player.")
 
     # mutual exclusions per turn
-    if "CATCH" in fired and "TAME" in fired:
-        ca, ta = _names_from(a.get("catch")), _names_from(a.get("tame"))
-        if ca and ta and ca[0] == ta[0]:
-            fired.remove("TAME")                    # a caught critter is gone — no taming it
     if "CHASE" in fired:
         ch, ce = parse_chase_pair(a.get("chase"))
-        for other in ("CATCH", "TAME"):
-            if other in fired and ce in _names_from(a.get(other)):
-                fired.remove("CHASE")               # chasing the very thing being caught
-                break
+        if "TAME" in fired and ce in _names_from(a.get("tame")):
+            fired.remove("CHASE")               # chasing the very thing being tamed
 
     # the global adjudication answer: an explicit n means the intent does not
     # play out — tool pathways are blocked, narration and world life continue
@@ -1221,7 +1198,7 @@ def run_turn(player_input, db):
         # affirmatively is not blocked by the global achieved hedge — the
         # specific judgement beats the global one (the small model hedges
         # achieved:n while its own reason says nothing prevents the action)
-        for pw, g in (("CATCH", "catch.setup"), ("HARVEST", "harvest.reach"),
+        for pw, g in (("HARVEST", "harvest.reach"),
                       ("COMBAT", "attack.landed"), ("TAME", "tame.reqs"),
                       ("TRADE", "trade.has-it")):
             if pw in fired and _gate(v2(g))[0] is True:
@@ -1279,14 +1256,11 @@ def run_turn(player_input, db):
             if ch is None:
                 continue
             token, text = chase_outcome(db, snap, ch, ce)
+            # critters are never caught — a faster chaser corners them; they
+            # stop and watch. No state change.
+            if token == "CAUGHT" and engine._row(db, "critters", ce) is not None:
+                text = f"CHASE CORNERED — {ch} closes in; {ce} stops running and watches."
             events.append(text)
-            # CHAIN RULE: the player catches up to a catchable critter — run the
-            # catch backend in the same turn; drops go to the player's inventory.
-            if token == "CAUGHT" and ch == p_name:
-                row = engine._row(db, "critters", ce)
-                if row is not None and row.get("catchable"):
-                    calls.append({"fn": engine.catch_critter, "args": {"name": ce, "catcher": p_name}})
-                    events.append(f"engine -> CAPTURE — {ce} is caught up and captured on the spot.")
         elif pw == "COMBAT":
             tgt = _names_from(v("attack"))[0]
             move_or_spell = v2("attack.move") or str(a.get("attack.move", "")).strip()
@@ -1423,15 +1397,6 @@ def run_turn(player_input, db):
                     events.append(f"engine -> {n} is not ready to harvest (cooldown).")
                     continue
                 calls.append({"fn": engine.harvest, "args": {"plant_name": n, "collector": p_name}})
-        elif pw == "CATCH":
-            critter = _names_from(v("catch"))[0]
-            ok, why = _gate(v2("catch.setup"))
-            gate_reasons["catch.setup"] = why
-            if ok is False:
-                events.append(f"engine -> the catch is not set up; {critter} gets away."
-                              + (f" Model's reason: {why}." if why else ""))
-                continue
-            calls.append({"fn": engine.catch_critter, "args": {"name": critter, "catcher": p_name}})
         elif pw == "TAME":
             critter = _names_from(v("tame"))[0]
             ok, why = _gate(v2("tame.reqs"))
@@ -1501,7 +1466,7 @@ def run_turn(player_input, db):
     if gate_reasons:
         print(f"[question_tree] R2 GATE REASONS: {json.dumps(gate_reasons)}", file=sys.stderr)
 
-    # dedupe: a chase-capture and a direct catch of the same critter is one beat
+    # dedupe: the same engine call with the same args is one beat
     seen_calls, unique = set(), []
     for c in calls:
         sig = (c["fn"], json.dumps(c["args"], sort_keys=True))

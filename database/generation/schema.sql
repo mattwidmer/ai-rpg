@@ -201,16 +201,14 @@ CREATE TABLE monsters (
     agility       INTEGER NOT NULL DEFAULT 4    -- 1-10; used by the general chase speed comparison
 );
 
--- critters — small animals; stay in their cell; no combat columns
+-- critters — animals; stay in their cell; no combat, no loot. Two tiers:
+-- display (tameable=0: butterflies, bird flocks) and companions (tameable=1).
 CREATE TABLE critters (
     name         TEXT PRIMARY KEY,      -- descriptive
     description  TEXT,                  -- look + how it behaves around the player
     cell         TEXT,                  -- "x,y" — the cell this critter lives in
     location_in_cell TEXT,              -- in-cell position prose — a zone or group, never an exact pin
-    agility      INTEGER,               -- 1-10 — escape chance when caught: 10% per point above the catcher's agility (capped at 50%)
-    catchable    INTEGER NOT NULL DEFAULT 0,   -- 0|1
-    drops        TEXT NOT NULL DEFAULT '[]',   -- JSON array of → crafting_materials names — what catching one yields
-    tameable     INTEGER NOT NULL DEFAULT 0,   -- 0|1
+    tameable     INTEGER NOT NULL DEFAULT 0,   -- 0|1 — 0 = display animal, 1 = companion-tier
     tame_requirements TEXT,             -- prose — what food or technique is needed to tame it (NULL if not tameable)
     tamed        INTEGER NOT NULL DEFAULT 0   -- 0|1 — set to 1 when claimed as a companion
 );

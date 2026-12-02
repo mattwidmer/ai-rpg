@@ -115,4 +115,4 @@ Generate in this order. Each step references only what was created in earlier st
 - Every region feels like a different place: its race, goods, weather, attitude.
 - Numbers stay inside schema ranges. Most of the world is ordinary; rare things are rare.
 - The world must be playable as generated: walk every path, buy from shopkeepers,
-  fight what hunts, harvest and catch what grows and lives, reach hard borders.
+  fight what hunts, harvest what grows, tame what follows, reach hard borders.

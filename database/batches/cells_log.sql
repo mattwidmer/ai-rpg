@@ -138,3 +138,10 @@ UPDATE cells SET seen=1 WHERE EXISTS (
 -- 2025-07-14 — player location text refreshed for the glade
 UPDATE npcs SET location_in_cell='on the worn flat stone at the center of the glade',
   idle_state='Watching the faun and the bees.' WHERE is_player=1;
+
+-- ============================================================
+-- 2025-07-14 — critter system rework: catch system removed
+-- ALTER TABLE critters DROP COLUMN catchable / drops / agility
+-- DELETE crafting_materials 'faun fur' (orphaned critter drop)
+-- critters are now two tiers: display (tameable=0), companions (tameable=1)
+-- ============================================================

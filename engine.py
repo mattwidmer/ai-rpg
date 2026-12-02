@@ -415,14 +415,13 @@ def set_hostility(db, **args):
 
 def attack(db, **args):
     attacker, arow = _find_combatant(db, str(args.get("attacker", "")).strip())
-    # Attacking a critter is a catch attempt (owner decision): same escape
-    # roll, same drops. A tamed companion does not fight the player.
+    # Critters are display animals or companions — never combatants.
     target_name = str(args.get("target", "")).strip()
     tcrit = _row(db, "critters", target_name)
     if tcrit is not None:
         if _g(tcrit, "tamed") == 1:
             return f"'{target_name}' is {arow['name']}'s companion; it does not fight."
-        return catch_critter(db, name=target_name, catcher=arow["name"])
+        return f"'{target_name}' is no fighter — it watches you with wide eyes and does not engage."
     target, trow = _find_combatant(db, target_name)
     move_name = str(args.get("move_name", "")).strip()
     if attacker is None:
@@ -631,38 +630,6 @@ def harvest(db, **args):
     return f"HARVESTED — {collector} gathers {', '.join(got) or 'nothing'}; {plant_n} regrows in {_g(plant, 'cooldown')} turns."
 
 
-# === catch_critter ==============================================================
-
-def catch_critter(db, **args):
-    crit_n = str(args.get("name", "")).strip()
-    catcher = str(args.get("catcher", "")).strip()
-    crit = _row(db, "critters", crit_n)
-    if crit is None:
-        return f"No critter named '{crit_n}'."
-    if _g(crit, "catchable") != 1:
-        return f"'{crit_n}' is not catchable."
-    npc = _row(db, "npcs", catcher)
-    if npc is None:
-        return f"No npc named '{catcher}'."
-    # Escape roll: 10% per point the critter's agility exceeds the catcher's,
-    # capped at 50%. A fail leaves the critter in the cell — it got away.
-    catch_agi = _g(npc, "agility") or 0
-    crit_agi = _g(crit, "agility")
-    if crit_agi is None:
-        crit_agi = 2   # unlisted critters are at least a little quick
-    escape_pct = min(max(0, crit_agi - catch_agi) * 10, 50)
-    if escape_pct > 0 and random.randint(1, 100) <= escape_pct:
-        return (f"ESCAPED — {crit_n} slips free of {catcher}'s grasp "
-                f"({escape_pct}% escape chance). It is still in the cell.")
-    got = []
-    for d in _json_field(crit, "drops"):
-        if _row(db, "crafting_materials", d) is not None:
-            _set_holder(db, "crafting_materials", d, catcher)
-            got.append(d)
-    db.execute("DELETE FROM critters WHERE name=?", (crit_n,))
-    return f"CAUGHT — {catcher} catches {crit_n}; it dies. Drops: {', '.join(got) or 'none'}."
-
-
 # === tame_critter ================================================================
 
 def tame_critter(db, **args):
@@ -768,7 +735,6 @@ FUNCTIONS = {
     "equip_to": equip_to,
     "unequip_from": unequip_from,
     "harvest": harvest,
-    "catch_critter": catch_critter,
     "tame_critter": tame_critter,
     "advance_time": advance_time,
     "complete_quest_step": complete_quest_step,

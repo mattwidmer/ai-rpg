@@ -145,7 +145,7 @@ def show_help():
     print("  • \"Walk north/south/east/west\"")
     print("  • \"Buy [item] from [shopkeeper]\"")
     print("  • \"Pick the [plant]\" / \"Harvest [plant]\"")
-    print("  • \"Catch the [critter]\" / \"Tame the [critter]\"")
+    print("  • \"Tame the [critter]\"")
     print("  • \"Attack [target] with [move]\" / \"Cast [spell] at [target]\"")
     print("  • \"Equip [item]\" / \"Unequip [slot]\"")
     print("  • \"Enter [building]\" / \"Leave\"")
