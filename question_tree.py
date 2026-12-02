@@ -1,42 +1,46 @@
 #!/usr/bin/env python3
 """question_tree.py — the DM's deterministic question-tree turn.
 
-Two rounds of questions per turn:
+Three question sheets per action turn (two on pure-narration turns):
 
-  R1               a fixed 23-question sheet: the player's intent in prose,
-                   does it realistically play out, what actions are actually
-                   taken; per-nature interaction yes/no questions that carry
-                   the exact names (harvest, tame, attack, talk,
-                   trade, threaten, de-escalate, building, a general chase);
-                   player state (move, time, inspect); cell-entity life (the
-                   same-area range list, npc reactions, speech, zone moves,
-                   item beats, npc-npc pairs, creature beats). The cell table
+  SET 1            a fixed 10-question sheet: yes/no per category with exact
+                   names (npc, critter, plant, move, combat, building, item,
+                   time, quest) plus Q10 — a SECOND, separate action, which is
+                   merged into that category's answer so the rest of the
+                   pipeline sees a normal multi-name intent. The cell table
                    prints location_in_cell for every entity so the presence
                    and range questions can be answered.
-  R2               a field dictionary assembled from whatever R1 answers
-                   fired — exact move names, gate yes/no calls (an explicit
-                   no is a fizzle: the tool does not run), branch judgments,
-                   few-word details, and NAME - action lines for world life.
-                   Skipped entirely on pure narration turns.
+  SET 2            keyed routing fields for every category that fired in
+                   Set 1 (interaction type, exact names, move names, chase
+                   pair). Names here are confirmations: one that does not
+                   resolve falls back to the Set 1 answer. Skipped entirely
+                   on pure narration turns.
+  SET 3            execution fields for the PRIMARY pathway only: gate yes/no
+                   calls (an explicit no is a fizzle: the tool does not run),
+                   branch judgments, few-word details. Co-firing pathways
+                   without their own gate get no free pass — they fizzle with
+                   an in-fiction beat instead of acting.
   ROUTE            pathways fire from the answered questions. Range gate: an
-                   npc target must exact-match the DB AND be on the R1
-                   same-area range list; monster/critter targets must be
-                   named in their matching R1 answer and exact-match the DB.
-                   A miss on either routes to CLARIFY, never a guess.
+                   npc target must exact-match the DB AND be on the same-area
+                   range list; monster/critter/plant targets must exact-match
+                   the DB. A miss on either routes to CLARIFY, never a guess.
   EXECUTE          engine functions activate deterministically in a fixed
-                   order. The engine resolves chase speed from stats for ANY
-                   chaser and chasee pair (critters are never caught — a
-                   faster chaser corners them), trade direction from item
-                   holders, fight_or_flight after attacks, and in-cell
-                   flight to a far zone.
-  WRITE            the narrator gets the chosen context blocks plus an
-                   ordered list of what happened, including the player's
-                   choreography line and every world-life beat.
+                   order; multi-target pathways (combat, harvest, tame,
+                   talk) loop over every named target. The engine resolves
+                   chase speed from stats for ANY chaser and chasee pair
+                   (critters are never caught — a faster chaser corners them;
+                   attacking a critter is a fiction beat — it always escapes
+                   harm), trade direction from item holders, fight_or_flight
+                   after attacks, and in-cell flight to a far zone.
+  WRITE            the narrator gets CORE_PROMPT, the scene chunks for every
+                   yes-pathway (full rows), the cell's mermaid layout, the
+                   player's choreography line, and an ordered list of what
+                   happened. One story reaction per actor; no rehashing.
 
-Two model calls per turn. The world is fully pregenerated — its edges are
-hard: a move into a missing cell is narrated as the edge of the mapped
-world, nothing is ever built on the fly. All state changes happen in code,
-through engine.py — the model never writes an argument it was not asked
+Up to four model calls per action turn. The world is fully pregenerated — its
+edges are hard: a move into a missing cell is narrated as the edge of the
+mapped world, nothing is ever built on the fly. All state changes happen in
+code, through engine.py — the model never writes an argument it was not asked
 for.
 
 Failure policy: each stage gets exactly one retry with the parse error
@@ -500,6 +504,7 @@ SET1_QUESTIONS = [
     ("item",       "Is the player picking up, dropping, using, equipping, or unequipping an item (weapon, armor, or other)? (y/n)"),
     ("time",       "Is the player resting, waiting, or letting time pass? (y/n)"),
     ("quest",      "Is the player completing a quest step? (y/n; exact quest name; step number)"),
+    ("second",     "Is the player attempting a SECOND, separate action alongside the main one? (y/n; category; exact name) — category must be one of: npc, critter, plant, combat, building, item"),
 ]
 
 
@@ -527,7 +532,11 @@ def build_set1_prompt(db, snap, player_input):
         "separate multiple names with semicolons. No commas inside answers. "
         "CONVERSATION CONTINUITY: If an NPC spoke to the player in the previous turn "
         "(check LAST TURNS) and the player's input is a response to that NPC, "
-        "it IS interacting with that NPC.",
+        "it IS interacting with that NPC. "
+        "MULTI-ACTION: If the player's input clearly contains two distinct intents "
+        "(e.g. 'I strike X and pick up Y'), answer y to BOTH the matching category "
+        "question AND #10, putting the SECOND intent (category; exact name) in #10. "
+        "Never put move, time, or quest in #10 — one step, one rest, one quest thread per turn.",
         "",
         "## Recent Turns",
         _recent_turns_block(db), "",
@@ -917,6 +926,24 @@ def run_turn(player_input, db):
     s1 = {key: raw_s1.get(i, "") for i, (key, _t) in enumerate(SET1_QUESTIONS, 1)}
     print(f"[question_tree] SET1: {json.dumps(s1)}", file=sys.stderr)
 
+    # Q10 SECOND ACTION — merge into that category's answer so the rest of the
+    # pipeline sees a normal multi-name intent (S2 fields, firing, executors).
+    sec = str(s1.get("second", "")).strip()
+    if _affirm(sec) is True and ";" in sec:
+        sparts = [p.strip() for p in sec.split(";")]
+        scat = sparts[1].lower() if len(sparts) > 1 else ""
+        sname = ";".join(sparts[2:]) if len(sparts) > 2 else ""
+        if scat in ("npc", "critter", "plant", "combat", "building", "item") and sname:
+            cur = str(s1.get(scat, "")).strip()
+            have = [n for n in _names_from(cur) if n] if _affirm(cur) is True else []
+            for n in _names_from(sname):
+                if n and not any(n.lower() == h.lower() for h in have):
+                    have.append(n)
+            if have:
+                s1[scat] = "y;" + ";".join(have)
+                print(f"[question_tree] SECOND merged into {scat}: {s1[scat]}", file=sys.stderr)
+    s1.pop("second", None)
+
     # === SET 2 — Per-Category Routing ===
     s2_prompt, s2_fields = build_set2_prompt(db, snap, player_input, s1)
     s2 = {}
@@ -939,12 +966,17 @@ def run_turn(player_input, db):
     # NPC interaction → sub-type from Set 2
     if _affirm(s1.get("npc")) is True:
         npc_type = str(s2.get("npc.type", "")).strip().lower()
-        # Get name: try the Set 2 field, validate it's a real NPC, else fall back to Set 1
+        # Get name: try the Set 2 field, validate it's a real NPC, else fall back to Set 1.
+        # If S1 carried several names (a second-action merge) and S2 named the first,
+        # carry the full list so every target gets its beat.
+        have = [n for n in _names_from(s1.get("npc")) if n]
         npc_name = str(s2.get("npc.name", "")).strip()
-        if engine._row(db, "npcs", npc_name) is None:
-            npc_name = (_names_from(s1.get("npc")) or [""])[0]
+        if len(have) > 1 and (not npc_name or npc_name == have[0]):
+            npc_name = ";".join(have)
+        if engine._row(db, "npcs", npc_name.split(";")[0]) is None:
+            npc_name = have[0] if have else ""
         if not npc_name:
-            npc_name = (_names_from(s1.get("npc")) or [""])[0]
+            npc_name = have[0] if have else ""
         # Map the interaction type to the executor key
         type_map = {"talk": "talk", "trade": "trade", "threaten": "threaten",
                     "de-escalate": "de-escalate", "inspect": "inspect"}
@@ -955,9 +987,15 @@ def run_turn(player_input, db):
     # Critter interaction → sub-type from Set 2
     if _affirm(s1.get("critter")) is True:
         cri_type = str(s2.get("cri.action", "")).strip().lower()
+        cri_have = [n for n in _names_from(s1.get("critter")) if n]
         cri_name = str(s2.get("cri.name", "")).strip()
-        if not cri_name:
-            cri_name = (_names_from(s1.get("critter")) or [""])[0]
+        # S2 names are confirmations: one that doesn't resolve falls back to Set 1
+        if engine._row(db, "critters", cri_name.split(";")[0]) is None:
+            cri_name = ";".join(cri_have) if cri_have else ""
+        elif len(cri_have) > 1 and cri_name == cri_have[0]:
+            cri_name = ";".join(cri_have)
+        elif not cri_name:
+            cri_name = cri_have[0] if cri_have else ""
         if cri_type == "tame":
             a["tame"] = f"y;{cri_name}"
         elif cri_type == "inspect":
@@ -968,19 +1006,26 @@ def run_turn(player_input, db):
 
     # Plant interaction → sub-type from Set 2
     if _affirm(s1.get("plant")) is True:
-        pl_type = str(s2.get(1, "")).strip().lower()
+        pl_type = str(s2.get("pl.action", "")).strip().lower()
+        pl_have = [n for n in _names_from(s1.get("plant")) if n]
         pl_name = str(s2.get("pl.name", "")).strip()
-        if not pl_name:
-            pl_name = (_names_from(s1.get("plant")) or [""])[0]
+        # S2 names are confirmations: one that doesn't resolve falls back to Set 1
+        if engine._row(db, "plants", pl_name.split(";")[0]) is None:
+            pl_name = ";".join(pl_have) if pl_have else ""
+        elif len(pl_have) > 1 and pl_name == pl_have[0]:
+            pl_name = ";".join(pl_have)
+        elif not pl_name:
+            pl_name = pl_have[0] if pl_have else ""
         if pl_type == "harvest":
             a["harvest"] = f"y;{pl_name}"
         else:
             a["inspect"] = f"y;{pl_name}"
 
-    # Combat → target from Set 1, move/spell from Set 2
+    # Combat → target from Set 1 (full list — second actions merge in here),
+    # move/spell from Set 2
     if _affirm(s1.get("combat")) is True:
-        tgt = (_names_from(s1.get("combat")) or [""])[0]
-        a["attack"] = f"y;{tgt}"
+        atk = [n for n in _names_from(s1.get("combat")) if n]
+        a["attack"] = "y;" + ";".join(atk) if atk else ""
         move_or_spell = str(s2.get("combat.move", "")).strip()
         if move_or_spell:
             a["attack.move"] = move_or_spell
@@ -1262,7 +1307,11 @@ def run_turn(player_input, db):
                 text = f"CHASE CORNERED — {ch} closes in; {ce} stops running and watches."
             events.append(text)
         elif pw == "COMBAT":
-            tgt = _names_from(v("attack"))[0]
+            tgts = [t for t in _names_from(v("attack")) if t]
+            # a co-firing pathway without its own Set 3 gate gets no free pass
+            if pw != primary_pw and not str(v2("attack.landed")).strip():
+                events.append(f"engine -> the blow never settles; {', '.join(tgts)} are unharmed and the moment passes.")
+                continue
             move_or_spell = v2("attack.move") or str(a.get("attack.move", "")).strip()
             if not move_or_spell or move_or_spell.lower() == "first":
                 # unspecified / "first" -> the player's first named attack move
@@ -1273,28 +1322,34 @@ def run_turn(player_input, db):
             gate_reasons["attack.landed"] = why
             # RETALIATION: the model rules whether the enemy strikes back this
             # turn; the engine executes it after the player's blow resolves.
+            # Multi-target: the first target is the one given a chance to retaliate.
             counter_ok, counter_why = _gate(v2("enemy.counter"))
             if v2("enemy.counter"):
                 gate_reasons["enemy.counter"] = counter_why
-            enemy_retal = {"target": tgt, "counter": counter_ok is True,
+            enemy_retal = {"target": tgts[0], "counter": counter_ok is True,
                            "move": v2("enemy.move")}
             if ok is False:
-                events.append(f"engine -> the blow does not land; {tgt} is not hit."
+                events.append(f"engine -> the blow does not land; {', '.join(tgts)} are not hit."
                               + (f" Model's reason: {why}." if why else ""))
                 continue
             ok_move, move_row = resolve_name(db, "move", move_or_spell)
             ok_spell, spell_row = resolve_name(db, "spell", move_or_spell)
-            if ok_move:
-                calls.append({"fn": engine.attack, "args": {"attacker": p_name, "target": tgt,
-                                                         "move_name": move_or_spell}})
-            elif ok_spell:
-                calls.append({"fn": engine.cast_spell, "args": {"caster": p_name,
-                                                             "spell_name": move_or_spell,
-                                                             "target": tgt}})
-            else:
+            if not ok_move and not ok_spell:
                 events.append(f"CLARIFY — '{move_or_spell}' is not a known attack move or spell.")
+            else:
+                for tgt in tgts:
+                    if ok_move:
+                        calls.append({"fn": engine.attack, "args": {"attacker": p_name, "target": tgt,
+                                                                 "move_name": move_or_spell}})
+                    elif ok_spell:
+                        calls.append({"fn": engine.cast_spell, "args": {"caster": p_name,
+                                                                     "spell_name": move_or_spell,
+                                                                     "target": tgt}})
         elif pw == "DE-ESCALATE":
             who = _names_from(v("de-escalate"))[0]
+            if pw != primary_pw and not str(v2("deesc.stands-down")).strip():
+                events.append(f"engine -> the appeal hangs in the air; {who} says nothing.")
+                continue
             row = engine._row(db, "npcs", who)
             if row is not None and row.get("is_hostile"):
                 ok, why = _gate(v2("deesc.stands-down"))
@@ -1313,6 +1368,9 @@ def run_turn(player_input, db):
             row = engine._row(db, "npcs", who)
             if row is None or row.get("is_hostile"):
                 continue
+            if pw != primary_pw and not str(v2("threaten.backs-down")).strip():
+                events.append(f"engine -> the threat hangs in the air; {who}'s answer never comes.")
+                continue
             g, why = _gate(v2("threaten.backs-down"))
             gate_reasons["threaten.backs-down"] = why
             if g is True:
@@ -1328,16 +1386,22 @@ def run_turn(player_input, db):
             else:
                 events.append(f"engine -> {who} is unsettled by the threat.")
         elif pw == "TALK":
-            who = _names_from(v("talk"))[0]
-            if v2("talk.said"):
-                events.append(f"engine -> TALK — {p_name} says to {who}: {v2('talk.said')}")
+            said = v2("talk.said")
             resp = v2("talk.response")
-            if resp:
-                if resp.lower() in ("no reply", "no response"):
-                    events.append(f"engine -> {who} does not reply.")
-                else:
-                    events.append(f'engine -> {who} replies: "{resp}"')
+            for who in [w for w in _names_from(v("talk")) if w]:
+                if engine._row(db, "npcs", who) is None:
+                    continue          # an unknown name is no beat, not a claim
+                if said:
+                    events.append(f"engine -> TALK — {p_name} says to {who}: {said}")
+                if resp:
+                    if resp.lower() in ("no reply", "no response"):
+                        events.append(f"engine -> {who} does not reply.")
+                    else:
+                        events.append(f'engine -> {who} replies: "{resp}"')
         elif pw == "TRADE":
+            if pw != primary_pw and not str(v2("trade.has-it")).strip():
+                events.append("engine -> the deal is left unsettled; no trade happens.")
+                continue
             npc = _names_from(v("trade"))[0]
             item = v2("trade.item")
             if not item:
@@ -1372,6 +1436,9 @@ def run_turn(player_input, db):
             else:
                 events.append(f"engine -> {item} belongs to neither {p_name} nor {npc}; no trade.")
         elif pw == "BUILDING":
+            if pw != primary_pw and not str(v2("building.open")).strip():
+                events.append(f"engine -> the door question goes unanswered; {_names_from(v('building'))[0] if _names_from(v('building')) else 'the building'} stays where it is.")
+                continue
             b = _names_from(v("building"))[0]
             d = v2("building.dir")
             ok, why = _gate(v2("building.open"))
@@ -1383,6 +1450,9 @@ def run_turn(player_input, db):
             kind = "entering" if d.strip().rstrip(".").lower() in ("1", "enter", "entering") else "leaving"
             events.append(f"engine -> BUILDING — the player is {kind} {b}.")
         elif pw == "HARVEST":
+            if pw != primary_pw and not str(v2("harvest.reach")).strip():
+                events.append("engine -> nothing is gathered — the reach is undecided and the plants stay put.")
+                continue
             ok, why = _gate(v2("harvest.reach"))
             gate_reasons["harvest.reach"] = why
             if ok is False:
@@ -1398,17 +1468,20 @@ def run_turn(player_input, db):
                     continue
                 calls.append({"fn": engine.harvest, "args": {"plant_name": n, "collector": p_name}})
         elif pw == "TAME":
-            critter = _names_from(v("tame"))[0]
+            if pw != primary_pw and not str(v2("tame.reqs")).strip():
+                events.append(f"engine -> the taming attempt hangs in the air; {_names_from(v('tame'))[0] if _names_from(v('tame')) else 'the critter'} stays wild.")
+                continue
             ok, why = _gate(v2("tame.reqs"))
             gate_reasons["tame.reqs"] = why
             if ok is False:
-                events.append(f"engine -> the taming requirements are not met; {critter} stays wild."
+                events.append(f"engine -> the taming requirements are not met; the critter stays wild."
                               + (f" Model's reason: {why}." if why else ""))
                 continue
             how = v2("tame.how")
-            calls.append({"fn": engine.tame_critter, "args": {"name": critter, "tamer": p_name}})
-            if how:
-                events.append(f"engine -> TAME — the player wins {critter}'s trust: {how}")
+            for critter in [c for c in _names_from(v("tame")) if c]:
+                calls.append({"fn": engine.tame_critter, "args": {"name": critter, "tamer": p_name}})
+                if how:
+                    events.append(f"engine -> TAME — the player wins {critter}'s trust: {how}")
         elif pw == "QUEST":
             # R1 format: "y;QuestName;step" or "y;QuestName step N"
             parts = [p.strip() for p in v("quest-step").split(";")]
