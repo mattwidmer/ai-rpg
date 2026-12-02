@@ -182,3 +182,11 @@ UPDATE npcs SET location_in_cell='on the worn flat stone at the center of the gl
 -- INSERT random_events 8: 2 per cardinal cell
 -- INSERT weather 5: Calm Morning, Grass Wind, River Fog, Light Rain, Dry Spell (Windswept Plains)
 -- ============================================================
+
+-- ============================================================
+-- 2025-07-14 — data fix: normalize all block-table cell strings and
+-- movable-row holder coordinates to plain "x,y" (snapshot key format).
+-- 38 rows affected: monsters 2, critters 7, plants 6, buildings 1,
+-- ground_clutter 14, random_events 8, items 3, crafting_materials 7.
+-- (Import had used "(x,y)"; scene renderer + _edge_target_block expect "x,y".)
+-- ============================================================
