@@ -145,3 +145,40 @@ UPDATE npcs SET location_in_cell='on the worn flat stone at the center of the gl
 -- DELETE crafting_materials 'faun fur' (orphaned critter drop)
 -- critters are now two tiers: display (tameable=0), companions (tameable=1)
 -- ============================================================
+
+-- ============================================================
+-- 2025-07-14 — layout grammar change: pairwise area relationships
+-- (player enters --> A, A --> B passable, A -X-> B no passage; no stubs/letters)
+-- cells(0,0) glade layout converted to the new grammar
+-- ============================================================
+
+-- ============================================================
+-- 2025-07-14 — schema fixes (live DB -> canonical DDL parity)
+-- ALTER TABLE monsters ADD COLUMN gold INTEGER NOT NULL DEFAULT 0
+-- ALTER TABLE npcs ADD COLUMN known INTEGER NOT NULL DEFAULT 0
+-- UPDATE npcs SET known=1 WHERE is_player=1
+-- ALTER TABLE random_events DROP COLUMN region  (legacy, 0 rows)
+-- ALTER TABLE random_events ADD COLUMN cell TEXT
+-- ============================================================
+
+-- ============================================================
+-- 2025-07-14 — cardinal cells batch: (0,1) N quarrel meadow,
+-- (0,-1) S slime glade, (1,0) E fisherman's bank, (-1,0) W hill house shop,
+-- (-1,-1) Stonebridge heart relocated here
+-- UPDATE cells x5: cell_type/terrain/layout as in this log's commit message
+-- INSERT attack_moves 1: slime lash (dmg 5)
+-- INSERT crafting_materials 7: meadowmint leaf, cloverbloom petal, glowcap moss,
+--   watercress sprig, reedgrass fiber, hill sage leaf, slime core
+-- INSERT critters 7: Sorrel(0,1 t=1), Pebble(0,1 t=1), Field Wren(0,-1),
+--   Biscuit(1,0), River Heron(1,0), Ink(-1,0), Eave Swallows(-1,0)
+-- INSERT monsters 2: Dewdrop(0,-1 gold 2), Puddle(0,-1 gold 3) — slime lash, drop slime core
+-- INSERT plants 6: Meadowmint, Cloverbloom (0,1); Glowcap Moss (0,-1);
+--   Watercress, Reedgrass (1,0); Hill Sage (-1,0)
+-- INSERT npcs 2: Pell (1,0 fisherman), Maren (-1,0 shopkeeper, arcana 5)
+-- INSERT buildings 1: Hillhouse General Store (-1,0, owner Maren)
+-- INSERT items 9: Brass Compass/Old Coin Purse/Sealed Vial floor at (1,0);
+--   Healing Tonic/Damp Ward Salve/Honest Bitters/Wool Socks/Flint Kit/Cord Rope held by Maren
+-- INSERT ground_clutter 14: 4 per cardinal cell
+-- INSERT random_events 8: 2 per cardinal cell
+-- INSERT weather 5: Calm Morning, Grass Wind, River Fog, Light Rain, Dry Spell (Windswept Plains)
+-- ============================================================

@@ -43,38 +43,39 @@ to parse in one read.
 Grammar:
 - First line is exactly `graph LR`.
 - **Areas**: square brackets `[Area Name]`, max 3–4 words. 2–5 per cell.
-- **Entry/exit stubs**: stadium brackets `([from ...])` — where you arrive from or
-  leave to a neighboring cell. Not counted toward the 2–5 area limit.
-- **Open two-way access**: `A --- B`.
-- **Conditional or one-way travel**: `A -->|condition| B` — the label is a short
-  plain-English condition ("ford at low water", "ladder down only", "sentry, guarded").
+- **Entry**: exactly one bare node `player enters` with a single edge to the area
+  the player arrives in: `player enters --> A[Main Area]`. No exit stubs — where
+  you leave TO is the neighboring cell's business, not this chart's.
+- **Relationships**: every pair of areas gets exactly one edge, stated once:
+  - `A --> B` — passable between the two (two-way travel).
+  - `A -X-> B` — no passage; the two areas cannot be reached from each other.
+- Optional short plain-English condition on a passable edge for special cases:
+  `A -->|ford at low water| B`.
 
 Rules of thumb:
-- Edge labels are plain English, never abstract codes — the DM anchors on the prose.
-- One-way routes get a directed edge only; do not also draw the reverse `---`.
-- Even an open field gets at least 2 nodes (the area + an entry stub).
-- Water cells: banks/edges are areas; crossings are labeled edges (ford, bridge, ferry).
-- Dungeon cells: floors/readings are areas; stairs get directed edges.
+- No direction letters, no codes — areas are named by what they are ("Boulder Edge",
+  "Drying Yard"), and every label is plain English the DM can anchor on.
+- Even an open field gets at least 2 areas (the ground + something distinct in it).
+- Water cells: banks/shores are areas; where one bank cannot be reached from the
+  other, that pair is `-X->`.
+- Dungeon cells: floors/rooms are areas; sealed or collapsed routes are `-X->`.
 
-Example — market cell `(0,0)`:
+Example — market cell:
 ```
 graph LR
-  W([west road]) --- A[Market Square]
-  N([north lane]) --- A
-  S([south lanes]) --- A
-  E([east road]) --- A
-  A --- B[River Bridge]
-  B -->|ford at low water| C[East Bank]
+  player enters --> A[Market Square]
+  A --> B[River Bridge]
+  A --> C[Fountain Court]
+  B -X-> C
 ```
 
-Example — ruins cell `(4,1)`:
+Example — ruins cell:
 ```
 graph LR
-  W([from the meadow]) --- A[Tower Base]
-  A -->|ladder up| B[Broken Gallery]
-  B -->|collapsed stair, down only| A
-  A --- C[Ruin Yard]
-  C -->|gap in the wall| E([track to the east road])
+  player enters --> A[Tower Base]
+  A --> B[Broken Gallery]
+  A --> C[Ruin Yard]
+  B -X-> C
 ```
 
 ## Cross-References
