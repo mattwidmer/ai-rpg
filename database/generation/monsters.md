@@ -13,6 +13,7 @@
 | attack_moves | TEXT (JSON array) | → attack_moves.name; one or two |
 | drops | TEXT (JSON array) | → crafting_materials.name; 1–2 materials |
 | agility | INTEGER | 1–10, default 4; fast creatures 6–9, slow brutes 1–4 |
+| gold | INTEGER | coin the creature carries; transfers to the killer on death. Most are 0; small valuables for a few (slimes 2–3, raiders more) |
 
 ## Generation Rules
 

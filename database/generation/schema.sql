@@ -198,7 +198,8 @@ CREATE TABLE monsters (
     current_hp    INTEGER,              -- start at max_hp
     attack_moves  TEXT NOT NULL DEFAULT '[]',   -- JSON array of → attack_moves.name, one or two
     drops         TEXT NOT NULL DEFAULT '[]',    -- JSON array of → crafting_materials names
-    agility       INTEGER NOT NULL DEFAULT 4    -- 1-10; used by the general chase speed comparison
+    agility       INTEGER NOT NULL DEFAULT 4,   -- 1-10; used by the general chase speed comparison
+    gold          INTEGER NOT NULL DEFAULT 0    -- coin the creature carries; transfers to the killer on death
 );
 
 -- critters — animals; stay in their cell; no combat, no loot. Two tiers:

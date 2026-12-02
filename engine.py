@@ -225,7 +225,7 @@ def _find_combatant(db, name):
 
 
 def _handle_death(db, atable, arow, ttable, trow):
-    """Move the victim's drops/loot to the attacker. Returns loot names."""
+    """Move the victim's drops/loot/gold to the attacker. Returns (loot names, gold)."""
     loot = []
     victim_name = trow["name"]
     if ttable == "monsters":
@@ -245,7 +245,17 @@ def _handle_death(db, atable, arow, ttable, trow):
         # clear the dead row's gear references (holder on the item rows is the truth)
         sets = ", ".join(f"{c}=NULL" for c in SLOT_COLUMNS)
         db.execute(f"UPDATE npcs SET {sets} WHERE name=?", (victim_name,))
-    return loot
+    # gold: whatever the victim carries goes to the killer
+    vgold = _g(trow, "gold") or 0
+    if vgold > 0:
+        if ttable == "monsters":
+            db.execute("UPDATE monsters SET gold=0 WHERE name=?", (victim_name,))
+        else:
+            db.execute("UPDATE npcs SET gold=0 WHERE name=?", (victim_name,))
+        if atable == "npcs":
+            agold = _g(arow, "gold") or 0
+            db.execute("UPDATE npcs SET gold=? WHERE name=?", (agold + vgold, arow["name"]))
+    return loot, vgold
 
 
 def _cell_summary(db, x, y):
@@ -449,8 +459,9 @@ def attack(db, **args):
     hp = (_g(trow, "current_hp") or _max_hp(trow)) - dmg
     db.execute(f"UPDATE {target} SET current_hp=? WHERE name=?", (hp, trow["name"]))
     if hp <= 0:
-        loot = _handle_death(db, attacker, arow, target, trow)
-        extra = f" Loot to {arow['name']}: {', '.join(loot)}." if loot else ""
+        loot, vgold = _handle_death(db, attacker, arow, target, trow)
+        bits = list(loot) + ([f"{vgold} gold"] if vgold else [])
+        extra = f" Loot to {arow['name']}: {', '.join(bits)}." if bits else ""
         return f"KILL — {trow['name']} dies from {move_name} ({dmg} damage).{extra}"
     mx = _effective_max_hp(db, trow) if target == "npcs" else _max_hp(trow)
     return (f"HIT — {arow['name']}'s {move_name} hits {trow['name']} for {dmg}. "
@@ -494,8 +505,9 @@ def cast_spell(db, **args):
     hp = (_g(trow, "current_hp") or _max_hp(trow)) - dmg
     db.execute(f"UPDATE {target} SET current_hp=? WHERE name=?", (hp, trow["name"]))
     if hp <= 0:
-        loot = _handle_death(db, "npcs", caster, target, trow)
-        extra = f" Loot to {caster['name']}: {', '.join(loot)}." if loot else ""
+        loot, vgold = _handle_death(db, "npcs", caster, target, trow)
+        bits = list(loot) + ([f"{vgold} gold"] if vgold else [])
+        extra = f" Loot to {caster['name']}: {', '.join(bits)}." if bits else ""
         return f"KILL — {trow['name']} dies from {spell_name} ({dmg} damage).{extra}"
     mx = _effective_max_hp(db, trow) if target == "npcs" else _max_hp(trow)
     return (f"HIT — {caster['name']}'s {spell_name} hits {trow['name']} for {dmg}. "
