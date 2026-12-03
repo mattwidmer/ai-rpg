@@ -482,9 +482,9 @@ FLED_ZONE = "the far side of the cell"
 # =============================================================================
 
 SET1_QUESTIONS = [
-    ("npc",        "Is the player interacting with an NPC? (y/n; exact name)"),
-    ("critter",    "Is the player interacting with a critter? (y/n; exact name)"),
-    ("plant",      "Is the player harvesting from or interacting with a plant? (y/n; exact name)"),
+    ("npc",        "Is the player interacting with an NPC (talking, trading, threatening, inspecting)? (y/n; exact name)"),
+    ("critter",    "Is the player interacting with a critter (touching, pushing, shooing, chasing, taming)? (y/n; exact name)"),
+    ("plant",      "Is the player harvesting from or interacting with a plant (picking, inspecting)? (y/n; exact name)"),
     ("move",       "Is the player moving to another cell? (y/n; direction N/S/E/W)"),
     ("combat",     "Is the player attacking or in combat? (y/n; target name)"),
     ("building",   "Is the player entering or leaving a building? (y/n; exact name)"),
@@ -517,6 +517,9 @@ def build_set1_prompt(db, snap, player_input):
         "You are a dungeon master's assistant. Read the scene and the player's input, "
         "then answer each numbered question. Give y or n; exact names from the scene; "
         "separate multiple names with semicolons. No commas inside answers. "
+        "ONE CATEGORY PER ENTITY: if the input names an entity from the scene and does "
+        "something to it, answer y on exactly the category where the scene lists it — "
+        "never the same entity on two categories. "
         "CONVERSATION CONTINUITY: If an NPC spoke to the player in the previous turn "
         "(check LAST TURNS) and the player's input is a response to that NPC, "
         "it IS interacting with that NPC. "
@@ -904,10 +907,23 @@ def run_turn(player_input, db):
     # === SET 1 — Scene Categorization ===
     s1_prompt, s1_n = build_set1_prompt(db, snap, player_input)
 
+    # names present in the current scene — an all-n sheet that ignores a named
+    # entity is a dropped action, not a valid answer
+    scene_names = set()
+    for group in ("npcs", "buildings", "monsters", "critters", "plants", "clutter", "floor"):
+        scene_names.update(r.get("name") for r in snap.get(group, ()) if r.get("name"))
+    low_input = player_input.lower()
+    s1_attempts = {"count": 0}
+
     def s1_parser(text):
         p = parse_pairs(text, s1_n)
-        if not any(p.get(i) for i in range(1, s1_n + 1)):
+        answers = [str(p.get(i, "")).strip().lower() for i in range(1, s1_n + 1)]
+        if (not any(a and a != "n" for a in answers)
+                and s1_attempts["count"] == 0
+                and any(nm.lower() in low_input for nm in scene_names)):
+            s1_attempts["count"] = 1     # one retry; a second all-n sheet is accepted
             return None
+        s1_attempts["count"] = 1
         return p
 
     raw_s1 = _call_with_retry(s1_prompt, s1_parser, "Set 1")
