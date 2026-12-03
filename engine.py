@@ -732,6 +732,107 @@ def complete_quest_step(db, **args):
     return f"STEP DONE — Step {step_n} of '{quest_n}' complete. Next: step {step_n + 1} at {_get_field(nxt, 'cell')}."
 
 
+# === resolve_chase ==============================================================
+
+def _get_agility(db, name):
+    """Chase speed for any entity: npcs use effective agility (base +
+    equipment enchantments + speed bonuses); monsters use their basal
+    agility column; critters carry no stats — None. Unknown names: None."""
+    row = _get_row_by_name(db, "npcs", name)
+    if row is not None:
+        return ((_get_effective_stat(db, row, "agility") or 0)
+                + _get_speed_bonus(db, row))
+    row = _get_row_by_name(db, "monsters", name)
+    if row is not None:
+        return row.get("agility") or 0
+    row = _get_row_by_name(db, "critters", name)
+    if row is not None:
+        return None
+    return None
+
+
+def resolve_chase(db, **args):
+    chaser = str(args.get("chaser", "")).strip()
+    chasee = str(args.get("chasee", "")).strip()
+    c_agi, e_agi = _get_agility(db, chaser), _get_agility(db, chasee)
+    # Critters are never caught — a chaser with any speed data corners a
+    # statless critter; it stops and watches. No state change.
+    if e_agi is None and c_agi is not None:
+        return f"CHASE CORNERED — {chaser} closes in; {chasee} stops running and watches."
+    if c_agi is None or e_agi is None:
+        # a party with no agility data — cannot be compared; the writer
+        # narrates the beat
+        return (f"CHASE HANGS OPEN — {chaser} and {chasee} circle each other; "
+                f"neither gains ground this turn.")
+    if c_agi > e_agi:
+        return f"CHASE CAUGHT — {chaser} catches up to {chasee}."
+    if c_agi < e_agi:
+        return f"CHASE LOST — {chasee} pulls away; {chaser} cannot keep up."
+    return f"CHASE GAINING — {chaser} is gaining on {chasee}, closing the gap."
+
+
+# === relocate_npc ===============================================================
+
+def relocate_npc(db, **args):
+    name = str(args.get("name", "")).strip()
+    location = str(args.get("location", "")).strip()
+    row = _get_row_by_name(db, "npcs", name)
+    if row is None:
+        return f"No npc named '{name}'."
+    if not location:
+        return "No location given."
+    db.execute("UPDATE npcs SET location_in_cell=? WHERE name=?", (location, name))
+    return f"RELOCATED — {name} moves to {location}, staying in the cell."
+
+
+# === building_entry =============================================================
+
+def building_entry(db, **args):
+    name = str(args.get("name", "")).strip()
+    direction = str(args.get("direction", "")).strip().lower()
+    row = _get_row_by_name(db, "buildings", name)
+    if row is None:
+        return f"No building named '{name}'."
+    if direction not in ("entering", "leaving"):
+        return "direction must be entering or leaving."
+    return f"STAGED — the player is {direction} {name}."
+
+
+# === inspect_entity ==============================================================
+
+def inspect_entity(db, **args):
+    name = str(args.get("name", "")).strip()
+    for t in ("critters", "plants", "buildings", "ground_clutter", "npcs", "monsters"):
+        row = _get_row_by_name(db, t, name)
+        if row is not None:
+            bits = [f"{name} ({t[:-1]})"]
+            for f in ("description", "location_in_cell"):
+                if row.get(f):
+                    bits.append(str(row[f]))
+            if t == "plants":
+                bits.append("ready to harvest" if row.get("harvest_ready")
+                            else f"on cooldown ({row.get('current_cooldown') or 0} turns)")
+            if t == "critters":
+                bits.append("tamed companion" if row.get("tamed")
+                            else ("tameable" if row.get("tameable") else "not tameable"))
+            return "\n".join(bits)
+    table, row = _find_item(db, name)
+    if row is not None:
+        return f"{name} ({table}): {row.get('description') or ''} (value {row.get('value')} gold)"
+    return f"{name} — no details on file."
+
+
+# === consume_item ================================================================
+
+def consume_item(db, **args):
+    name = str(args.get("item", "")).strip()
+    table, row = _find_item(db, name)
+    if row is None:
+        return f"No item named '{name}' in items, weapons, armor, or crafting_materials."
+    db.execute(f"DELETE FROM {table} WHERE name=?", (name,))
+    return f"CONSUMED — {name} is used up and gone."
+
+
 # --- debug CLI -------------------------------------------------------------------
 
 FUNCTIONS = {
@@ -751,6 +852,11 @@ FUNCTIONS = {
     "tame_critter": tame_critter,
     "advance_time": advance_time,
     "complete_quest_step": complete_quest_step,
+    "resolve_chase": resolve_chase,
+    "relocate_npc": relocate_npc,
+    "building_entry": building_entry,
+    "inspect_entity": inspect_entity,
+    "consume_item": consume_item,
 }
 
 

@@ -152,28 +152,6 @@ def _move_target_block(db, x, y):
     return "\n".join(out)
 
 
-def _inspect_block(db, name):
-    """Render the inspected entity's row as a short block for the narrator."""
-    for t in ("critters", "plants", "buildings", "ground_clutter", "npcs", "monsters"):
-        row = engine._get_row_by_name(db, t, name)
-        if row is not None:
-            bits = [f"{name} ({t[:-1]})"]
-            for f in ("description", "location_in_cell"):
-                if row.get(f):
-                    bits.append(str(row[f]))
-            if t == "plants":
-                bits.append("ready to harvest" if row.get("harvest_ready")
-                            else f"on cooldown ({row.get('current_cooldown') or 0} turns)")
-            if t == "critters":
-                bits.append("tamed companion" if row.get("tamed")
-                            else ("tameable" if row.get("tameable") else "not tameable"))
-            return "\n".join(bits)
-    table, row = engine._find_item(db, name)
-    if row is not None:
-        return f"{name} ({table}): {row.get('description') or ''} (value {row.get('value')} gold)"
-    return f"{name} — no details on file."
-
-
 def _edge_target_block(db, snap, name):
     """When an attack target resolves to a monster/critter in an ADJACENT
     cell, render it for R2 — the scene table only shows the current cell,
@@ -543,37 +521,6 @@ def parse_chase_pair(value):
     if len(parts) == 2:  # last resort: two bare names, no separator at all
         return parts[0], parts[1]
     return None, None
-
-
-def _get_agility(db, name):
-    """Chase speed for any entity: npcs use effective agility (base +
-    equipment enchantments + speed bonuses); monsters use their basal
-    agility column; critters carry no stats — None. Unknown names: None."""
-    row = engine._get_row_by_name(db, "npcs", name)
-    if row is not None:
-        return ((engine._get_effective_stat(db, row, "agility") or 0)
-                + engine._get_speed_bonus(db, row))
-    row = engine._get_row_by_name(db, "monsters", name)
-    if row is not None:
-        return row.get("agility") or 0
-    row = engine._get_row_by_name(db, "critters", name)
-    if row is not None:
-        return None
-    return None
-
-
-def chase_outcome(db, snap, chaser, chasee):
-    """General speed comparison from stats — any chaser and chasee pair.
-    Returns (token, text) where token is CAUGHT / LOST / GAINING, or
-    (None, None) when a party has no agility to compare."""
-    c_agi, e_agi = _get_agility(db, chaser), _get_agility(db, chasee)
-    if c_agi is None or e_agi is None:
-        return None, None
-    if c_agi > e_agi:
-        return "CAUGHT", f"CHASE CAUGHT — {chaser} catches up to {chasee}."
-    if c_agi < e_agi:
-        return "LOST", f"CHASE LOST — {chasee} pulls away; {chaser} cannot keep up."
-    return "GAINING", f"CHASE GAINING — {chaser} is gaining on {chasee}, closing the gap."
 
 
 FLED_ZONE = "the far side of the cell"
@@ -1391,18 +1338,8 @@ def run_turn(player_input, db):
                     break
             if ch is None:
                 continue
-            token, text = chase_outcome(db, snap, ch, ce)
-            if token is None:
-                # a party with no agility data (critters) — the engine cannot
-                # compare them; the writer narrates the beat
-                events.append(f"CHASE HANGS OPEN — {ch} and {ce} circle each other; "
-                              f"neither gains ground this turn.")
-                continue
-            # critters are never caught — a faster chaser corners them; they
-            # stop and watch. No state change.
-            if token == "CAUGHT" and engine._get_row_by_name(db, "critters", ce) is not None:
-                text = f"CHASE CORNERED — {ch} closes in; {ce} stops running and watches."
-            events.append(text)
+            calls.append({"fn": engine.resolve_chase,
+                          "args": {"chaser": ch, "chasee": ce}})
         elif pw == "COMBAT":
             tgts = [t for t in _extract_names(v("attack")) if t]
             # a co-firing pathway without its own Set 3 gate gets no free pass
@@ -1473,11 +1410,13 @@ def run_turn(player_input, db):
             if g is True:
                 events.append(f"engine -> {who} backs down under the threat.")
             elif g is False and row.get("fight_or_flight", 1) == 1:
-                db.execute("UPDATE npcs SET is_hostile=1 WHERE name=?", (who,))
+                calls.append({"fn": engine.set_hostility,
+                              "args": {"name": who, "hostile": 1}})
                 events.append(f"engine -> {who} refuses to back down; the situation turns hostile."
                               + (f" Model's reason: {why}." if why else ""))
             elif g is False:              # no + flight nature: they run, in-cell
-                db.execute("UPDATE npcs SET location_in_cell=? WHERE name=?", (FLED_ZONE, who))
+                calls.append({"fn": engine.relocate_npc,
+                              "args": {"name": who, "location": FLED_ZONE}})
                 events.append(f"engine -> {who} bolts to {FLED_ZONE}, staying out of reach."
                               + (f" Model's reason: {why}." if why else ""))
             else:
@@ -1494,7 +1433,8 @@ def run_turn(player_input, db):
                     if resp.lower() in ("no reply", "no response"):
                         events.append(f"engine -> {who} does not reply.")
                     else:
-                        events.append(f'engine -> {who} replies: "{resp}"')
+                        calls.append({"fn": engine.speak_as_npc,
+                                      "args": {"name": who, "line": resp}})
         elif pw == "TRADE":
             if pw != primary_pw and not str(v2("trade.has-it")).strip():
                 events.append("engine -> the deal is left unsettled; no trade happens.")
@@ -1545,6 +1485,8 @@ def run_turn(player_input, db):
                               + (f" Model's reason: {why}." if why else ""))
                 continue
             kind = "entering" if d.strip().rstrip(".").lower() in ("1", "enter", "entering") else "leaving"
+            calls.append({"fn": engine.building_entry,
+                          "args": {"name": b, "direction": kind}})
             events.append(f"engine -> BUILDING — the player is {kind} {b}.")
         elif pw == "HARVEST":
             if pw != primary_pw and not str(v2("harvest.reach")).strip():
@@ -1604,7 +1546,7 @@ def run_turn(player_input, db):
         elif pw == "INSPECT":
             tgt = _extract_names(v("inspect"))[0]
             why = v2("inspect.why")
-            events.append("=== INSPECTED ENTRY ===\n" + _inspect_block(db, tgt))
+            calls.append({"fn": engine.inspect_entity, "args": {"name": tgt}})
             if why:
                 events.append(f"engine -> the player checks {tgt} because: {why}")
         elif pw == "ITEM":
@@ -1620,8 +1562,7 @@ def run_turn(player_input, db):
                     calls.append({"fn": engine.move_item, "args": {"item": n,
                                                                 "from": snap["key"], "to": p_name}})
                 elif act == "CONSUME" and consume:
-                    db.execute(f"DELETE FROM {table} WHERE name=?", (n,))
-                    events.append(f"engine -> CONSUMED — {n} is used up and gone.")
+                    calls.append({"fn": engine.consume_item, "args": {"item": n}})
                 elif act == "EQUIP":
                     calls.append({"fn": engine.equip_to, "args": {"npc": p_name, "item": n}})
                 elif act == "DROPOFF":
