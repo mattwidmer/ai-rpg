@@ -452,6 +452,55 @@ def _parse_name_pairs(value):
     return out
 
 
+def _classify_item_action(prose, row, table, player_row, snap):
+    """Item answer prose (+ Set 2 action hint) -> one deterministic item beat:
+    'PICKUP' / 'EQUIP' / 'CONSUME' / 'DROPOFF', or None when the intent is
+    ambiguous — the writer narrates it from the prose instead."""
+    p = re.sub(r"\s+", " ", str(prose or "").lower())
+
+    def mentions(words):
+        return re.search(r"\b(" + "|".join(words) + r")\b", p) is not None
+
+    name = row.get("name")
+    holder = row.get("holder")
+    on_floor = holder == snap["key"]
+    player_holds = holder == (player_row or {}).get("name")
+    wearable = table in ("weapons", "armor", "items")   # items = jewelry
+    equipped = any((player_row or {}).get(c) == name for c in engine.SLOT_COLUMNS)
+
+    if on_floor:
+        if mentions(("equip", "wear", "put on", "don")) and wearable:
+            return "EQUIP"
+        if mentions(("eat", "drink", "use", "quaff", "consume", "swallow")):
+            return "CONSUME"
+        return "PICKUP"
+    if player_holds:
+        if mentions(("drop", "put down", "set down", "leave", "doff", "take off", "unequip")):
+            return "DROPOFF"
+        if mentions(("eat", "drink", "use", "quaff", "consume", "swallow")):
+            return "CONSUME"
+        if mentions(("equip", "wear", "put on", "don")) and wearable and not equipped:
+            return "EQUIP"
+    return None
+
+
+def _build_npc_action_calls(db, val):
+    """'Name - action' lines -> engine.npc_action calls, one per named npc.
+    Lines that do not resolve to an npc are dropped — those beats stay
+    narration for the writer."""
+    out = []
+    for line in re.split(r"[\n;]", str(val or "")):
+        if " - " not in line:
+            continue
+        name, action = (s.strip() for s in line.split(" - ", 1))
+        if not name or not action:
+            continue
+        if engine._get_row_by_name(db, "npcs", name) is not None:
+            out.append({"fn": engine.npc_action,
+                        "args": {"name": name, "action": action}})
+    return out
+
+
 def resolve_name(db, kind, value):
     """Resolve a name-kind answer to its row. Returns (ok, row_or_None)."""
     if not value:
@@ -496,10 +545,28 @@ def parse_chase_pair(value):
     return None, None
 
 
+def _get_agility(db, name):
+    """Chase speed for any entity: npcs use effective agility (base +
+    equipment enchantments + speed bonuses); monsters use their basal
+    agility column; critters carry no stats — None. Unknown names: None."""
+    row = engine._get_row_by_name(db, "npcs", name)
+    if row is not None:
+        return ((engine._get_effective_stat(db, row, "agility") or 0)
+                + engine._get_speed_bonus(db, row))
+    row = engine._get_row_by_name(db, "monsters", name)
+    if row is not None:
+        return row.get("agility") or 0
+    row = engine._get_row_by_name(db, "critters", name)
+    if row is not None:
+        return None
+    return None
+
+
 def chase_outcome(db, snap, chaser, chasee):
     """General speed comparison from stats — any chaser and chasee pair.
-    Returns (token, text) where token is CAUGHT / LOST / GAINING."""
-    c_agi, e_agi = _agi_of(db, snap, chaser), _agi_of(db, snap, chasee)
+    Returns (token, text) where token is CAUGHT / LOST / GAINING, or
+    (None, None) when a party has no agility to compare."""
+    c_agi, e_agi = _get_agility(db, chaser), _get_agility(db, chasee)
     if c_agi is None or e_agi is None:
         return None, None
     if c_agi > e_agi:
@@ -1325,6 +1392,12 @@ def run_turn(player_input, db):
             if ch is None:
                 continue
             token, text = chase_outcome(db, snap, ch, ce)
+            if token is None:
+                # a party with no agility data (critters) — the engine cannot
+                # compare them; the writer narrates the beat
+                events.append(f"CHASE HANGS OPEN — {ch} and {ce} circle each other; "
+                              f"neither gains ground this turn.")
+                continue
             # critters are never caught — a faster chaser corners them; they
             # stop and watch. No state change.
             if token == "CAUGHT" and engine._get_row_by_name(db, "critters", ce) is not None:
@@ -1535,14 +1608,14 @@ def run_turn(player_input, db):
             if why:
                 events.append(f"engine -> the player checks {tgt} because: {why}")
         elif pw == "ITEM":
-            prose = v("items")
             consume = _parse_gate_answer(v2("item.consume"))[0] is True
             for n in _extract_names(v2("item.names")):
                 table, row = engine._find_item(db, n)
                 if row is None:
                     events.append(f"CLARIFY — '{n}' does not match any item in this scene.")
                     continue
-                act = _item_action_from_prose(prose, row, table, snap["player"], snap)
+                act = _classify_item_action(v("items") + " " + v2("item.action"),
+                                            row, table, snap["player"], snap)
                 if act == "PICKUP":
                     calls.append({"fn": engine.move_item, "args": {"item": n,
                                                                 "from": snap["key"], "to": p_name}})
@@ -1589,13 +1662,13 @@ def run_turn(player_input, db):
                         events.append(f"engine -> creature beat: {line.strip()}")
             elif key.startswith("life.pair."):
                 # log the interactor via npc-action; the full line goes to the writer
-                calls.extend(entity_move_calls(val))
+                calls.extend(_build_npc_action_calls(db, val))
                 events.append(f"engine -> {val}")
             else:
                 # react / speak / move lines: an npc named takes the tool call;
                 # anything else is narration
                 made = False
-                for c in entity_move_calls(val):
+                for c in _build_npc_action_calls(db, val):
                     if engine._get_row_by_name(db, "npcs", c["args"]["name"]) is None:
                         break
                     calls.append(c)
