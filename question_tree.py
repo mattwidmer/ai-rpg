@@ -69,14 +69,14 @@ class StageFailed(Exception):
 
 # --- snapshot: everything rendering and routing need, read once ---------------
 
-def _row_dict(db, query, params=()):
+def _fetch_first_row(db, query, params=()):
     cur = db.execute(query, params)
     cols = [d[0] for d in cur.description]
     r = cur.fetchone()
     return dict(zip(cols, r)) if r else None
 
 
-def _cell_block_rows(db, table, key):
+def _list_cell_rows(db, table, key):
     col = "holder" if table in engine.HOLDABLE_TABLES else "cell"
     cur = db.execute(f"SELECT * FROM {table} WHERE {col}=? ORDER BY name", (key,))
     cols = [d[0] for d in cur.description]
@@ -85,12 +85,12 @@ def _cell_block_rows(db, table, key):
 
 def take_snapshot(db):
     """One read of player + cell state, used by prompts and routing."""
-    player = _row_dict(db, "SELECT * FROM npcs WHERE is_player=1")
+    player = _fetch_first_row(db, "SELECT * FROM npcs WHERE is_player=1")
     if player is None:
         raise StageFailed("no player row found (npcs.is_player=1)")
     x, y = player["x"], player["y"]
     key = f"{x},{y}"
-    cell = _row_dict(db, "SELECT * FROM cells WHERE x=? AND y=?", (x, y))
+    cell = _fetch_first_row(db, "SELECT * FROM cells WHERE x=? AND y=?", (x, y))
     if cell is None:
         raise StageFailed(f"no cell row at ({x},{y})")
     npcs = [dict(zip([d[0] for d in db.execute("SELECT * FROM npcs").description], r))
@@ -99,13 +99,13 @@ def take_snapshot(db):
     return {
         "player": player, "x": x, "y": y, "key": key, "cell": cell,
         "npcs": npcs, "others": others,
-        "buildings": _cell_block_rows(db, "buildings", key),
-        "monsters": _cell_block_rows(db, "monsters", key),
-        "critters": _cell_block_rows(db, "critters", key),
-        "plants": _cell_block_rows(db, "plants", key),
-        "clutter": _cell_block_rows(db, "ground_clutter", key),
+        "buildings": _list_cell_rows(db, "buildings", key),
+        "monsters": _list_cell_rows(db, "monsters", key),
+        "critters": _list_cell_rows(db, "critters", key),
+        "plants": _list_cell_rows(db, "plants", key),
+        "clutter": _list_cell_rows(db, "ground_clutter", key),
         "floor": [r for t in engine.HOLDABLE_TABLES
-                  for r in _cell_block_rows(db, t, key)],
+                  for r in _list_cell_rows(db, t, key)],
     }
 
 
@@ -133,7 +133,7 @@ def _move_target(db, snap, tokens):
 def _move_target_block(db, x, y):
     """Slim scene block for the cell the player is moving into — fed to R2
     so the move gate judges a concrete cell, not a direction."""
-    c = _row_dict(db, "SELECT * FROM cells WHERE x=? AND y=?", (x, y))
+    c = _fetch_first_row(db, "SELECT * FROM cells WHERE x=? AND y=?", (x, y))
     if c is None:
         return f"({x},{y}): WORLD EDGE — no cell exists there."
     key = f"{x},{y}"
@@ -155,7 +155,7 @@ def _move_target_block(db, x, y):
 def _inspect_block(db, name):
     """Render the inspected entity's row as a short block for the narrator."""
     for t in ("critters", "plants", "buildings", "ground_clutter", "npcs", "monsters"):
-        row = engine._row(db, t, name)
+        row = engine._get_row_by_name(db, t, name)
         if row is not None:
             bits = [f"{name} ({t[:-1]})"]
             for f in ("description", "location_in_cell"):
@@ -181,13 +181,13 @@ def _edge_target_block(db, snap, name):
     Returns a short block string, or None when the target is in-scene."""
     key = snap["key"]
     for table, extra in (("monsters", "max_hp, current_hp"), ("critters", "tameable")):
-        row = _row_dict(db, f"SELECT name, cell, location_in_cell, {extra} FROM {table} WHERE name=?",
+        row = _fetch_first_row(db, f"SELECT name, cell, location_in_cell, {extra} FROM {table} WHERE name=?",
                         (name,))
         if row is None:
             continue
         if row.get("cell") == key:
             return None
-        c = _row_dict(db, "SELECT * FROM cells WHERE x=? AND y=?",
+        c = _fetch_first_row(db, "SELECT * FROM cells WHERE x=? AND y=?",
                       tuple(int(v) for v in (row.get("cell") or "0,0").split(",")))
         bits = [f"{name} ({table[:-1]}"]
         if "current_hp" in row:
@@ -208,7 +208,7 @@ def _edge_target_block(db, snap, name):
 # ("7:y;Bram;Old Fen"); y/n for yes/no; blank = not applicable; no commas
 # inside any value.
 
-def _cell_table_r1(db, s):
+def _build_cell_table_light(db, s):
     """Light cell context for R1 routing. Names + roles only — enough to
     identify who/what is present and route the player's action."""
     c = s["cell"]
@@ -277,7 +277,7 @@ def _cell_table_r1(db, s):
     out.append("\n## Adjacent Cells")
     for label, nx, ny in [("north", s["x"], s["y"] + 1), ("south", s["x"], s["y"] - 1),
                           ("east", s["x"] + 1, s["y"]), ("west", s["x"] - 1, s["y"])]:
-        n = _row_dict(db, "SELECT * FROM cells WHERE x=? AND y=?", (nx, ny))
+        n = _fetch_first_row(db, "SELECT * FROM cells WHERE x=? AND y=?", (nx, ny))
         if n is None:
             out.append(f"- {label} ({nx},{ny}): WORLD EDGE")
             continue
@@ -297,14 +297,14 @@ def _cell_table_r1(db, s):
     return "\n".join(out)
 
 
-def _cell_table_r2(db, s, focus_names=None):
+def _build_cell_table_full(db, s, focus_names=None):
     """Full cell context for R2. Light base + detailed profiles for focused NPCs."""
-    out = [_cell_table_r1(db, s)]
+    out = [_build_cell_table_light(db, s)]
 
     if focus_names:
         out.append("\n## Focus NPC Details")
         for name in focus_names:
-            row = engine._row(db, "npcs", name)
+            row = engine._get_row_by_name(db, "npcs", name)
             if row is None:
                 continue
             r = dict(row) if not isinstance(row, dict) else row
@@ -334,7 +334,7 @@ def _cell_table_r2(db, s, focus_names=None):
 
 
 
-def _player_line(db, s):
+def _build_player_line(db, s):
     p = s["player"]
     armor = "yes" if any(p.get(c) for c in ("armor_head", "armor_chest", "armor_shoulders",
                                             "armor_arms", "armor_hands", "armor_legs", "armor_feet")) else "no"
@@ -374,7 +374,7 @@ def parse_pairs(text, n):
     return out
 
 
-def _yn(value):
+def _parse_yes_no(value):
     """Three-state y/n read: y/1/yes -> True, n/0/no -> False, else None."""
     v = str(value or "").strip().lower()
     if v in ("y", "1", "yes"):
@@ -384,7 +384,7 @@ def _yn(value):
     return None
 
 
-def _gate(value):
+def _parse_gate_answer(value):
     """Gate read with inline reason: 'n;why it fizzles' -> (False, 'why...').
 
     The R2 gate fields ask the model to append a few words after a
@@ -408,16 +408,16 @@ def _gate(value):
     return None, reason
 
 
-def _yn_prefix_normalize(value):
+def _normalize_yes_no_prefix(value):
     """The model sometimes writes 'y:Name' instead of 'y;Name' — normalize."""
     v = str(value or "").strip()
     return re.sub(r"^[yn]:", lambda m: m.group(0)[0] + ";", v, flags=re.I)
 
 
-def _affirm(value):
+def _parse_affirmation(value):
     """R1 question read: the first token decides — 'y;Bram' -> True, 'n' ->
     False. Pure y/n answers work the same way."""
-    v = _yn_prefix_normalize(value).strip()
+    v = _normalize_yes_no_prefix(value).strip()
     if not v:
         return None
     first = re.split(r"[;\n]", v)[0].strip().lower()
@@ -428,15 +428,15 @@ def _affirm(value):
     return None
 
 
-def _names_from(value):
+def _extract_names(value):
     """'y;Bram;Old Fen' -> ['Bram', 'Old Fen']; leading y/n dropped."""
-    parts = [p.strip().strip('"') for p in _yn_prefix_normalize(value).split(";")]
+    parts = [p.strip().strip('"') for p in _normalize_yes_no_prefix(value).split(";")]
     if parts and parts[0].lower() in ("y", "n", "yes", "no", "1", "0"):
         parts = parts[1:]
     return [p for p in parts if p and p.lower() != "none"]
 
 
-def _pair_lines(value):
+def _parse_name_pairs(value):
     """Q npc-npc value -> list of (name1, name2) pairs from NAME - NAME lines."""
     v = str(value or "").strip()
     parts = re.split(r"[\n;]", v)
@@ -459,17 +459,17 @@ def resolve_name(db, kind, value):
     table = {"npc": "npcs", "building": "buildings", "spell": "spells",
              "move": "attack_moves", "plant": "plants"}.get(kind)
     if table:
-        row = engine._row(db, table, value)
+        row = engine._get_row_by_name(db, table, value)
         return row is not None, row
     if kind == "item":
         table, row = engine._find_item(db, value)
         return row is not None, row
     if kind == "critter":
-        row = engine._row(db, "critters", value)
+        row = engine._get_row_by_name(db, "critters", value)
         return row is not None, row
     if kind == "any-entity":
         for t in ("npcs", "monsters", "critters", "buildings"):
-            row = engine._row(db, t, value)
+            row = engine._get_row_by_name(db, t, value)
             if row is not None:
                 return True, row
         return False, None
@@ -563,9 +563,9 @@ def build_set1_prompt(db, snap, player_input):
         "## Recent Turns",
         _recent_turns_block(db), "",
         "## Player",
-        _player_line(db, snap), "",
+        _build_player_line(db, snap), "",
         "## Scene",
-        _cell_table_r1(db, snap), "",
+        _build_cell_table_light(db, snap), "",
         f"## Player Input\n{player_input}", "",
     ]
     lines.append("QUESTIONS:")
@@ -599,7 +599,7 @@ def build_set2_prompt(db, snap, player_input, s1):
 
     # NPC routing
     if "npc" in active:
-        who = _names_from(str(s1.get("npc", "")))
+        who = _extract_names(str(s1.get("npc", "")))
         name = who[0] if who else "the npc"
         q("npc.type", f"What type of NPC interaction? (talk / trade / threaten / de-escalate / inspect)")
         q("npc.name", f"Which NPC exactly? (exact name from scene; expected: {name})")
@@ -607,14 +607,14 @@ def build_set2_prompt(db, snap, player_input, s1):
 
     # Critter routing
     if "critter" in active:
-        who = _names_from(str(s1.get("critter", "")))
+        who = _extract_names(str(s1.get("critter", "")))
         name = who[0] if who else "the critter"
         q("cri.action", f"What action with the critter? (tame / inspect)")
         q("cri.name", f"Which critter exactly? (exact name; expected: {name})")
 
     # Plant routing
     if "plant" in active:
-        who = _names_from(str(s1.get("plant", "")))
+        who = _extract_names(str(s1.get("plant", "")))
         name = who[0] if who else "the plant"
         q("pl.action", f"What action with the plant? (harvest / inspect)")
         q("pl.name", f"Which plant exactly? (exact name; expected: {name})")
@@ -626,7 +626,7 @@ def build_set2_prompt(db, snap, player_input, s1):
 
     # Combat routing
     if "combat" in active:
-        who = _names_from(str(s1.get("combat", "")))
+        who = _extract_names(str(s1.get("combat", "")))
         name = who[0] if who else "the target"
         q("combat.kind", f"Melee attack or spell? (melee / spell)")
         q("combat.move", f"Which specific move or spell? (exact name; if unsure write: first)")
@@ -634,7 +634,7 @@ def build_set2_prompt(db, snap, player_input, s1):
 
     # Building routing
     if "building" in active:
-        who = _names_from(str(s1.get("building", "")))
+        who = _extract_names(str(s1.get("building", "")))
         name = who[0] if who else "the building"
         q("bld.action", "Entering or leaving? (enter / leave)")
         q("bld.name", f"Which building exactly? (exact name; expected: {name})")
@@ -668,7 +668,7 @@ def build_set2_prompt(db, snap, player_input, s1):
         "Exact names from the scene. No commas inside answers.",
         "",
         "## Scene",
-        _cell_table_r1(db, snap), "",
+        _build_cell_table_light(db, snap), "",
         f"## Player Input\n{player_input}", "",
         "## Set 1 Answers",
     ]
@@ -698,33 +698,33 @@ def build_set3_fields(pathway, db, snap, s2):
 
     if pathway == "TALK":
         # Get the NPC name from set2
-        npc_name = _s2_get(s2, "npc.name") or "the npc"
+        npc_name = _get_set_two_value(s2, "npc.name") or "the npc"
         add("TALK", "talk.response",
             f"What does {npc_name} say in reply, in their own voice and personality? "
             f"(1-2 sentences of natural dialogue reflecting their disposition; if they do not speak, write exactly: no reply)")
 
     elif pathway == "TRADE":
-        npc_name = _s2_get(s2, "npc.name") or "the npc"
+        npc_name = _get_set_two_value(s2, "npc.name") or "the npc"
         add("TRADE", "trade.item", "Which item exactly is bought or sold? (exact name)")
         add("TRADE", "trade.has-it", f"Does {npc_name} have it and want to trade it right now? (y/n)")
 
     elif pathway == "THREATEN":
-        npc_name = _s2_get(s2, "npc.name") or "the npc"
+        npc_name = _get_set_two_value(s2, "npc.name") or "the npc"
         add("THREATEN", "threaten.backs-down",
             f"Given {npc_name}'s nature and personality, will they back down? (y/n)")
 
     elif pathway == "DE-ESCALATE":
-        npc_name = _s2_get(s2, "npc.name") or "the npc"
+        npc_name = _get_set_two_value(s2, "npc.name") or "the npc"
         add("DE-ESCALATE", "deesc.stands-down",
             f"Given {npc_name}'s personality and situation, will they stand down? (y/n)")
 
     elif pathway == "TAME":
-        cri_name = _s2_get(s2, "cri.name") or "the critter"
+        cri_name = _get_set_two_value(s2, "cri.name") or "the critter"
         add("TAME", "tame.reqs", f"Does the player have what {cri_name}'s tame requirements ask for? (y/n)")
         add("TAME", "tame.how", "How are they winning its trust? (a few words)")
 
     elif pathway == "HARVEST":
-        pl_name = _s2_get(s2, "pl.name") or "the plant"
+        pl_name = _get_set_two_value(s2, "pl.name") or "the plant"
         add("HARVEST", "harvest.reach", f"Is {pl_name} in reach and safe to pick from where they stand? (y/n)")
 
     elif pathway == "MOVE":
@@ -735,17 +735,17 @@ def build_set3_fields(pathway, db, snap, s2):
         add("CHASE", "chase.outcome", "Does the chaser catch the chasee? (y/n)")
 
     elif pathway == "COMBAT":
-        tgt = _s2_get(s2, "combat.target") or "the target"
+        tgt = _get_set_two_value(s2, "combat.target") or "the target"
         # Check if target is a monster/critter (AI) vs NPC
-        row_mon = engine._row(db, "monsters", tgt)
-        row_cri = engine._row(db, "critters", tgt)
+        row_mon = engine._get_row_by_name(db, "monsters", tgt)
+        row_cri = engine._get_row_by_name(db, "critters", tgt)
         if row_mon is not None:
             emoves = json.loads(row_mon.get("attack_moves") or "[]")
             add("COMBAT", "enemy.move",
                 f"With which of its moves does {tgt} strike? (one exact name from: {', '.join(emoves) or 'none'}; if none fits, write: first)")
 
     elif pathway == "BUILDING":
-        b_name = _s2_get(s2, "bld.name") or "the building"
+        b_name = _get_set_two_value(s2, "bld.name") or "the building"
         add("BUILDING", "building.open", f"Is {b_name} open and accessible right now? (y/n)")
 
     elif pathway == "ITEM":
@@ -764,9 +764,9 @@ def build_set3_fields(pathway, db, snap, s2):
     return fields
 
 
-def _s2_get(s2, idx):
-    """Get a value from the Set 2 answer dict by 1-based index."""
-    val = str(s2.get(idx, "")).strip()
+def _get_set_two_value(s2, key):
+    """Get a value from the Set 2 answer dict by field key (e.g. 'npc.name')."""
+    val = str(s2.get(key, "")).strip()
     return val if val else None
 
 
@@ -778,7 +778,7 @@ def build_set3_prompt(db, snap, player_input, pathway, s2, fields, focus_names=N
     if pathway == "TALK" and focus_names:
         # Role-play frame: the model speaks AS the NPC
         npc_name = focus_names[0]
-        row = engine._row(db, "npcs", npc_name)
+        row = engine._get_row_by_name(db, "npcs", npc_name)
         r = dict(row) if row is not None else {}
         lines = [
             f"You are {npc_name}. You are in your own voice. Speak naturally.",
@@ -790,7 +790,7 @@ def build_set3_prompt(db, snap, player_input, pathway, s2, fields, focus_names=N
             f"- Currently doing: {r.get('idle_state') or 'idle'}",
             "",
             "## The Scene",
-            _cell_table_r1(db, snap), "",
+            _build_cell_table_light(db, snap), "",
             f"## What the Player Said\n{player_input}", "",
             "Respond in character. 1-2 sentences of plain speech. No narration, no action descriptions — just what you say.",
         ]
@@ -802,7 +802,7 @@ def build_set3_prompt(db, snap, player_input, pathway, s2, fields, focus_names=N
         "Exact names from the scene. No commas inside answers.",
         "",
         "## Scene",
-        _cell_table_r2(db, snap, focus_names), "",
+        _build_cell_table_full(db, snap, focus_names), "",
         f"## Player Input\n{player_input}", "",
     ]
     if fields:
@@ -952,14 +952,14 @@ def run_turn(player_input, db):
     # Q10 SECOND ACTION — merge into that category's answer so the rest of the
     # pipeline sees a normal multi-name intent (S2 fields, firing, executors).
     sec = str(s1.get("second", "")).strip()
-    if _affirm(sec) is True and ";" in sec:
+    if _parse_affirmation(sec) is True and ";" in sec:
         sparts = [p.strip() for p in sec.split(";")]
         scat = sparts[1].lower() if len(sparts) > 1 else ""
         sname = ";".join(sparts[2:]) if len(sparts) > 2 else ""
         if scat in ("npc", "critter", "plant", "combat", "building", "item") and sname:
             cur = str(s1.get(scat, "")).strip()
-            have = [n for n in _names_from(cur) if n] if _affirm(cur) is True else []
-            for n in _names_from(sname):
+            have = [n for n in _extract_names(cur) if n] if _parse_affirmation(cur) is True else []
+            for n in _extract_names(sname):
                 if n and not any(n.lower() == h.lower() for h in have):
                     have.append(n)
             if have:
@@ -988,16 +988,16 @@ def run_turn(player_input, db):
     a["quest-step"] = s1.get("quest", "")
 
     # NPC interaction → sub-type from Set 2
-    if _affirm(s1.get("npc")) is True:
+    if _parse_affirmation(s1.get("npc")) is True:
         npc_type = str(s2.get("npc.type", "")).strip().lower()
         # Get name: try the Set 2 field, validate it's a real NPC, else fall back to Set 1.
         # If S1 carried several names (a second-action merge) and S2 named the first,
         # carry the full list so every target gets its beat.
-        have = [n for n in _names_from(s1.get("npc")) if n]
+        have = [n for n in _extract_names(s1.get("npc")) if n]
         npc_name = str(s2.get("npc.name", "")).strip()
         if len(have) > 1 and (not npc_name or npc_name == have[0]):
             npc_name = ";".join(have)
-        if engine._row(db, "npcs", npc_name.split(";")[0]) is None:
+        if engine._get_row_by_name(db, "npcs", npc_name.split(";")[0]) is None:
             npc_name = have[0] if have else ""
         if not npc_name:
             npc_name = have[0] if have else ""
@@ -1009,12 +1009,12 @@ def run_turn(player_input, db):
         a["inspect"] = a.get("inspect", "") if exec_key != "inspect" else f"y;{npc_name}"
 
     # Critter interaction → sub-type from Set 2
-    if _affirm(s1.get("critter")) is True:
+    if _parse_affirmation(s1.get("critter")) is True:
         cri_type = str(s2.get("cri.action", "")).strip().lower()
-        cri_have = [n for n in _names_from(s1.get("critter")) if n]
+        cri_have = [n for n in _extract_names(s1.get("critter")) if n]
         cri_name = str(s2.get("cri.name", "")).strip()
         # S2 names are confirmations: one that doesn't resolve falls back to Set 1
-        if engine._row(db, "critters", cri_name.split(";")[0]) is None:
+        if engine._get_row_by_name(db, "critters", cri_name.split(";")[0]) is None:
             cri_name = ";".join(cri_have) if cri_have else ""
         elif len(cri_have) > 1 and cri_name == cri_have[0]:
             cri_name = ";".join(cri_have)
@@ -1029,12 +1029,12 @@ def run_turn(player_input, db):
                           f"only taming and inspecting apply to critters.")
 
     # Plant interaction → sub-type from Set 2
-    if _affirm(s1.get("plant")) is True:
+    if _parse_affirmation(s1.get("plant")) is True:
         pl_type = str(s2.get("pl.action", "")).strip().lower()
-        pl_have = [n for n in _names_from(s1.get("plant")) if n]
+        pl_have = [n for n in _extract_names(s1.get("plant")) if n]
         pl_name = str(s2.get("pl.name", "")).strip()
         # S2 names are confirmations: one that doesn't resolve falls back to Set 1
-        if engine._row(db, "plants", pl_name.split(";")[0]) is None:
+        if engine._get_row_by_name(db, "plants", pl_name.split(";")[0]) is None:
             pl_name = ";".join(pl_have) if pl_have else ""
         elif len(pl_have) > 1 and pl_name == pl_have[0]:
             pl_name = ";".join(pl_have)
@@ -1047,15 +1047,15 @@ def run_turn(player_input, db):
 
     # Combat → target from Set 1 (full list — second actions merge in here),
     # move/spell from Set 2
-    if _affirm(s1.get("combat")) is True:
-        atk = [n for n in _names_from(s1.get("combat")) if n]
+    if _parse_affirmation(s1.get("combat")) is True:
+        atk = [n for n in _extract_names(s1.get("combat")) if n]
         a["attack"] = "y;" + ";".join(atk) if atk else ""
         move_or_spell = str(s2.get("combat.move", "")).strip()
         if move_or_spell:
             a["attack.move"] = move_or_spell
 
     # Chase from Set 2 (if move was active)
-    if _affirm(s1.get("move")) is True:
+    if _parse_affirmation(s1.get("move")) is True:
         chase_val = str(s2.get("move.chase", "")).strip()
         if chase_val.lower().startswith("y"):
             a["chase"] = chase_val
@@ -1066,31 +1066,31 @@ def run_turn(player_input, db):
 
     # === MOVE TARGET ===
     move_target = None
-    if _affirm(a.get("move")) is True:
-        move_target = _move_target(db, snap, _names_from(a.get("move")))
+    if _parse_affirmation(a.get("move")) is True:
+        move_target = _move_target(db, snap, _extract_names(a.get("move")))
 
     # === EDGE TARGET (combat in adjacent cell) ===
     edge_target = None
-    atk_names = _names_from(a.get("attack"))
-    if _affirm(a.get("attack")) is True and atk_names:
+    atk_names = _extract_names(a.get("attack"))
+    if _parse_affirmation(a.get("attack")) is True and atk_names:
         edge_target = _edge_target_block(db, snap, atk_names[0].strip())
 
     # === SET 3 — Execution Fields ===
     # Determine primary pathway for Set 3 focus
     primary_pw = None
     for key in ("talk", "trade", "threaten", "de-escalate"):
-        if _affirm(a.get(key)) is True:
+        if _parse_affirmation(a.get(key)) is True:
             primary_pw = key.upper()
             break
-    if primary_pw is None and _affirm(a.get("attack")) is True:
+    if primary_pw is None and _parse_affirmation(a.get("attack")) is True:
         primary_pw = "COMBAT"
-    if primary_pw is None and _affirm(a.get("harvest")) is True:
+    if primary_pw is None and _parse_affirmation(a.get("harvest")) is True:
         primary_pw = "HARVEST"
-    if primary_pw is None and _affirm(a.get("tame")) is True:
+    if primary_pw is None and _parse_affirmation(a.get("tame")) is True:
         primary_pw = "TAME"
-    if primary_pw is None and _affirm(a.get("move")) is True:
+    if primary_pw is None and _parse_affirmation(a.get("move")) is True:
         primary_pw = "MOVE"
-    if primary_pw is None and _affirm(a.get("quest-step")) is True:
+    if primary_pw is None and _parse_affirmation(a.get("quest-step")) is True:
         primary_pw = "QUEST"
 
     # Build Set 3 fields for the primary pathway
@@ -1098,7 +1098,7 @@ def run_turn(player_input, db):
     r2 = {}
     focus = None
     if primary_pw in ("TALK", "TRADE", "THREATEN", "DE-ESCALATE"):
-        focus = _names_from(a.get(primary_pw.lower()))
+        focus = _extract_names(a.get(primary_pw.lower()))
     
     if primary_pw == "TALK" and focus:
         # Role-play mode: model speaks AS the NPC, raw text response
@@ -1118,7 +1118,7 @@ def run_turn(player_input, db):
         print(f"[question_tree] SET3: {json.dumps(r2)}", file=sys.stderr)
 
     # route pathways from the answered questions
-    range_list = _names_from(a.get("range-npcs"))          # THE RANGE LIST (Q18)
+    range_list = _extract_names(a.get("range-npcs"))          # THE RANGE LIST (Q18)
     fired = []
     v2 = lambda k: str(r2.get(k, "")).strip()
 
@@ -1127,11 +1127,11 @@ def run_turn(player_input, db):
 
     def npc_target(question_key):
         """Validate one npc target: exact DB match AND on the range list."""
-        names = _names_from(a.get(question_key))
+        names = _extract_names(a.get(question_key))
         if not names:
             return None
         who = names[0].strip()
-        row = engine._row(db, "npcs", who)
+        row = engine._get_row_by_name(db, "npcs", who)
         if row is None:
             events.append(f"CLARIFY — '{who}' does not match any npc in this scene; "
                           f"an npc asks the player to be more specific.")
@@ -1143,24 +1143,24 @@ def run_turn(player_input, db):
         return who
 
     # per-nature routing (R1 y + validated names + R2 details)
-    if _affirm(a.get("time")) is True:
+    if _parse_affirmation(a.get("time")) is True:
         fired.append("TIME")
-    if _affirm(a.get("move")) is True:
+    if _parse_affirmation(a.get("move")) is True:
         if move_target is not None:
             fired.append("MOVE")
         else:
             events.append("CLARIFY — the move target is not an adjacent cell.")
-    if _affirm(a.get("chase")) is True:
+    if _parse_affirmation(a.get("chase")) is True:
         ch, ce = parse_chase_pair(a.get("chase"))
         if ch and ce:
             fired.append("CHASE")
-    if _affirm(a.get("attack")) is True:
-        names = _names_from(a.get("attack"))
+    if _parse_affirmation(a.get("attack")) is True:
+        names = _extract_names(a.get("attack"))
         if names:
             tgt = names[0].strip()
-            row_npc = engine._row(db, "npcs", tgt)
-            row_mon = engine._row(db, "monsters", tgt)
-            row_cri = engine._row(db, "critters", tgt)
+            row_npc = engine._get_row_by_name(db, "npcs", tgt)
+            row_mon = engine._get_row_by_name(db, "monsters", tgt)
+            row_cri = engine._get_row_by_name(db, "critters", tgt)
             if row_npc is not None and not row_npc.get("is_player"):
                 if not in_range(tgt):
                     events.append(f"CLARIFY — {tgt} is not in the same area as the player; "
@@ -1176,12 +1176,12 @@ def run_turn(player_input, db):
                     ("de-escalate", "DE-ESCALATE")):
         if npc_target(key):
             fired.append(pw)
-    if _affirm(a.get("building")) is True:
-        names = _names_from(a.get("building"))
+    if _parse_affirmation(a.get("building")) is True:
+        names = _extract_names(a.get("building"))
         if names and resolve_name(db, "building", names[0])[0]:
             fired.append("BUILDING")
-    if _affirm(a.get("harvest")) is True:
-        names = [n for n in _names_from(a.get("harvest"))]
+    if _parse_affirmation(a.get("harvest")) is True:
+        names = [n for n in _extract_names(a.get("harvest"))]
         good = []
         for n in names:
             ok, row = resolve_name(db, "plant", n)
@@ -1191,8 +1191,8 @@ def run_turn(player_input, db):
                 good.append(row["name"])
         if good:
             fired.append("HARVEST")
-    if _affirm(a.get("tame")) is True:
-        names = _names_from(a.get("tame"))
+    if _parse_affirmation(a.get("tame")) is True:
+        names = _extract_names(a.get("tame"))
         if names:
             ok, row = resolve_name(db, "critter", names[0])
             if not ok:
@@ -1201,20 +1201,20 @@ def run_turn(player_input, db):
                 events.append(f"CLARIFY — {names[0]} cannot be tamed.")
             else:
                 fired.append("TAME")
-    if _affirm(a.get("quest-step")) is True:
+    if _parse_affirmation(a.get("quest-step")) is True:
         fired.append("QUEST")
-    if _affirm(a.get("inspect")) is True:
-        names = _names_from(a.get("inspect"))
+    if _parse_affirmation(a.get("inspect")) is True:
+        names = _extract_names(a.get("inspect"))
         if names and (resolve_name(db, "any-entity", names[0])[0]
                       or resolve_name(db, "item", names[0])[0]
                       or resolve_name(db, "plant", names[0])[0]
-                      or engine._row(db, "ground_clutter", names[0]) is not None):
+                      or engine._get_row_by_name(db, "ground_clutter", names[0]) is not None):
             fired.append("INSPECT")
-    if _affirm(a.get("items")) is True:
+    if _parse_affirmation(a.get("items")) is True:
         fired.append("ITEM")
 
     # world life: any npc/creature beat question opens the NPC-LIFE pathway
-    if any(_affirm(a.get(k)) is True for k in
+    if any(_parse_affirmation(a.get(k)) is True for k in
            ("npc-react", "npc-speak", "npc-move", "npc-npc", "creature-beat")):
         fired.append("NPC-LIFE")
 
@@ -1224,9 +1224,9 @@ def run_turn(player_input, db):
     for pw in ("TALK", "TRADE", "THREATEN", "DE-ESCALATE"):
         if pw in fired:
             key = pw.lower()
-            names = _names_from(a.get(key))
+            names = _extract_names(a.get(key))
             for nm in names:
-                row = engine._row(db, "npcs", nm)
+                row = engine._get_row_by_name(db, "npcs", nm)
                 if row is not None and not row["known"]:
                     db.execute("UPDATE npcs SET known=1 WHERE name=?", (nm,))
                     events.append(f"REVEAL — {nm} is now known to the player.")
@@ -1234,31 +1234,31 @@ def run_turn(player_input, db):
     # mutual exclusions per turn
     if "CHASE" in fired:
         ch, ce = parse_chase_pair(a.get("chase"))
-        if "TAME" in fired and ce in _names_from(a.get("tame")):
+        if "TAME" in fired and ce in _extract_names(a.get("tame")):
             fired.remove("CHASE")               # chasing the very thing being tamed
 
     # the global adjudication answer: an explicit n means the intent does not
     # play out — tool pathways are blocked, narration and world life continue
     NARRATION_ONLY = {"TALK", "INSPECT", "BUILDING", "THREATEN", "DE-ESCALATE", "NPC-LIFE"}
-    if _affirm(a.get("achieved")) is False:
+    if _parse_affirmation(a.get("achieved")) is False:
         keep = set(NARRATION_ONLY)
         # the R2 gate is the movement-specific judgement — a clear way
         # overrides the global achieved-n (the model answers achieved n
         # and move y in the same turn; an explicit n there means no reason
         # to stop the move)
-        if "MOVE" in fired and _gate(str(r2.get("move.clear", "")))[0] is False:
+        if "MOVE" in fired and _parse_gate_answer(str(r2.get("move.clear", "")))[0] is False:
             keep.add("MOVE")
         # commerce is deterministic: a shopkeeper who holds the named item
         # and has no reason to refuse (hostile, or being attacked/threatened
         # this turn) still sells — owner rule
         if "TRADE" in fired:
-            t_npc = _names_from(a.get("trade"))
+            t_npc = _extract_names(a.get("trade"))
             t_item = str(r2.get("trade.item", "")).strip()
             if t_npc and t_item:
-                nrow = engine._row(db, "npcs", t_npc[0])
+                nrow = engine._get_row_by_name(db, "npcs", t_npc[0])
                 _t, irow = engine._find_item(db, t_item)
                 troubling = bool(nrow and nrow.get("is_hostile")) or \
-                    any(_names_from(a.get(k))[:1] == [t_npc[0]] for k in ("attack", "threaten"))
+                    any(_extract_names(a.get(k))[:1] == [t_npc[0]] for k in ("attack", "threaten"))
                 if (nrow is not None and "shopkeeper" in (nrow.get("role") or "").lower()
                         and not troubling and irow is not None
                         and irow.get("holder") == t_npc[0]):
@@ -1270,7 +1270,7 @@ def run_turn(player_input, db):
         for pw, g in (("HARVEST", "harvest.reach"),
                       ("COMBAT", "attack.landed"), ("TAME", "tame.reqs"),
                       ("TRADE", "trade.has-it")):
-            if pw in fired and _gate(v2(g))[0] is True:
+            if pw in fired and _parse_gate_answer(v2(g))[0] is True:
                 keep.add(pw)
         blocked = [pw for pw in fired if pw not in keep]
         if blocked:
@@ -1300,14 +1300,14 @@ def run_turn(player_input, db):
             d = {(0, 1): "N", (0, -1): "S", (1, 0): "E", (-1, 0): "W"}[(tx - snap["x"], ty - snap["y"])]
             # a missing target cell is the edge of the pregenerated world —
             # narrate the blocked edge, no move happens
-            if _row_dict(db, "SELECT * FROM cells WHERE x=? AND y=?", (tx, ty)) is None:
+            if _fetch_first_row(db, "SELECT * FROM cells WHERE x=? AND y=?", (tx, ty)) is None:
                 events.append(f"engine -> WORLD EDGE — the mapped world ends to the {d} "
                               f"at ({tx},{ty}); the player does not move.")
                 continue
             # polarity: the question asks for a REASON they can't move —
             # y = a reason exists (decline, with the model's stated reason);
             # n or blank = no such reason, so the player moves
-            ok, why = _gate(v2("move.clear"))
+            ok, why = _parse_gate_answer(v2("move.clear"))
             gate_reasons["move.clear"] = why
             if ok is True:
                 events.append("engine -> there is a clear reason the way is not clear; "
@@ -1327,11 +1327,11 @@ def run_turn(player_input, db):
             token, text = chase_outcome(db, snap, ch, ce)
             # critters are never caught — a faster chaser corners them; they
             # stop and watch. No state change.
-            if token == "CAUGHT" and engine._row(db, "critters", ce) is not None:
+            if token == "CAUGHT" and engine._get_row_by_name(db, "critters", ce) is not None:
                 text = f"CHASE CORNERED — {ch} closes in; {ce} stops running and watches."
             events.append(text)
         elif pw == "COMBAT":
-            tgts = [t for t in _names_from(v("attack")) if t]
+            tgts = [t for t in _extract_names(v("attack")) if t]
             # a co-firing pathway without its own Set 3 gate gets no free pass
             if pw != primary_pw and not str(v2("attack.landed")).strip():
                 events.append(f"engine -> the blow never settles; {', '.join(tgts)} are unharmed and the moment passes.")
@@ -1339,15 +1339,15 @@ def run_turn(player_input, db):
             move_or_spell = v2("attack.move") or str(a.get("attack.move", "")).strip()
             if not move_or_spell or move_or_spell.lower() == "first":
                 # unspecified / "first" -> the player's first named attack move
-                p_row = engine._row(db, "npcs", p_name)
+                p_row = engine._get_row_by_name(db, "npcs", p_name)
                 pmoves = [str(m) for m in json.loads(p_row.get("attack_moves") or "[]")] if p_row else []
                 move_or_spell = pmoves[0] if pmoves else ""
-            ok, why = _gate(v2("attack.landed"))
+            ok, why = _parse_gate_answer(v2("attack.landed"))
             gate_reasons["attack.landed"] = why
             # RETALIATION: the model rules whether the enemy strikes back this
             # turn; the engine executes it after the player's blow resolves.
             # Multi-target: the first target is the one given a chance to retaliate.
-            counter_ok, counter_why = _gate(v2("enemy.counter"))
+            counter_ok, counter_why = _parse_gate_answer(v2("enemy.counter"))
             if v2("enemy.counter"):
                 gate_reasons["enemy.counter"] = counter_why
             enemy_retal = {"target": tgts[0], "counter": counter_ok is True,
@@ -1370,13 +1370,13 @@ def run_turn(player_input, db):
                                                                      "spell_name": move_or_spell,
                                                                      "target": tgt}})
         elif pw == "DE-ESCALATE":
-            who = _names_from(v("de-escalate"))[0]
+            who = _extract_names(v("de-escalate"))[0]
             if pw != primary_pw and not str(v2("deesc.stands-down")).strip():
                 events.append(f"engine -> the appeal hangs in the air; {who} says nothing.")
                 continue
-            row = engine._row(db, "npcs", who)
+            row = engine._get_row_by_name(db, "npcs", who)
             if row is not None and row.get("is_hostile"):
-                ok, why = _gate(v2("deesc.stands-down"))
+                ok, why = _parse_gate_answer(v2("deesc.stands-down"))
                 gate_reasons["deesc.stands-down"] = why
                 if ok is True:               # an explicit yes clears hostility only
                     calls.append({"fn": engine.set_hostility, "args": {"name": who, "hostile": 0}})
@@ -1388,14 +1388,14 @@ def run_turn(player_input, db):
             else:
                 events.append(f"engine -> {who} is not hostile; nothing to de-escalate.")
         elif pw == "THREATEN":
-            who = _names_from(v("threaten"))[0]
-            row = engine._row(db, "npcs", who)
+            who = _extract_names(v("threaten"))[0]
+            row = engine._get_row_by_name(db, "npcs", who)
             if row is None or row.get("is_hostile"):
                 continue
             if pw != primary_pw and not str(v2("threaten.backs-down")).strip():
                 events.append(f"engine -> the threat hangs in the air; {who}'s answer never comes.")
                 continue
-            g, why = _gate(v2("threaten.backs-down"))
+            g, why = _parse_gate_answer(v2("threaten.backs-down"))
             gate_reasons["threaten.backs-down"] = why
             if g is True:
                 events.append(f"engine -> {who} backs down under the threat.")
@@ -1412,8 +1412,8 @@ def run_turn(player_input, db):
         elif pw == "TALK":
             said = v2("talk.said")
             resp = v2("talk.response")
-            for who in [w for w in _names_from(v("talk")) if w]:
-                if engine._row(db, "npcs", who) is None:
+            for who in [w for w in _extract_names(v("talk")) if w]:
+                if engine._get_row_by_name(db, "npcs", who) is None:
                     continue          # an unknown name is no beat, not a claim
                 if said:
                     events.append(f"engine -> TALK — {p_name} says to {who}: {said}")
@@ -1426,20 +1426,20 @@ def run_turn(player_input, db):
             if pw != primary_pw and not str(v2("trade.has-it")).strip():
                 events.append("engine -> the deal is left unsettled; no trade happens.")
                 continue
-            npc = _names_from(v("trade"))[0]
+            npc = _extract_names(v("trade"))[0]
             item = v2("trade.item")
             if not item:
                 events.append("engine -> no item was named; no trade happens.")
                 continue
-            ok, why = _gate(v2("trade.has-it"))
+            ok, why = _parse_gate_answer(v2("trade.has-it"))
             gate_reasons["trade.has-it"] = why
             if ok is False:
                 # a shopkeeper declines only when the player is causing them
                 # trouble — otherwise the sale goes through (owner rule)
-                npc_row = engine._row(db, "npcs", npc)
+                npc_row = engine._get_row_by_name(db, "npcs", npc)
                 role = (npc_row or {}).get("role") or ""
                 troubling = bool(npc_row and npc_row.get("is_hostile")) or \
-                    any(_names_from(a.get(k))[:1] == [npc] for k in ("attack", "threaten"))
+                    any(_extract_names(a.get(k))[:1] == [npc] for k in ("attack", "threaten"))
                 if "shopkeeper" in role.lower() and not troubling:
                     events.append(f"engine -> {npc} keeps the goods — the sale goes through.")
                 else:
@@ -1461,11 +1461,11 @@ def run_turn(player_input, db):
                 events.append(f"engine -> {item} belongs to neither {p_name} nor {npc}; no trade.")
         elif pw == "BUILDING":
             if pw != primary_pw and not str(v2("building.open")).strip():
-                events.append(f"engine -> the door question goes unanswered; {_names_from(v('building'))[0] if _names_from(v('building')) else 'the building'} stays where it is.")
+                events.append(f"engine -> the door question goes unanswered; {_extract_names(v('building'))[0] if _extract_names(v('building')) else 'the building'} stays where it is.")
                 continue
-            b = _names_from(v("building"))[0]
+            b = _extract_names(v("building"))[0]
             d = v2("building.dir")
-            ok, why = _gate(v2("building.open"))
+            ok, why = _parse_gate_answer(v2("building.open"))
             gate_reasons["building.open"] = why
             if ok is False:
                 events.append(f"engine -> {b} is not open or accessible right now."
@@ -1477,14 +1477,14 @@ def run_turn(player_input, db):
             if pw != primary_pw and not str(v2("harvest.reach")).strip():
                 events.append("engine -> nothing is gathered — the reach is undecided and the plants stay put.")
                 continue
-            ok, why = _gate(v2("harvest.reach"))
+            ok, why = _parse_gate_answer(v2("harvest.reach"))
             gate_reasons["harvest.reach"] = why
             if ok is False:
                 events.append("engine -> out of reach or unsafe; nothing is harvested."
                               + (f" Model's reason: {why}." if why else ""))
                 continue
-            for n in _names_from(v("harvest")):
-                row = engine._row(db, "plants", n)
+            for n in _extract_names(v("harvest")):
+                row = engine._get_row_by_name(db, "plants", n)
                 if row is None:
                     continue
                 if not row.get("harvest_ready"):
@@ -1493,16 +1493,16 @@ def run_turn(player_input, db):
                 calls.append({"fn": engine.harvest, "args": {"plant_name": n, "collector": p_name}})
         elif pw == "TAME":
             if pw != primary_pw and not str(v2("tame.reqs")).strip():
-                events.append(f"engine -> the taming attempt hangs in the air; {_names_from(v('tame'))[0] if _names_from(v('tame')) else 'the critter'} stays wild.")
+                events.append(f"engine -> the taming attempt hangs in the air; {_extract_names(v('tame'))[0] if _extract_names(v('tame')) else 'the critter'} stays wild.")
                 continue
-            ok, why = _gate(v2("tame.reqs"))
+            ok, why = _parse_gate_answer(v2("tame.reqs"))
             gate_reasons["tame.reqs"] = why
             if ok is False:
                 events.append(f"engine -> the taming requirements are not met; the critter stays wild."
                               + (f" Model's reason: {why}." if why else ""))
                 continue
             how = v2("tame.how")
-            for critter in [c for c in _names_from(v("tame")) if c]:
+            for critter in [c for c in _extract_names(v("tame")) if c]:
                 calls.append({"fn": engine.tame_critter, "args": {"name": critter, "tamer": p_name}})
                 if how:
                     events.append(f"engine -> TAME — the player wins {critter}'s trust: {how}")
@@ -1516,7 +1516,7 @@ def run_turn(player_input, db):
                 qname, snum = qname.rsplit(" step ", 1)
             if not qname:
                 continue
-            ok, why = _gate(v2("quest.confirmed"))
+            ok, why = _parse_gate_answer(v2("quest.confirmed"))
             gate_reasons["quest.confirmed"] = why
             if ok is False:
                 events.append(f"engine -> the quest step is not genuinely complete; "
@@ -1529,15 +1529,15 @@ def run_turn(player_input, db):
             if how:
                 events.append(f"engine -> QUEST — the player completes the step: {how}")
         elif pw == "INSPECT":
-            tgt = _names_from(v("inspect"))[0]
+            tgt = _extract_names(v("inspect"))[0]
             why = v2("inspect.why")
             events.append("=== INSPECTED ENTRY ===\n" + _inspect_block(db, tgt))
             if why:
                 events.append(f"engine -> the player checks {tgt} because: {why}")
         elif pw == "ITEM":
             prose = v("items")
-            consume = _gate(v2("item.consume"))[0] is True
-            for n in _names_from(v2("item.names")):
+            consume = _parse_gate_answer(v2("item.consume"))[0] is True
+            for n in _extract_names(v2("item.names")):
                 table, row = engine._find_item(db, n)
                 if row is None:
                     events.append(f"CLARIFY — '{n}' does not match any item in this scene.")
@@ -1596,7 +1596,7 @@ def run_turn(player_input, db):
                 # anything else is narration
                 made = False
                 for c in entity_move_calls(val):
-                    if engine._row(db, "npcs", c["args"]["name"]) is None:
+                    if engine._get_row_by_name(db, "npcs", c["args"]["name"]) is None:
                         break
                     calls.append(c)
                     made = True
@@ -1619,7 +1619,7 @@ def run_turn(player_input, db):
         et_name = enemy_retal["target"]
         et_row = None
         for et in ("npcs", "monsters", "critters"):
-            et_row = engine._row(db, et, et_name)
+            et_row = engine._get_row_by_name(db, et, et_name)
             if et_row is not None:
                 break
         if et_row is not None and (et_row.get("current_hp") or 0) > 0:

@@ -54,7 +54,7 @@ def build_state(db, include_all_cells=False):
     stats = {}
     for s in ("strength", "wisdom", "vitality", "fortitude", "arcana",
               "agility", "charisma"):
-        stats[s] = engine._effective_stat(db, p, s)
+        stats[s] = engine._get_effective_stat(db, p, s)
 
     def jfield(row, key):
         v = row.get(key)
@@ -131,13 +131,13 @@ def build_state(db, include_all_cells=False):
         "player": {
             "name": p["name"],
             "x": x, "y": y,
-            "hp": p["current_hp"], "max_hp": engine._effective_max_hp(db, p),
-            "mp": p["current_mp"], "max_mp": engine._effective_max_mp(db, p),
+            "hp": p["current_hp"], "max_hp": engine._get_effective_max_hp(db, p),
+            "mp": p["current_mp"], "max_mp": engine._get_effective_max_mp(db, p),
             "gold": p["gold"],
             "stats": stats,
-            "dodge_pct": engine._dodge_pct(db, p, "npcs"),
-            "weapon_bonus": engine._weapon_damage_bonus(db, p),
-            "armor_reduction": engine._armor_damage_reduction(db, p),
+            "dodge_pct": engine._get_dodge_percent(db, p, "npcs"),
+            "weapon_bonus": engine._get_weapon_damage_bonus(db, p),
+            "armor_reduction": engine._get_armor_damage_reduction(db, p),
             "equipped_weapon": p.get("equipped_weapon"),
             "armor": {k: p.get(k) for k in
                       ("armor_head", "armor_chest", "armor_shoulders",

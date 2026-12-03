@@ -26,13 +26,13 @@ RECENT_TURNS = 5          # turns of verbatim history in the recent-turns block
 
 # --- helpers -----------------------------------------------------------------
 
-def _row_dict(cur):
+def _fetch_first_row(cur):
     cols = [d[0] for d in cur.description]
     r = cur.fetchone()
     return dict(zip(cols, r)) if r else None
 
 
-def _fmt_row(row, indent="  "):
+def _format_row(row, indent="  "):
     """One row as readable lines; None values print as (empty)."""
     lines = []
     for k, v in row.items():
@@ -40,12 +40,12 @@ def _fmt_row(row, indent="  "):
     return "\n".join(lines)
 
 
-def _row_by_name(db, table, name):
-    return _row_dict(db.execute(f"SELECT * FROM {table} WHERE name=?", (name,)))
+def _get_row_by_name(db, table, name):
+    return _fetch_first_row(db.execute(f"SELECT * FROM {table} WHERE name=?", (name,)))
 
 
-def _row_by_coords(db, x, y):
-    return _row_dict(db.execute("SELECT * FROM cells WHERE x=? AND y=?", (x, y)))
+def _get_row_by_coords(db, x, y):
+    return _fetch_first_row(db.execute("SELECT * FROM cells WHERE x=? AND y=?", (x, y)))
 
 
 # --- sections ------------------------------------------------------------------
@@ -57,7 +57,7 @@ def get_static_world_info(db):
         out.append(f"{r[0]}: {r[1]}")
     out.append("\n=== REGIONS ===")
     for r in db.execute("SELECT * FROM regions ORDER BY name"):
-        out.append(_fmt_row(dict(zip(["name", "ruling_race", "environment", "climate",
+        out.append(_format_row(dict(zip(["name", "ruling_race", "environment", "climate",
                                       "major_export", "player_relations",
                                       "positional_relationships"], r))))
     out.append("\n=== WEATHER ===")
@@ -68,7 +68,7 @@ def get_static_world_info(db):
 
 def get_cell_contents(db, x, y):
     """EVERY row placed in the cell, in full — all fields of each."""
-    cell = _row_by_coords(db, x, y)
+    cell = _get_row_by_coords(db, x, y)
     if cell is None:
         return f"Cell ({x},{y}) does not exist."
     key = f"{x},{y}"
@@ -82,7 +82,7 @@ def get_cell_contents(db, x, y):
         out.append(f"\n--- {label} ---")
         for row in rows:
             out.append(row["name"])
-            out.append(_fmt_row({k: v for k, v in row.items() if k != "name"}))
+            out.append(_format_row({k: v for k, v in row.items() if k != "name"}))
 
     block("npcs", "NPCS", "WHERE x=? AND y=? ORDER BY name", (x, y))
     for table, label in [("buildings", "BUILDINGS"), ("monsters", "MONSTERS"),
@@ -99,7 +99,7 @@ def get_cell_contents(db, x, y):
         out.append(f"\n--- {label} ---")
         for row in rows:
             out.append(row["name"])
-            out.append(_fmt_row({k: v for k, v in row.items() if k != "name"}))
+            out.append(_format_row({k: v for k, v in row.items() if k != "name"}))
     return "\n".join(out)
 
 
@@ -108,19 +108,19 @@ def get_player_state(db):
 
     Empty equipment/trinket slots and blank fields are omitted — they add
     a kilobyte of identical noise to every narrator prompt."""
-    r = _row_dict(db.execute("SELECT * FROM npcs WHERE is_player=1"))
+    r = _fetch_first_row(db.execute("SELECT * FROM npcs WHERE is_player=1"))
     if r is None:
         return "No player row found (npcs.is_player=1)."
     out = ["=== PLAYER ===", r["name"]]
     slim = {k: v for k, v in r.items()
             if k != "name" and v is not None
             and not (isinstance(v, str) and v.strip() in ("", "[]", "{}"))}
-    out.append(_fmt_row(slim))
+    out.append(_format_row(slim))
     x, y = r.get("x"), r.get("y")
     out.append("\n=== ADJACENT CELLS ===")
     for label, nx, ny in [("North", x, y + 1), ("South", x, y - 1),
                           ("East", x + 1, y), ("West", x - 1, y)]:
-        c = _row_by_coords(db, nx, ny)
+        c = _get_row_by_coords(db, nx, ny)
         if c is None:
             out.append(f"{label} ({nx},{ny}): WORLD EDGE")
         else:
@@ -146,13 +146,13 @@ def get_recent_turns_block(db, n=RECENT_TURNS):
 # --- chunk rendering (the narrator's chosen context) ----------------------------
 
 def player_coords(db):
-    r = _row_dict(db.execute("SELECT x, y FROM npcs WHERE is_player=1"))
+    r = _fetch_first_row(db.execute("SELECT x, y FROM npcs WHERE is_player=1"))
     return (r["x"], r["y"]) if r else None
 
 
 def get_compact_cell_summary(db, x, y):
     """One line per kind — the writer's compact scene view."""
-    cell = _row_by_coords(db, x, y)
+    cell = _get_row_by_coords(db, x, y)
     if cell is None:
         return f"Cell ({x},{y}) does not exist."
     key = f"{x},{y}"
@@ -222,10 +222,10 @@ def render_chunk(db, chunk_id):
             out.append(f"{r[0]} ({r[2]}): {r[1]}")
         return "\n".join(out)
     if chunk_id.startswith("region:"):
-        r = _row_by_name(db, "regions", chunk_id.split(":", 1)[1])
+        r = _get_row_by_name(db, "regions", chunk_id.split(":", 1)[1])
         return f"=== REGION: {r['name']} ===\n{r['description']}" if r else f"Region '{chunk_id}' not found."
     if chunk_id.startswith("race:"):
-        r = _row_by_name(db, "npc_races", chunk_id.split(":", 1)[1])
+        r = _get_row_by_name(db, "npc_races", chunk_id.split(":", 1)[1])
         return f"=== RACE: {r['name']} ===\n{r['description']}" if r else f"Race '{chunk_id}' not found."
     table_map = {
         "cell:npcs": ("npcs", "WHERE x=? AND y=?", (x, y)),
@@ -247,7 +247,7 @@ def render_chunk(db, chunk_id):
         out = [f"=== {chunk_id.upper()} ==="]
         for row in rows:
             out.append(row["name"])
-            out.append(_fmt_row({k: v for k, v in row.items() if k != "name"}))
+            out.append(_format_row({k: v for k, v in row.items() if k != "name"}))
             if chunk_id == "cell:npcs":
                 # held items (shop stock, gear, carried goods) — the floor
                 # chunk never shows these, so this is how the writer sees them
@@ -267,7 +267,7 @@ def render_chunk(db, chunk_id):
             for row in rows:
                 found = True
                 out.append(row["name"])
-                out.append(_fmt_row({k: v for k, v in row.items() if k != "name"}))
+                out.append(_format_row({k: v for k, v in row.items() if k != "name"}))
         return "\n".join(out) if found else "(Nothing on the cell floor.)"
     raise KeyError(f"unknown chunk id: {chunk_id}")
 

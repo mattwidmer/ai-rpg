@@ -43,8 +43,8 @@ def show_startup(db):
         return
 
     x, y = p["x"], p["y"]
-    eff_hp = engine._effective_max_hp(db, p)
-    eff_mp = engine._effective_max_mp(db, p)
+    eff_hp = engine._get_effective_max_hp(db, p)
+    eff_mp = engine._get_effective_max_mp(db, p)
 
     print()
     print("=" * 56)
@@ -95,18 +95,18 @@ def show_stats(db):
     if p is None:
         print("No player found.")
         return
-    eff_hp = engine._effective_max_hp(db, p)
-    eff_mp = engine._effective_max_mp(db, p)
+    eff_hp = engine._get_effective_max_hp(db, p)
+    eff_mp = engine._get_effective_max_mp(db, p)
     print()
     print(f"  {p['name']} @ ({p['x']},{p['y']})")
     print(f"  HP: {p['current_hp']}/{eff_hp}   MP: {p['current_mp']}/{eff_mp}")
     print(f"  Gold: {p['gold']}")
-    print(f"  STR:{engine._effective_stat(db,p,'strength')} AGI:{engine._effective_stat(db,p,'agility')} "
-          f"WIS:{engine._effective_stat(db,p,'wisdom')} ARC:{engine._effective_stat(db,p,'arcana')}")
-    print(f"  FORT:{engine._effective_stat(db,p,'fortitude')} VIT:{engine._effective_stat(db,p,'vitality')} "
-          f"CHA:{engine._effective_stat(db,p,'charisma')}")
-    print(f"  Dodge: {engine._dodge_pct(db,p,'npcs')}%   WpnBonus: {engine._weapon_damage_bonus(db,p)}   "
-          f"ArmorRed: {engine._armor_damage_reduction(db,p)}%")
+    print(f"  STR:{engine._get_effective_stat(db,p,'strength')} AGI:{engine._get_effective_stat(db,p,'agility')} "
+          f"WIS:{engine._get_effective_stat(db,p,'wisdom')} ARC:{engine._get_effective_stat(db,p,'arcana')}")
+    print(f"  FORT:{engine._get_effective_stat(db,p,'fortitude')} VIT:{engine._get_effective_stat(db,p,'vitality')} "
+          f"CHA:{engine._get_effective_stat(db,p,'charisma')}")
+    print(f"  Dodge: {engine._get_dodge_percent(db,p,'npcs')}%   WpnBonus: {engine._get_weapon_damage_bonus(db,p)}   "
+          f"ArmorRed: {engine._get_armor_damage_reduction(db,p)}%")
     print(f"  Weapon: {p['equipped_weapon'] or 'none'}")
     slots = ['head','chest','shoulders','arms','hands','legs','feet']
     armor_worn = [p.get(f'armor_{s}') for s in slots if p.get(f'armor_{s}')]
