@@ -822,9 +822,9 @@ def build_write_prompt(db, snap, player_input, events, fired):
     if not events:
         lines += ["(Nothing happened this turn.)",
                   f"AMBIENT FOCUS for this turn: {_ambient_seed(db, snap)}",
-                  "Write only NEW ambient detail not present in the previous turn's description — "
-                  "advance the light, sound, weather, or passing activity. Do NOT restate the "
-                  "layout, exits, or objects already described."]
+                  "Write one fresh ambient beat along the focus — advance the light, sound, weather, "
+                  "or passing activity. Previously described elements may evolve (the light moves, a "
+                  "stall closes); they may not be restated unchanged."]
     for e in events:
         lines += [e, ""]
     prev = db.execute("SELECT player_input, narration FROM turn_history ORDER BY id DESC LIMIT 1").fetchone()
@@ -1610,7 +1610,7 @@ def run_turn(player_input, db):
 
 
 if __name__ == "__main__":
-    path = HERE.parent / "database" / "world.db"
+    path = HERE / "database" / "world.db"
     conn = sqlite3.connect(path)
     text = sys.argv[1] if len(sys.argv) > 1 else "I look around."
     try:
