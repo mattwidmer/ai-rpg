@@ -61,7 +61,6 @@ import engine
 import llm                # the one shared client
 
 CORE_PROMPT = (HERE / "prompts" / "dm_core.txt").read_text()
-RECENT_TURNS = 5          # turns of verbatim history fed to R1 and the writer
 
 class StageFailed(Exception):
     """A stage's output was unparseable after one retry."""
@@ -128,28 +127,6 @@ def _move_target(db, snap, tokens):
         if abs(x - snap["x"]) + abs(y - snap["y"]) == 1:
             return (x, y)
     return None
-
-
-def _move_target_block(db, x, y):
-    """Slim scene block for the cell the player is moving into — fed to R2
-    so the move gate judges a concrete cell, not a direction."""
-    c = _fetch_first_row(db, "SELECT * FROM cells WHERE x=? AND y=?", (x, y))
-    if c is None:
-        return f"({x},{y}): WORLD EDGE — no cell exists there."
-    key = f"{x},{y}"
-    out = [f"Cell ({key}) — {c.get('region')}, {c.get('terrain')}"]
-    npcs = db.execute("SELECT name, role FROM npcs WHERE x=? AND y=? AND is_player=0",
-                      (x, y)).fetchall()
-    if npcs:
-        out.append("npcs: " + "; ".join(f"{n} ({r})" if r else n for n, r in npcs))
-    for label, table in (("buildings", "buildings"), ("monsters", "monsters"),
-                          ("critters", "critters"), ("plants", "plants")):
-        rows = [r[0] for r in db.execute(f"SELECT name FROM {table} WHERE cell=?", (key,))]
-        out.append(f"{label}: " + ("; ".join(rows) if rows else "(none)"))
-    floor = [r[0] for t in engine.HOLDABLE_TABLES
-             for r in db.execute(f"SELECT name FROM {t} WHERE holder=?", (key,))]
-    out.append("floor: " + ("; ".join(floor) if floor else "(none)"))
-    return "\n".join(out)
 
 
 def _edge_target_block(db, snap, name):
@@ -352,16 +329,6 @@ def parse_pairs(text, n):
     return out
 
 
-def _parse_yes_no(value):
-    """Three-state y/n read: y/1/yes -> True, n/0/no -> False, else None."""
-    v = str(value or "").strip().lower()
-    if v in ("y", "1", "yes"):
-        return True
-    if v in ("n", "0", "no"):
-        return False
-    return None
-
-
 def _parse_gate_answer(value):
     """Gate read with inline reason: 'n;why it fizzles' -> (False, 'why...').
 
@@ -412,22 +379,6 @@ def _extract_names(value):
     if parts and parts[0].lower() in ("y", "n", "yes", "no", "1", "0"):
         parts = parts[1:]
     return [p for p in parts if p and p.lower() != "none"]
-
-
-def _parse_name_pairs(value):
-    """Q npc-npc value -> list of (name1, name2) pairs from NAME - NAME lines."""
-    v = str(value or "").strip()
-    parts = re.split(r"[\n;]", v)
-    if parts and parts[0].strip().lower() in ("y", "n", "yes", "no", "1", "0"):
-        parts = parts[1:]
-    out = []
-    for p in parts:
-        p = p.strip()
-        if " - " in p:
-            a, b = (s.strip() for s in p.split(" - ", 1))
-            if a and b and " - " not in b:
-                out.append((a, b))
-    return out
 
 
 def _classify_item_action(prose, row, table, player_row, snap):
@@ -1242,8 +1193,7 @@ def run_turn(player_input, db):
             for nm in names:
                 row = engine._get_row_by_name(db, "npcs", nm)
                 if row is not None and not row["known"]:
-                    db.execute("UPDATE npcs SET known=1 WHERE name=?", (nm,))
-                    events.append(f"REVEAL — {nm} is now known to the player.")
+                    events.append(engine.mark_npc_known(db, name=nm))
 
     # mutual exclusions per turn
     if "CHASE" in fired:
@@ -1296,7 +1246,7 @@ def run_turn(player_input, db):
 
     # EXECUTE — deterministic tool activation in fixed order
     PATHWAY_ORDER = ["TIME", "MOVE", "CHASE", "COMBAT", "DE-ESCALATE", "THREATEN",
-                     "TALK", "TRADE", "BUILDING", "HARVEST", "CATCH", "TAME",
+                     "TALK", "TRADE", "BUILDING", "HARVEST", "TAME",
                      "QUEST", "INSPECT", "ITEM"]
     calls = []
     enemy_retal = None             # COMBAT retaliation state, executed post-loop

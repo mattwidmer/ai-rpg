@@ -2,7 +2,6 @@
 """context.py — renders the database sections that go into DM prompts.
 
   get_static_world_info   races, regions, weather — the fixed backdrop
-  get_cell_contents       EVERY row placed in a cell, in full
   get_player_state        the player's full row + neighbor-cell hints
   get_recent_turns_block  the last n turns VERBATIM (player input + narration pairs)
   render_chunk            one context chunk by id, for the narrator's chosen blocks
@@ -63,43 +62,6 @@ def get_static_world_info(db):
     out.append("\n=== WEATHER ===")
     for r in db.execute("SELECT name, description, region FROM weather ORDER BY name"):
         out.append(f"{r[0]} ({r[2]}): {r[1]}")
-    return "\n".join(out)
-
-
-def get_cell_contents(db, x, y):
-    """EVERY row placed in the cell, in full — all fields of each."""
-    cell = _get_row_by_coords(db, x, y)
-    if cell is None:
-        return f"Cell ({x},{y}) does not exist."
-    key = f"{x},{y}"
-    out = [f"=== CELL ({key}) — {cell.get('region')}, {cell.get('terrain')} ==="]
-
-    def block(table, label, where, params):
-        rows = [dict(zip([d[0] for d in db.execute(f"SELECT * FROM {table}").description], r))
-                for r in db.execute(f"SELECT * FROM {table} {where}", params)]
-        if not rows:
-            return
-        out.append(f"\n--- {label} ---")
-        for row in rows:
-            out.append(row["name"])
-            out.append(_format_row({k: v for k, v in row.items() if k != "name"}))
-
-    block("npcs", "NPCS", "WHERE x=? AND y=? ORDER BY name", (x, y))
-    for table, label in [("buildings", "BUILDINGS"), ("monsters", "MONSTERS"),
-                         ("critters", "CRITTERS"), ("plants", "PLANTS"),
-                         ("ground_clutter", "GROUND CLUTTER")]:
-        block(table, label, "WHERE cell=? ORDER BY name", (key,))
-
-    for table in HOLDABLE_TABLES:
-        rows = [dict(zip([d[0] for d in db.execute(f"SELECT * FROM {table}").description], r))
-                for r in db.execute(f"SELECT * FROM {table} WHERE holder=? ORDER BY name", (key,))]
-        if not rows:
-            continue
-        label = "FLOOR " + table.upper() + "S"
-        out.append(f"\n--- {label} ---")
-        for row in rows:
-            out.append(row["name"])
-            out.append(_format_row({k: v for k, v in row.items() if k != "name"}))
     return "\n".join(out)
 
 

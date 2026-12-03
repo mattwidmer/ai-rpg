@@ -833,6 +833,19 @@ def consume_item(db, **args):
     return f"CONSUMED — {name} is used up and gone."
 
 
+# === mark_npc_known ==============================================================
+
+def mark_npc_known(db, **args):
+    name = str(args.get("name", "")).strip()
+    row = _get_row_by_name(db, "npcs", name)
+    if row is None:
+        return f"No npc named '{name}'."
+    if row.get("known") == 1:
+        return f"{name} is already known to the player."
+    db.execute("UPDATE npcs SET known=1 WHERE name=?", (name,))
+    return f"REVEAL — {name} is now known to the player."
+
+
 # --- debug CLI -------------------------------------------------------------------
 
 FUNCTIONS = {
@@ -857,6 +870,7 @@ FUNCTIONS = {
     "building_entry": building_entry,
     "inspect_entity": inspect_entity,
     "consume_item": consume_item,
+    "mark_npc_known": mark_npc_known,
 }
 
 
