@@ -293,14 +293,14 @@ def _get_row_by_coords(db, x, y):
     cols = [d[0] for d in cur.description]
     r = cur.fetchone()
     return dict(zip(cols, r)) if r else None
-
-
-# --- the engine functions --------------------------------------------------------
+# --- the engine functions, grouped by table type ---------------------------
 
 # Each function takes the open DB connection first, then its arguments as
-# kwargs. Returns a plain-text result; never raises.
+# kwargs. Returns a plain-text result; never raises. Groups follow the tables
+# each function primarily touches; shared helpers live in the section above.
 
-# === search_db ================================================================
+# --- all tables — search & inspection-----------------------------------
+
 
 def search_db(db, **args):
     words = [w.lower() for w in re.split(r"\W+", str(args.get("terms", ""))) if w]
@@ -330,8 +330,6 @@ def search_db(db, **args):
     return "\n".join(lines)
 
 
-# === get_entry_info ===========================================================
-
 def get_entry_info(db, **args):
     name = str(args.get("name", "")).strip()
     if not name:
@@ -348,7 +346,29 @@ def get_entry_info(db, **args):
     return "\n\n".join(blocks) if blocks else f"No entry named '{name}' in any table."
 
 
-# === move_player ==============================================================
+def inspect_entity(db, **args):
+    name = str(args.get("name", "")).strip()
+    for t in ("critters", "plants", "buildings", "ground_clutter", "npcs", "monsters"):
+        row = _get_row_by_name(db, t, name)
+        if row is not None:
+            bits = [f"{name} ({t[:-1]})"]
+            for f in ("description", "location_in_cell"):
+                if row.get(f):
+                    bits.append(str(row[f]))
+            if t == "plants":
+                bits.append("ready to harvest" if row.get("harvest_ready")
+                            else f"on cooldown ({row.get('current_cooldown') or 0} turns)")
+            if t == "critters":
+                bits.append("tamed companion" if row.get("tamed")
+                            else ("tameable" if row.get("tameable") else "not tameable"))
+            return "\n".join(bits)
+    table, row = _find_item(db, name)
+    if row is not None:
+        return f"{name} ({table}): {row.get('description') or ''} (value {row.get('value')} gold)"
+    return f"{name} — no details on file."
+
+# --- cells & world------------------------------------------------------
+
 
 def move_player(db, **args):
     d = str(args.get("direction", "")).strip().upper()
@@ -375,8 +395,8 @@ def move_player(db, **args):
                "WHERE ABS(x-?)<=1 AND ABS(y-?)<=1", (nx, ny))
     return _build_cell_summary(db, nx, ny)
 
+# --- npcs---------------------------------------------------------------
 
-# === speak_as_npc ==============================================================
 
 def speak_as_npc(db, **args):
     name = str(args.get("name", "")).strip()
@@ -389,8 +409,6 @@ def speak_as_npc(db, **args):
     return f"Staged — {name} spoke: {line}"
 
 
-# === npc_action ================================================================
-
 def npc_action(db, **args):
     name = str(args.get("name", "")).strip()
     action = str(args.get("action", "")).strip()
@@ -401,8 +419,6 @@ def npc_action(db, **args):
         return "No action given."
     return f"Staged — {name}: {action}"
 
-
-# === set_hostility ==============================================================
 
 def set_hostility(db, **args):
     name = str(args.get("name", "")).strip()
@@ -421,7 +437,30 @@ def set_hostility(db, **args):
     return f"{name} is now {state}."
 
 
-# === attack ====================================================================
+def relocate_npc(db, **args):
+    name = str(args.get("name", "")).strip()
+    location = str(args.get("location", "")).strip()
+    row = _get_row_by_name(db, "npcs", name)
+    if row is None:
+        return f"No npc named '{name}'."
+    if not location:
+        return "No location given."
+    db.execute("UPDATE npcs SET location_in_cell=? WHERE name=?", (location, name))
+    return f"RELOCATED — {name} moves to {location}, staying in the cell."
+
+
+def mark_npc_known(db, **args):
+    name = str(args.get("name", "")).strip()
+    row = _get_row_by_name(db, "npcs", name)
+    if row is None:
+        return f"No npc named '{name}'."
+    if row.get("known") == 1:
+        return f"{name} is already known to the player."
+    db.execute("UPDATE npcs SET known=1 WHERE name=?", (name,))
+    return f"REVEAL — {name} is now known to the player."
+
+# --- combat — npcs, monsters, spells------------------------------------
+
 
 def attack(db, **args):
     attacker, arow = _find_combatant(db, str(args.get("attacker", "")).strip())
@@ -468,8 +507,6 @@ def attack(db, **args):
             f"{trow['name']} is at {hp}/{mx}.")
 
 
-# === cast_spell ================================================================
-
 def cast_spell(db, **args):
     caster = _get_row_by_name(db, "npcs", str(args.get("caster", "")).strip())
     spell_name = str(args.get("spell_name", "")).strip()
@@ -513,8 +550,63 @@ def cast_spell(db, **args):
     return (f"HIT — {caster['name']}'s {spell_name} hits {trow['name']} for {dmg}. "
             f"{trow['name']} is at {hp}/{mx}.")
 
+# --- critters & chases--------------------------------------------------
 
-# === move_item =================================================================
+
+def tame_critter(db, **args):
+    crit_n = str(args.get("name", "")).strip()
+    tamer = str(args.get("tamer", "")).strip()
+    crit = _get_row_by_name(db, "critters", crit_n)
+    if crit is None:
+        return f"No critter named '{crit_n}'."
+    if _get_field(crit, "tameable") != 1:
+        return f"'{crit_n}' cannot be tamed."
+    npc = _get_row_by_name(db, "npcs", tamer)
+    if npc is None:
+        return f"No npc named '{tamer}'."
+    db.execute("UPDATE critters SET tamed=1 WHERE name=?", (crit_n,))
+    req = _get_field(crit, "tame_requirements")
+    return f"TAMED — {crit_n} follows {tamer} now." + (f" (Requirements were: {req})" if req else "")
+
+
+def _get_agility(db, name):
+    """Chase speed for any entity: npcs use effective agility (base +
+    equipment enchantments + speed bonuses); monsters use their basal
+    agility column; critters carry no stats — None. Unknown names: None."""
+    row = _get_row_by_name(db, "npcs", name)
+    if row is not None:
+        return ((_get_effective_stat(db, row, "agility") or 0)
+                + _get_speed_bonus(db, row))
+    row = _get_row_by_name(db, "monsters", name)
+    if row is not None:
+        return row.get("agility") or 0
+    row = _get_row_by_name(db, "critters", name)
+    if row is not None:
+        return None
+    return None
+
+
+def resolve_chase(db, **args):
+    chaser = str(args.get("chaser", "")).strip()
+    chasee = str(args.get("chasee", "")).strip()
+    c_agi, e_agi = _get_agility(db, chaser), _get_agility(db, chasee)
+    # Critters are never caught — a chaser with any speed data corners a
+    # statless critter; it stops and watches. No state change.
+    if e_agi is None and c_agi is not None:
+        return f"CHASE CORNERED — {chaser} closes in; {chasee} stops running and watches."
+    if c_agi is None or e_agi is None:
+        # a party with no agility data — cannot be compared; the writer
+        # narrates the beat
+        return (f"CHASE HANGS OPEN — {chaser} and {chasee} circle each other; "
+                f"neither gains ground this turn.")
+    if c_agi > e_agi:
+        return f"CHASE CAUGHT — {chaser} catches up to {chasee}."
+    if c_agi < e_agi:
+        return f"CHASE LOST — {chasee} pulls away; {chaser} cannot keep up."
+    return f"CHASE GAINING — {chaser} is gaining on {chasee}, closing the gap."
+
+# --- items & equipment — items, weapons, armor, crafting_materials------
+
 
 def move_item(db, **args):
     name = str(args.get("item", "")).strip()
@@ -529,8 +621,6 @@ def move_item(db, **args):
     _set_holder(db, table, name, dst)
     return f"Moved {name} from {src} to {dst}."
 
-
-# === trade =====================================================================
 
 def trade(db, **args):
     name = str(args.get("item", "")).strip()
@@ -557,8 +647,6 @@ def trade(db, **args):
     _set_holder(db, table, name, buyer_n)
     return f"SOLD — {buyer_n} buys {name} from {seller_n} for {price} gold."
 
-
-# === equip_to ==================================================================
 
 def equip_to(db, **args):
     npc_n = str(args.get("npc", "")).strip()
@@ -595,8 +683,6 @@ def equip_to(db, **args):
     return f"EQUIPPED — {npc_n} wears {item_n} in {slot_col}" + (f"; {old} returned to inventory." if old else ".")
 
 
-# === unequip_from ==============================================================
-
 def unequip_from(db, **args):
     npc_n = str(args.get("npc", "")).strip()
     slot = str(args.get("slot", "")).strip()
@@ -619,7 +705,16 @@ def unequip_from(db, **args):
     return f"DROPPED — {item_n} lies on the floor of ({floor})."
 
 
-# === harvest ===================================================================
+def consume_item(db, **args):
+    name = str(args.get("item", "")).strip()
+    table, row = _find_item(db, name)
+    if row is None:
+        return f"No item named '{name}' in items, weapons, armor, or crafting_materials."
+    db.execute(f"DELETE FROM {table} WHERE name=?", (name,))
+    return f"CONSUMED — {name} is used up and gone."
+
+# --- plants & time------------------------------------------------------
+
 
 def harvest(db, **args):
     plant_n = str(args.get("plant_name", "")).strip()
@@ -643,26 +738,6 @@ def harvest(db, **args):
     return f"HARVESTED — {collector} gathers {', '.join(got) or 'nothing'}; {plant_n} regrows in {_get_field(plant, 'cooldown')} turns."
 
 
-# === tame_critter ================================================================
-
-def tame_critter(db, **args):
-    crit_n = str(args.get("name", "")).strip()
-    tamer = str(args.get("tamer", "")).strip()
-    crit = _get_row_by_name(db, "critters", crit_n)
-    if crit is None:
-        return f"No critter named '{crit_n}'."
-    if _get_field(crit, "tameable") != 1:
-        return f"'{crit_n}' cannot be tamed."
-    npc = _get_row_by_name(db, "npcs", tamer)
-    if npc is None:
-        return f"No npc named '{tamer}'."
-    db.execute("UPDATE critters SET tamed=1 WHERE name=?", (crit_n,))
-    req = _get_field(crit, "tame_requirements")
-    return f"TAMED — {crit_n} follows {tamer} now." + (f" (Requirements were: {req})" if req else "")
-
-
-# === advance_time ================================================================
-
 def advance_time(db, **args):
     try:
         turns = int(args.get("turns"))
@@ -681,8 +756,21 @@ def advance_time(db, **args):
     return (f"TIME — {turns} turn(s) pass."
             + (f" Ready to harvest: {', '.join(ready_now)}." if ready_now else ""))
 
+# --- buildings----------------------------------------------------------
 
-# === complete_quest_step ==========================================================
+
+def building_entry(db, **args):
+    name = str(args.get("name", "")).strip()
+    direction = str(args.get("direction", "")).strip().lower()
+    row = _get_row_by_name(db, "buildings", name)
+    if row is None:
+        return f"No building named '{name}'."
+    if direction not in ("entering", "leaving"):
+        return "direction must be entering or leaving."
+    return f"STAGED — the player is {direction} {name}."
+
+# --- quests-------------------------------------------------------------
+
 
 def complete_quest_step(db, **args):
     quest_n = str(args.get("quest", "")).strip()
@@ -731,146 +819,31 @@ def complete_quest_step(db, **args):
     nxt = dict(zip(scols, nxt_raw))
     return f"STEP DONE — Step {step_n} of '{quest_n}' complete. Next: step {step_n + 1} at {_get_field(nxt, 'cell')}."
 
-
-# === resolve_chase ==============================================================
-
-def _get_agility(db, name):
-    """Chase speed for any entity: npcs use effective agility (base +
-    equipment enchantments + speed bonuses); monsters use their basal
-    agility column; critters carry no stats — None. Unknown names: None."""
-    row = _get_row_by_name(db, "npcs", name)
-    if row is not None:
-        return ((_get_effective_stat(db, row, "agility") or 0)
-                + _get_speed_bonus(db, row))
-    row = _get_row_by_name(db, "monsters", name)
-    if row is not None:
-        return row.get("agility") or 0
-    row = _get_row_by_name(db, "critters", name)
-    if row is not None:
-        return None
-    return None
-
-
-def resolve_chase(db, **args):
-    chaser = str(args.get("chaser", "")).strip()
-    chasee = str(args.get("chasee", "")).strip()
-    c_agi, e_agi = _get_agility(db, chaser), _get_agility(db, chasee)
-    # Critters are never caught — a chaser with any speed data corners a
-    # statless critter; it stops and watches. No state change.
-    if e_agi is None and c_agi is not None:
-        return f"CHASE CORNERED — {chaser} closes in; {chasee} stops running and watches."
-    if c_agi is None or e_agi is None:
-        # a party with no agility data — cannot be compared; the writer
-        # narrates the beat
-        return (f"CHASE HANGS OPEN — {chaser} and {chasee} circle each other; "
-                f"neither gains ground this turn.")
-    if c_agi > e_agi:
-        return f"CHASE CAUGHT — {chaser} catches up to {chasee}."
-    if c_agi < e_agi:
-        return f"CHASE LOST — {chasee} pulls away; {chaser} cannot keep up."
-    return f"CHASE GAINING — {chaser} is gaining on {chasee}, closing the gap."
-
-
-# === relocate_npc ===============================================================
-
-def relocate_npc(db, **args):
-    name = str(args.get("name", "")).strip()
-    location = str(args.get("location", "")).strip()
-    row = _get_row_by_name(db, "npcs", name)
-    if row is None:
-        return f"No npc named '{name}'."
-    if not location:
-        return "No location given."
-    db.execute("UPDATE npcs SET location_in_cell=? WHERE name=?", (location, name))
-    return f"RELOCATED — {name} moves to {location}, staying in the cell."
-
-
-# === building_entry =============================================================
-
-def building_entry(db, **args):
-    name = str(args.get("name", "")).strip()
-    direction = str(args.get("direction", "")).strip().lower()
-    row = _get_row_by_name(db, "buildings", name)
-    if row is None:
-        return f"No building named '{name}'."
-    if direction not in ("entering", "leaving"):
-        return "direction must be entering or leaving."
-    return f"STAGED — the player is {direction} {name}."
-
-
-# === inspect_entity ==============================================================
-
-def inspect_entity(db, **args):
-    name = str(args.get("name", "")).strip()
-    for t in ("critters", "plants", "buildings", "ground_clutter", "npcs", "monsters"):
-        row = _get_row_by_name(db, t, name)
-        if row is not None:
-            bits = [f"{name} ({t[:-1]})"]
-            for f in ("description", "location_in_cell"):
-                if row.get(f):
-                    bits.append(str(row[f]))
-            if t == "plants":
-                bits.append("ready to harvest" if row.get("harvest_ready")
-                            else f"on cooldown ({row.get('current_cooldown') or 0} turns)")
-            if t == "critters":
-                bits.append("tamed companion" if row.get("tamed")
-                            else ("tameable" if row.get("tameable") else "not tameable"))
-            return "\n".join(bits)
-    table, row = _find_item(db, name)
-    if row is not None:
-        return f"{name} ({table}): {row.get('description') or ''} (value {row.get('value')} gold)"
-    return f"{name} — no details on file."
-
-
-# === consume_item ================================================================
-
-def consume_item(db, **args):
-    name = str(args.get("item", "")).strip()
-    table, row = _find_item(db, name)
-    if row is None:
-        return f"No item named '{name}' in items, weapons, armor, or crafting_materials."
-    db.execute(f"DELETE FROM {table} WHERE name=?", (name,))
-    return f"CONSUMED — {name} is used up and gone."
-
-
-# === mark_npc_known ==============================================================
-
-def mark_npc_known(db, **args):
-    name = str(args.get("name", "")).strip()
-    row = _get_row_by_name(db, "npcs", name)
-    if row is None:
-        return f"No npc named '{name}'."
-    if row.get("known") == 1:
-        return f"{name} is already known to the player."
-    db.execute("UPDATE npcs SET known=1 WHERE name=?", (name,))
-    return f"REVEAL — {name} is now known to the player."
-
-
 # --- debug CLI -------------------------------------------------------------------
 
 FUNCTIONS = {
     "search_db": search_db,
     "get_entry_info": get_entry_info,
+    "inspect_entity": inspect_entity,
     "move_player": move_player,
     "speak_as_npc": speak_as_npc,
     "npc_action": npc_action,
     "set_hostility": set_hostility,
+    "relocate_npc": relocate_npc,
+    "mark_npc_known": mark_npc_known,
     "attack": attack,
     "cast_spell": cast_spell,
+    "tame_critter": tame_critter,
+    "resolve_chase": resolve_chase,
     "move_item": move_item,
     "trade": trade,
     "equip_to": equip_to,
     "unequip_from": unequip_from,
-    "harvest": harvest,
-    "tame_critter": tame_critter,
-    "advance_time": advance_time,
-    "complete_quest_step": complete_quest_step,
-    "resolve_chase": resolve_chase,
-    "relocate_npc": relocate_npc,
-    "building_entry": building_entry,
-    "inspect_entity": inspect_entity,
     "consume_item": consume_item,
-    "mark_npc_known": mark_npc_known,
+    "harvest": harvest,
+    "advance_time": advance_time,
+    "building_entry": building_entry,
+    "complete_quest_step": complete_quest_step,
 }
 
 
