@@ -20,19 +20,19 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 
-SERVER_URL = "http://100.111.82.35:8080"
-API_KEY    = "sk-local-0915d4b965142f8d7c97e8ad5e4"
-# Served by llama-server on matthew-desktop-2: Nemotron-3.5-Bolt-E4B Q4_K_M,
-# full GPU offload, Q8_0 KV caches, 51200 context.
-MODEL      = "/home/matthew/Downloads/Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf"
+SERVER_URL = "http://127.0.0.1:8090"
+API_KEY    = "e1130959688d16e335b5525e9ec4b4e5"
+# Served by the local OpenAI-compatible gateway: qwen4-35b-a3b, 262144 context.
+# Thinking is OFF by default; sampling params agreed for the January release.
+MODEL      = "qwen4-35b-a3b"
 LOG_PATH   = str(HERE / "llm_log.jsonl")
-SLOT_ID    = 0          # pinned llama-server slot
+SLOT_ID    = 0          # pinned server slot
 TIMEOUT    = 300
 
 
-def generate(prompt, *, model=None, use_reasoning=True, system=None,
-             temperature=0.1, top_p=0.95, top_k=40, min_p=0.05,
-             repeat_penalty=1.1, presence_penalty=1.5, max_tokens=None):
+def generate(prompt, *, model=None, use_reasoning=False, system=None,
+             temperature=0.7, top_p=0.80, top_k=20, min_p=0.0,
+             repeat_penalty=1.0, presence_penalty=1.5, max_tokens=None):
     """One prompt in, one completion out.
 
     Hybrid reasoning: use_reasoning=True only *permits* thinking — the model
@@ -55,7 +55,7 @@ def generate(prompt, *, model=None, use_reasoning=True, system=None,
         "min_p": min_p,
         "repeat_penalty": repeat_penalty,
         "presence_penalty": presence_penalty,
-        # The real thinking toggle for this GGUF chat template:
+        # Thinking toggle (off for play; pregeneration may opt in):
         "chat_template_kwargs": {"enable_thinking": use_reasoning},
     }
     if max_tokens is not None:
