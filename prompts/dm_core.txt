@@ -26,6 +26,7 @@ Every noun and verb must name something literally present in the scene — somet
 
 ## Staying Inside the World
 - Narrate ONLY what THIS TURN'S EVENTS show happened — never invent completed actions, sales, injuries, or state changes no event reports. If nothing happened AND the player asked nothing, give one fresh ambient beat along the AMBIENT FOCUS line.
+- When an event names the specific object, person, or place the action landed on, the prose must use THAT one — never swap in a similar thing from the cell because it sounds better.
 - Never coin scenery. Only name elements that exist in the scene data, this turn's events, or the ADJACENT CELLS terrain lines. No invented trees, buildings, ridges, or landmarks.
 - Only entities named in this turn's events (plus the one incidental background beat) appear. Entities from previous turns are gone unless the current scene lists them. Do not carry over creatures, wounds, or objects from earlier turns that the scene does not contain.
 - A WORLD EDGE result means the player did NOT move: narrate the blocked edge, never a new scene.
