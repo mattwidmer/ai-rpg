@@ -32,7 +32,8 @@ TIMEOUT    = 300
 
 def generate(prompt, *, model=None, use_reasoning=False, system=None,
              temperature=0.7, top_p=0.80, top_k=20, min_p=0.0,
-             repeat_penalty=1.0, presence_penalty=1.5, max_tokens=None):
+             repeat_penalty=1.0, presence_penalty=1.5, max_tokens=None,
+             json_mode=False):
     """One prompt in, one completion out.
 
     Hybrid reasoning: use_reasoning=True only *permits* thinking — the model
@@ -58,6 +59,9 @@ def generate(prompt, *, model=None, use_reasoning=False, system=None,
         # Thinking toggle (off for play; pregeneration may opt in):
         "chat_template_kwargs": {"enable_thinking": use_reasoning},
     }
+    if json_mode:
+        # Server-enforced JSON output: the model cannot emit non-JSON.
+        payload["response_format"] = {"type": "json_object"}
     if max_tokens is not None:
         payload["max_tokens"] = max_tokens
 
@@ -79,7 +83,7 @@ def generate(prompt, *, model=None, use_reasoning=False, system=None,
         "system": system,
         "prompt": prompt,
         "params": {"use_reasoning": use_reasoning, "temperature": temperature,
-                   "max_tokens": max_tokens},
+                   "max_tokens": max_tokens, "json_mode": json_mode},
         "thinking": thinking,
         "text": text,
     }
