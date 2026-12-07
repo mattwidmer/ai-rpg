@@ -74,8 +74,11 @@ def get_player_state(db):
     if r is None:
         return "No player row found (npcs.is_player=1)."
     out = ["=== PLAYER ===", r["name"]]
+    # idle_state is generation-time staging and goes stale during play —
+    # leaking it makes the narrator mention entities that left the scene
+    skip = {"idle_state"}
     slim = {k: v for k, v in r.items()
-            if k != "name" and v is not None
+            if k != "name" and k not in skip and v is not None
             and not (isinstance(v, str) and v.strip() in ("", "[]", "{}"))}
     out.append(_format_row(slim))
     x, y = r.get("x"), r.get("y")
@@ -113,19 +116,20 @@ def player_coords(db):
 
 
 def get_compact_cell_summary(db, x, y):
-    """One line per kind — the writer's compact scene view."""
+    """Grouped scene view for the writer — one blank-line-separated block per
+    entity type, so the narrator parses each group on its own instead of
+    blending the whole cell into one association blob."""
     cell = _get_row_by_coords(db, x, y)
     if cell is None:
         return f"Cell ({x},{y}) does not exist."
     key = f"{x},{y}"
     disc = "discovered" if cell.get("discovered") else "undiscovered"
-    out = [f"Cell ({key}) — {cell.get('region')}, {cell.get('terrain')} [{disc}]"]
+    blocks = [f"Cell ({key}) — {cell.get('region')}, {cell.get('terrain')} [{disc}]"]
 
-    def line(label, rows, fmt):
+    def block(label, rows, fmt):
         if not rows:
-            out.append(f"{label}: (none)")
-        else:
-            out.append(f"{label}: " + "; ".join(fmt(r) for r in rows))
+            return
+        blocks.append(f"{label}: " + "; ".join(fmt(r) for r in rows))
 
     npcs = [dict(zip([d[0] for d in db.execute("SELECT * FROM npcs").description], r))
             for r in db.execute("SELECT * FROM npcs WHERE x=? AND y=? ORDER BY name", (x, y))]
@@ -134,40 +138,32 @@ def get_compact_cell_summary(db, x, y):
             return f"YOU ({r['name']})"
         who = "hostile" if r.get("is_hostile") else r.get("role") or "npc"
         return f"{r['name']} ({who})"
-    line("npcs", npcs, fmt_npc)
+    block("People here", npcs, fmt_npc)
 
     def block_rows(table):
         return [dict(zip([d[0] for d in db.execute(f"SELECT * FROM {table}").description], r))
                 for r in db.execute(f"SELECT * FROM {table} WHERE cell=? ORDER BY name", (key,))]
-    line("buildings", block_rows("buildings"), lambda r: (
+    block("Buildings", block_rows("buildings"), lambda r: (
         r["name"] + (f" [interior: {(r.get('interior') or '')[:60].rstrip()}...]" if r.get("interior") else "")))
-    line("monsters", block_rows("monsters"),
-         lambda r: f"{r['name']} ({'hp ' + str(r.get('current_hp'))}/{r.get('max_hp')})")
-    c = block_rows("critters")
+    block("Monsters", block_rows("monsters"),
+          lambda r: f"{r['name']} ({'hp ' + str(r.get('current_hp'))}/{r.get('max_hp')})")
     def fmt_critter(r):
-        tags = []
-        if r.get("tamed"):
-            tags.append("tamed")
-        return f"{r['name']}" + (f" ({', '.join(tags)})" if tags else "")
-    line("critters", c, fmt_critter)
-    p = block_rows("plants")
-    def fmt_plant(r):
-        state = "ready" if r.get("harvest_ready") else f"cooldown {r.get('current_cooldown')}"
-        return f"{r['name']} ({state})"
-    line("plants", p, fmt_plant)
-    line("clutter", block_rows("ground_clutter"), lambda r: r["name"])
+        return f"{r['name']}" + (" (tamed)" if r.get("tamed") else "")
+    block("Creatures", block_rows("critters"), fmt_critter)
+    # plant names only — cooldown timers are routing data, not scene material
+    block("Plants", block_rows("plants"), lambda r: r["name"])
+    block("Things on the ground", block_rows("ground_clutter"), lambda r: r["name"])
 
-    # Quest steps active in this cell
     qsteps = [dict(zip([d[0] for d in db.execute("SELECT * FROM quest_steps").description], r))
               for r in db.execute("SELECT * FROM quest_steps WHERE cell=? AND completed=0 ORDER BY quest, step", (key,))]
-    line("quest steps", qsteps, lambda r: f"{r['quest']} step {r['step']}: {r['prompt']}")
+    block("Quest work here", qsteps, lambda r: f"{r['quest']} step {r['step']}: {r['prompt']}")
 
     floor = []
     for table in HOLDABLE_TABLES:
         floor += [dict(zip([d[0] for d in db.execute(f"SELECT * FROM {table}").description], r))
                   for r in db.execute(f"SELECT * FROM {table} WHERE holder=? ORDER BY name", (key,))]
-    line("floor items", floor, lambda r: r["name"])
-    return "\n".join(out)
+    block("Items people can pick up", floor, lambda r: r["name"])
+    return "\n\n".join(blocks)
 
 
 def render_chunk(db, chunk_id):
@@ -209,7 +205,10 @@ def render_chunk(db, chunk_id):
         out = [f"=== {chunk_id.upper()} ==="]
         for row in rows:
             out.append(row["name"])
-            out.append(_format_row({k: v for k, v in row.items() if k != "name"}))
+            shown = {k: v for k, v in row.items() if k != "name"}
+            if chunk_id == "cell:npcs":
+                shown.pop("idle_state", None)  # stale staging leaks irrelevant scenery
+            out.append(_format_row(shown))
             if chunk_id == "cell:npcs":
                 # held items (shop stock, gear, carried goods) — the floor
                 # chunk never shows these, so this is how the writer sees them
