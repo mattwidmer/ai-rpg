@@ -124,8 +124,13 @@ def build_state(db, include_all_cells=False):
         cells.append(c)
 
     turns = [dict(t) for t in db.execute(
-        "SELECT ts, x, y, player_input, narration FROM turn_history "
+        "SELECT ts, x, y, player_input, narration, notices FROM turn_history "
         "ORDER BY id DESC LIMIT 30").fetchall()][::-1]
+    for t in turns:
+        try:
+            t["notices"] = json.loads(t["notices"]) if t["notices"] else []
+        except json.JSONDecodeError:
+            t["notices"] = []
 
     return {
         "player": {
@@ -203,13 +208,13 @@ def action(a: Action):
             question_tree.stage_hook = _stage_reporter
             _stage_reporter("Reading your words...")
             try:
-                narration = run_turn(text, db)
+                narration, notices = run_turn(text, db)
             except StageFailed as e:
                 raise HTTPException(400, str(e))
             finally:
                 question_tree.stage_hook = None
                 _stage_reporter("Thinking...")
-            return {"narration": narration, "state": build_state(db)}
+            return {"narration": narration, "notices": notices, "state": build_state(db)}
         finally:
             db.close()
 

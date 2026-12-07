@@ -348,6 +348,28 @@ def _extract_names(value):
     return [p for p in parts if p and p.lower() != "none"]
 
 
+# --- player-facing notices ---------------------------------------------------------
+# Engine results that report a real state change (tamed, slain, quest step done,
+# item moved) are surfaced to the player as short chat notices, separate from
+# the narration. Transient beats (chases, dodges, refusals, staged speech) are
+# narration material, not notices.
+_NOTICE_PREFIXES = ("TAMED", "KILL", "QUEST COMPLETE", "STEP DONE", "REVEAL",
+                    "HARVESTED", "EQUIPPED", "CONSUMED", "SOLD", "DROPPED",
+                    "Moved ")
+
+
+def _extract_notice(result):
+    """The state-change line of an engine result, or None for narration-only results."""
+    text = str(result or "").strip()
+    for pre in _NOTICE_PREFIXES:
+        if text.startswith(pre):
+            line = text.split("\n")[0]
+            # engine-internal detail in parentheses stays out of the chat notice
+            cut = line.find(" (")
+            return line[:cut] if cut != -1 else line
+    return None
+
+
 def _classify_item_action(prose, row, table, player_row, snap):
     """Item answer prose (+ Set 2 action hint) -> one deterministic item beat:
     'PICKUP' / 'EQUIP' / 'CONSUME' / 'DROPOFF', or None when the intent is
@@ -1519,10 +1541,14 @@ def run_turn(player_input, db):
     calls = unique
 
     results = []
+    notices = []                                    # player-facing state-change lines
     attack_results = []                              # (target, result) for fight_or_flight
     for c in calls:
         result = c["fn"](db, **c["args"])
         results.append(result)
+        notice = _extract_notice(result)
+        if notice:
+            notices.append(notice)
         events.append(f"{c['fn'].__name__} {json.dumps(c['args'])} ->\n{result}")
         print(f"[question_tree] {c['fn'].__name__} {json.dumps(c['args'])} -> {result[:120]}", file=sys.stderr)
         if c["fn"] is engine.attack:
@@ -1546,6 +1572,9 @@ def run_turn(player_input, db):
                 rargs = {"attacker": et_name, "target": p_name, "move_name": pick}
                 res = engine.attack(db, **rargs)
                 results.append(res)
+                notice = _extract_notice(res)
+                if notice:
+                    notices.append(notice)
                 events.append(f"attack {json.dumps(rargs)} ->\n{res}")
                 print(f"[question_tree] attack {json.dumps(rargs)} -> {res[:120]}", file=sys.stderr)
             else:
@@ -1557,7 +1586,7 @@ def run_turn(player_input, db):
     narration = llm.generate(write_prompt, use_reasoning=False)["text"].strip()
     if not narration:
         narration = "(The DM produced no narration this turn.)"
-    return narration
+    return narration, notices
 
 
 if __name__ == "__main__":
@@ -1565,7 +1594,10 @@ if __name__ == "__main__":
     conn = sqlite3.connect(path)
     text = sys.argv[1] if len(sys.argv) > 1 else "I look around."
     try:
-        print(run_turn(text, conn))
+        narration, notices = run_turn(text, conn)
+        print(narration)
+        for n in notices:
+            print(f"[{n}]")
     except StageFailed as e:
         print(f"[question_tree] {e}", file=sys.stderr)
     conn.close()

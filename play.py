@@ -266,10 +266,12 @@ def main():
 
         # DM turn
         try:
-            narration = run_turn(inp, db)
+            narration, notices = run_turn(inp, db)
             turn_count += 1
             print()
             print(narration)
+            for n in notices:
+                print(f"[{n}]")
             print()
         except question_tree.StageFailed as e:
             print(f"\n  [ERROR] {e}\n")

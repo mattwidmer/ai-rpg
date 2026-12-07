@@ -14,6 +14,7 @@ Usage: python run_turn.py [DB_PATH]         # interactive play
 """
 
 import datetime
+import json
 import sqlite3
 import sys
 from pathlib import Path
@@ -26,25 +27,29 @@ import question_tree
 DB_PATH = HERE / "database" / "world.db"
 
 
-def _log_turn(db, player_input, narration):
+def _log_turn(db, player_input, narration, notices):
     """Engine-side bookkeeping: the finished turn goes into turn_history."""
     cur = db.execute("SELECT x, y FROM npcs WHERE is_player=1")
     cols = [d[0] for d in cur.description]
     row = cur.fetchone()
     r = dict(zip(cols, row)) if row else {}
     ts = datetime.datetime.now().isoformat()
-    db.execute("INSERT INTO turn_history (ts, x, y, player_input, narration) VALUES (?,?,?,?,?)",
-               (ts, r.get("x"), r.get("y"), player_input, narration))
+    db.execute("INSERT INTO turn_history (ts, x, y, player_input, narration, notices) VALUES (?,?,?,?,?,?)",
+               (ts, r.get("x"), r.get("y"), player_input, narration,
+                json.dumps(notices) if notices else None))
 
 
 def run_turn(player_input, db):
-    """Run one DM turn to completion. Returns the narration text.
+    """Run one DM turn to completion. Returns (narration, notices).
+
+    `notices` is the list of player-facing state-change lines (tamed, slain,
+    quest step done) the engine reported this turn.
 
     `db` is an open sqlite3 connection (the caller owns it)."""
-    narration = question_tree.run_turn(player_input, db)
+    narration, notices = question_tree.run_turn(player_input, db)
     with db:
-        _log_turn(db, player_input, narration)
-    return narration
+        _log_turn(db, player_input, narration, notices)
+    return narration, notices
 
 
 if __name__ == "__main__":
@@ -57,7 +62,10 @@ if __name__ == "__main__":
             one_shot = a
     conn = sqlite3.connect(path)
     if one_shot is not None:
-        print(run_turn(one_shot, conn))
+        narration, notices = run_turn(one_shot, conn)
+        print(narration)
+        for n in notices:
+            print(f"[{n}]")
         conn.close()
     else:
         print("=== RPG engine — interactive DM (type 'quit' to stop) ===")
