@@ -7,7 +7,7 @@
 | name | TEXT PK | what you'd point at and say ("the crooked well", "a child's abandoned cart") |
 | description | TEXT | what it actually is / looks like — one sentence with a concrete detail (wear, rust, moss, use-wear) |
 | cell | TEXT | "x,y" — the cell this clutter sits in |
-| location_in_cell | TEXT | exact in-cell position (static thing has one true spot) |
+| location_in_cell | TEXT | a zone name from the cell's layout (the zone it sits in) |
 
 ## Generation Rules
 

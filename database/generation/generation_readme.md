@@ -25,8 +25,9 @@ Read the relevant file(s) before generating a batch.
     a `cell` field as the string `"x,y"`
   - movable rows (`items`, `weapons`, `armor`, `crafting_materials`): a `holder`
     field — either an exact npc name OR `"x,y"` (on the floor). One place only.
-- `location_in_cell` is always prose: living things get a **zone or group**;
-  static things get their **exact spot**.
+- `location_in_cell` is always a **zone name from the cell's layout** — the cell's
+  2–3 named zones (defined by the mermaid chart in `cells.layout`) are the only
+  valid place references for every entity.
 
 ## WORLD SCALE
 

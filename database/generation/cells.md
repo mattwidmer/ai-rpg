@@ -11,7 +11,7 @@
 | cell_type | TEXT | market \| residential \| quest \| wilderness \| monsters \| dungeon \| ruins \| crossroads \| water \| sacred |
 | discovered | INTEGER | 0\|1 — 0 at generation; set to 1 on player's first arrival (**visited**) |
 | seen | INTEGER | 0\|1 — fog of war: set when the cell is adjacent to a visited cell (the player has looked at it). Seen cells show a terrain-only glimpse; only visited cells reveal contents |
-| layout | TEXT | mermaid flowchart of the cell's in-cell areas (see LAYOUT below) |
+| layout | TEXT | mermaid flowchart of the cell's 2–3 zones (see LAYOUT below) |
 
 ## FOG OF WAR
 
@@ -33,32 +33,36 @@
   - sacred → shrine-like building
   - water → no buildings, aquatic critters
 
-## LAYOUT — MERMAID IN-CELL CHARTS
+## LAYOUT — MERMAID ZONE CHARTS
 
-Every cell gets a `layout`: a small mermaid flowchart of the **2–5 separate areas**
-inside the cell and how you travel between them. The DM reads this fresh each turn
-to route the player through the cell, so keep it simple enough for a small model
-to parse in one read.
+Every cell gets a `layout`: a small mermaid flowchart of the **2–3 zones** inside
+the cell and how you travel between them. The DM reads this fresh each turn to
+route the player through the cell, so keep it simple enough for a small model to
+parse in one read. The zone names in this chart are the cell's **canonical place
+names** — every entity placed in the cell (`location_in_cell`) is named after one
+of these zones, so the chart is the single source of truth for where things are.
 
 Grammar:
 - First line is exactly `graph LR`.
-- **Areas**: square brackets `[Area Name]`, max 3–4 words. 2–5 per cell.
-- **Entry**: exactly one bare node `player enters` with a single edge to the area
-  the player arrives in: `player enters --> A[Main Area]`. No exit stubs — where
+- **Zones**: square brackets `[Zone Name]`, max 3–4 words. Exactly 2–3 per cell.
+- **Entry**: exactly one bare node `player enters` with a single edge to the zone
+  the player arrives in: `player enters --> A[Main Gate]`. No exit stubs — where
   you leave TO is the neighboring cell's business, not this chart's.
-- **Relationships**: every pair of areas gets exactly one edge, stated once:
+- **Relationships**: every pair of zones gets exactly one edge, stated once:
   - `A --> B` — passable between the two (two-way travel).
-  - `A -X-> B` — no passage; the two areas cannot be reached from each other.
+  - `A -X-> B` — no passage; the two zones cannot be reached from each other.
 - Optional short plain-English condition on a passable edge for special cases:
   `A -->|ford at low water| B`.
 
 Rules of thumb:
-- No direction letters, no codes — areas are named by what they are ("Boulder Edge",
+- No direction letters, no codes — zones are named by what they are ("Boulder Edge",
   "Drying Yard"), and every label is plain English the DM can anchor on.
-- Even an open field gets at least 2 areas (the ground + something distinct in it).
-- Water cells: banks/shores are areas; where one bank cannot be reached from the
+- Even an open field gets 2 zones (the ground + something distinct in it).
+- Water cells: banks/shores are zones; where one bank cannot be reached from the
   other, that pair is `-X->`.
-- Dungeon cells: floors/rooms are areas; sealed or collapsed routes are `-X->`.
+- Dungeon cells: floors/rooms are zones; sealed or collapsed routes are `-X->`.
+- Pick zone names that read naturally as a place ("in the Mossy Clearing"), because
+  they are reused verbatim as `location_in_cell` values by everything in the cell.
 
 Example — market cell:
 ```

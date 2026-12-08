@@ -7,7 +7,7 @@
 | name | TEXT PK | descriptive |
 | description | TEXT | look + how it moves/hunts — 1–2 sentences with a hunting tell |
 | cell | TEXT | "x,y" — the cell this monster lives in |
-| location_in_cell | TEXT | zone or group; splits encounters into separate parts of the cell |
+| location_in_cell | TEXT | a zone name from the cell's layout; splits encounters into separate zones |
 | max_hp | INTEGER | small beasts 40–80, serious threats 100–200, one boss 300+ |
 | current_hp | INTEGER | start at max_hp |
 | attack_moves | TEXT (JSON array) | → attack_moves.name; one or two |
@@ -22,7 +22,7 @@
 - **Magical in nature.** Not real animals. Mix of: fantasy-modified real creatures (a wolf with ember-fur),
   pure fantasy creatures (a small storm elemental, a moss-backed newt spirit), and occasionally
   a real animal pushed into uncanny territory (a crow with too many eyes).
-- `location_in_cell`: a zone; put groups of the same kind in one zone so they don't scatter.
+- `location_in_cell`: a zone name from the cell's layout; put groups of the same kind in one zone so they don't scatter.
 - `max_hp` tiers by ring: Ring 2–3: 40–80, Ring 4–5: 100–200, Ring 6+: 200–300, ONE boss 300+.
 - `attack_moves`: one or two existing moves whose damage matches the tier.
 - `drops`: 1–2 crafting_materials that fit the creature. These are a primary source of materials.

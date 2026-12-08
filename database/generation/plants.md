@@ -7,7 +7,7 @@
 | name | TEXT PK | descriptive ("Moonfern Thicket") |
 | description | TEXT | look + what it does in the light — 1–2 sentences |
 | cell | TEXT | "x,y" — the cell this plant grows in |
-| location_in_cell | TEXT | exact in-cell position (static thing has one true spot) |
+| location_in_cell | TEXT | a zone name from the cell's layout (the zone it grows in) |
 | harvest | TEXT (JSON array) | one entry → crafting_materials.name |
 | cooldown | INTEGER | regrow time in turns (3–8) |
 | current_cooldown | INTEGER | live counter; start at 0 |
@@ -23,7 +23,7 @@
 - `description`: what the real species looks like, with a fantasy twist. 1–2 sentences.
 - `harvest`: one crafting_material — a magical or herbal product yielded when picked.
 - If a cell has no monsters or critters, plants make up for it as the material source.
-- `location_in_cell`: exact spot ("a patch by the creek bank", "under the elm roots").
+- `location_in_cell`: a zone name from the cell's layout (the zone it grows in).
 - `cooldown`: 3–8 turns. `current_cooldown: 0`. `harvest_ready: 1`.
 
 ## Cross-References

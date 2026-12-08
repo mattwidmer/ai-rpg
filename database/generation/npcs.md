@@ -10,7 +10,7 @@
 | race | TEXT | → npc_races.name |
 | x | INTEGER | current position |
 | y | INTEGER | current position |
-| location_in_cell | TEXT | **location only** — where they are in the cell. "inside Hartwell's General Store", "center of the square", "by the creek bank". NEVER an action, posture, or activity. |
+| location_in_cell | TEXT | **location only** — one of the zone names from the cell's layout (e.g. "Market Square", "River Bank"). NEVER an action, posture, or activity. |
 | description | TEXT | looks, 1–2 sentences, distinct per npc |
 | personality | TEXT | **disposition traits only** — 3–6 adjectives/short phrases. "Quick-tongued, practical, generous." "Gruff, proud, loyal." "Quiet, observant, patient." NOT a list of actions, wants, or habits. Those belong in `idle_state` and the DM's interpretation. |
 | role | TEXT \| NULL | what they're here for ("blacksmith", "shopkeeper"); NULL for passersby |

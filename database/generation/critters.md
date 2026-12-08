@@ -18,7 +18,7 @@ There are exactly two tiers, decided by a single flag:
 | name | TEXT PK | descriptive |
 | description | TEXT | look + how it behaves around the player |
 | cell | TEXT | "x,y" — the cell this critter lives in |
-| location_in_cell | TEXT | zone or group, never an exact pin |
+| location_in_cell | TEXT | a zone name from the cell's layout, never an exact pin |
 | tameable | INTEGER | 0\|1 — 0 = display animal, 1 = companion-tier |
 | tame_requirements | TEXT \| NULL | prose — what food/technique found in the cell is needed (NULL if not tameable) |
 | tamed | INTEGER | 0\|1 — start at 0; set to 1 when claimed as a companion |

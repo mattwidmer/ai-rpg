@@ -27,9 +27,9 @@ The database starts empty — your output is the entire world, including the pla
   - movable rows (`items`, `weapons`, `armor`, `crafting_materials`): a `holder`
     field that is either an exact npc name (carried/owned) or `"x,y"` (lying on
     the floor of that cell). Every movable row is in exactly ONE place.
-- `location_in_cell` is always prose: living things (npcs, monsters, critters) get a
-  **zone or group** ("the north corner by the well", "a cluster of three"); static
-  things (buildings, plants, ground_clutter) get their **exact spot**.
+- `location_in_cell` is always a **zone name from the cell's layout** — the mermaid
+  chart in `cells.layout` defines the cell's 2–3 zones, and every entity (living or
+  static) is placed in one of them by name.
 - JSON-array fields are JSON arrays of name strings, serialized in the row.
 
 ## WORLD SCALE (default — follow exactly)
@@ -125,14 +125,14 @@ richer carry jewelry or a second blade.
 ### buildings (~75 rows)
 `description`: what it looks like from outside, 1–2 sentences with material and wear.
 `interior`: 2–4 sentences — room names, layout, who works there, what smells/sounds
-define it; this is what the player experiences entering. `location_in_cell`: exact
-spot in the cell. `owner`: the shopkeeper npc standing in that cell (NULL for
+define it; this is what the player experiences entering. `location_in_cell`: a zone
+name from the cell's layout. `owner`: the shopkeeper npc standing in that cell (NULL for
 temples, ruins, unowned shelters).
 
 ### monsters (~30 rows)
 Only in cells whose type fits. `description`: look + how it moves/hunts — 1–2
-sentences with a hunting tell. `location_in_cell`: a zone; put groups of the same
-kind in one zone so they don't scatter across the cell. `max_hp`/`current_hp`:
+sentences with a hunting tell. `location_in_cell`: a zone name from the cell's
+layout; put groups of the same kind in one zone so they don't scatter across the cell. `max_hp`/`current_hp`:
 small beasts 40–80, serious threats 100–200, a single boss-level threat 300+ (at most
 one such row in the world). `attack_moves`: one or two existing moves whose damage
 matches the tier. `drops`: 1–2 materials that fit the creature ("Warg Fang",
@@ -151,7 +151,7 @@ Two tiers by a single flag:
 
 ### plants (~130 rows)
 Per region ecology, matching terrain. `description`: look + what it does in the
-light — 1–2 sentences. `location_in_cell`: exact spot ("a thicket against the east wall").
+light — 1–2 sentences. `location_in_cell`: a zone name from the cell's layout ("East Thicket").
 `harvest`: one material that fits ("Moonfern Foliage", "Clay Shards" for mineral veins).
 `cooldown`: 3–8 turns; `current_cooldown: 0`; `harvest_ready: 1`.
 

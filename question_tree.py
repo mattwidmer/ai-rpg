@@ -22,7 +22,7 @@ Three question sheets per action turn (two on pure-narration turns):
                    without their own gate get no free pass — they fizzle with
                    an in-fiction beat instead of acting.
   ROUTE            pathways fire from the answered questions. Range gate: an
-                   npc target must exact-match the DB AND be on the same-area
+                   npc target must exact-match the DB AND be on the same-zone
                    range list; monster/critter/plant targets must exact-match
                    the DB. A miss on either routes to CLARIFY, never a guess.
   EXECUTE          engine functions activate deterministically in a fixed
@@ -143,7 +143,7 @@ def _build_cell_table_light(db, s):
     c = s["cell"]
     out = [f"Cell ({s['key']}) — {c.get('region')}, {c.get('terrain')}"]
 
-    # In-cell layout (mermaid) — areas and how they connect
+    # In-cell layout (mermaid) — zones and how they connect
     if c.get("layout"):
         out.append("\n## Cell Layout (mermaid)\n" + str(c["layout"]))
 
@@ -1031,7 +1031,7 @@ def build_write_prompt(db, snap, player_input, events, fired):
     lines += ["=== SCENE (compact) ===", context.get_compact_cell_summary(db, x, y), ""]
     layout = (snap.get("cell") or {}).get("layout")
     if layout:
-        lines += ["=== CELL LAYOUT (mermaid — the areas of this cell and how they connect) ===",
+        lines += ["=== CELL LAYOUT (mermaid — the zones of this cell and how they connect) ===",
                   str(layout), ""]
     lines += [f"=== PLAYER INPUT ===\n{player_input}"]
     return "\n".join(lines)
@@ -1250,7 +1250,7 @@ def run_turn(player_input, db):
                           f"an npc asks the player to be more specific.")
             return None
         if not in_range(who):
-            events.append(f"CLARIFY — {who} is not in the same area as the player; "
+            events.append(f"CLARIFY — {who} is not in the same zone as the player; "
                           f"the player would have to get closer first.")
             return None
         return who
@@ -1276,7 +1276,7 @@ def run_turn(player_input, db):
             row_cri = engine._get_row_by_name(db, "critters", tgt)
             if row_npc is not None and not row_npc.get("is_player"):
                 if not in_range(tgt):
-                    events.append(f"CLARIFY — {tgt} is not in the same area as the player; "
+                    events.append(f"CLARIFY — {tgt} is not in the same zone as the player; "
                                   f"the player would have to get closer first.")
                 else:
                     fired.append("COMBAT")
