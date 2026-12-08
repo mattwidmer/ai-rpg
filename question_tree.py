@@ -3,13 +3,14 @@
 
 Three question sheets per action turn (two on pure-narration turns):
 
-  SET 1            a fixed 10-question sheet: yes/no per category with exact
-                   names (npc, critter, plant, move, combat, building, item,
-                   time, quest) plus Q10 — a SECOND, separate action, which is
-                   merged into that category's answer so the rest of the
-                   pipeline sees a normal multi-name intent. The cell table
-                   prints location_in_cell for every entity so the presence
-                   and range questions can be answered.
+  SET 1            the R1 worksheet: a fixed set of routing questions, one per
+                   decision (npc, critter, plant, combat, building, item, move,
+                   time, enchant, quest), each mapped to the JSON field it
+                   fills. Every question is answered from the player's CURRENT
+                   input alone, so an entity that merely sits in the scene or in
+                   recent turns is never tagged. The cell table prints
+                   location_in_cell for every entity so presence and range can
+                   be judged.
   SET 2            keyed routing fields for every category that fired in
                    Set 1 (interaction type, exact names, move names, chase
                    pair). Names here are confirmations: one that does not
@@ -467,19 +468,27 @@ FLED_ZONE = "the far side of the cell"
 
 SET1_ENTITY_KEYS = ("npc", "critter", "plant", "combat", "building", "item")
 
-SET1_RULES = """Answer with ONLY a JSON object with exactly these keys:
+SET1_RULES = """## Routing contract
+Answer with ONLY a JSON object with exactly these keys:
 {"npc": [], "critter": [], "plant": [], "combat": [], "building": [], "item": [], "move": null, "time": false, "enchant": false, "quest": null}
+A "no" answer leaves its field empty: [] for a list, null for move/quest, false for time/enchant. Names are copied exactly from the scene — never invented. Each entity appears under exactly one key — the one whose scene section lists it. Several actions in one input are fine: list every entity under its own key."""
 
-Rules:
-- Each entity key lists the scene entities the player's input acts on — exact names copied from the scene, never invented. Use [] when the input does not act on that kind.
-- List an item only when it is the TARGET of the player's action (pick up, equip, use, drop, examine) — named directly or by pronoun. An item that merely sits in the scene, is worn or carried, or came up in a recent turn is NOT a target; leave "item" as [].
-- Each entity appears under exactly one key — the one whose scene section lists it.
-- Several actions in one input are fine: list every entity under its own key.
-- If an npc spoke last turn and the input responds to them, that IS an npc interaction.
-- "move": "N", "S", "E", or "W" when the player moves; null otherwise.
-- "time": true when the player rests, waits, or lets time pass.
-- "enchant": true when the player enchants an item — imbues it with magic, reforges it, or performs an enchantment rite.
-- "quest": {"name": "<exact quest name>", "step": <number>} when the player completes a quest step; null otherwise."""
+# R1 worksheet: every routing decision is its own question, each mapped to the
+# JSON field it fills. The model works top to bottom and answers each from the
+# player's CURRENT input alone — this is the forcing function that stops it from
+# tagging entities that merely happen to be present in the scene or recent turns.
+SET1_WORKSHEET = [
+    ("NPC",      "is the player acting on an NPC (talking, trading, threatening, inspecting)? who?",                            '"npc"'),
+    ("CRITTER",  "is the player acting on a critter (touching, pushing, shooing, chasing, taming)? which?",                     '"critter"'),
+    ("PLANT",    "is the player harvesting or interacting with a plant (picking, inspecting)? which?",                          '"plant"'),
+    ("COMBAT",   "is the player attacking, or in combat? whom?",                                                                '"combat"'),
+    ("BUILDING", "is the player entering or leaving a building? which?",                                                        '"building"'),
+    ("ITEM",     "is the player handling an item (pick up, drop, use, equip, unequip, examine)? which, and is it the target?",  '"item"'),
+    ("MOVE",     "is the player moving to another cell? which direction?",                                                      '"move": "N"/"S"/"E"/"W", else null'),
+    ("REST",     "is the player resting, waiting, or letting time pass?",                                                       '"time": true/false'),
+    ("ENCHANT",  "is the player enchanting an item (imbuing magic, reforging, an enchantment rite)?",                           '"enchant": true/false'),
+    ("QUEST",    "is the player completing a quest step? which quest, which step?",                                             '"quest": {"name": ..., "step": N}, else null'),
+]
 
 
 
@@ -501,10 +510,11 @@ def _recent_turns_block(db, limit=5):
 
 
 def build_set1_prompt(db, snap, player_input):
-    """Set 1: light context + the entity-routing JSON contract."""
+    """Set 1: light context, then the R1 worksheet of routing questions."""
     lines = [
         "You route one player action in a text RPG. Read the scene, the recent turns, "
-        "and the player's input, then answer the routing contract.",
+        "and the player's input, then work through the R1 worksheet and answer with "
+        "a single JSON object.",
         "",
         SET1_RULES,
         "",
@@ -515,7 +525,16 @@ def build_set1_prompt(db, snap, player_input):
         "## Scene",
         _build_cell_table_light(db, snap), "",
         f"## Player Input\n{player_input}",
+        "",
+        "## R1 worksheet",
+        "Answer each question from the player's CURRENT input alone. Fill a field "
+        "only when the input actually acts on that entity — never because it sits in "
+        "the scene, is worn or carried, or came up in the recent turns. (One "
+        "exception: if an NPC spoke last turn and the input responds to them, that "
+        "IS an interaction with that NPC.)",
     ]
+    for i, (label, question, field) in enumerate(SET1_WORKSHEET, 1):
+        lines.append(f"{i:2}. {label:<9} — {question}  →  {field}")
     return "\n".join(lines)
 
 
