@@ -268,7 +268,14 @@ def _build_player_line(db, s):
     inv = []
     for t in engine.HOLDABLE_TABLES:
         inv += [r[0] for r in db.execute(f"SELECT name FROM {t} WHERE holder=?", (p["name"],))]
-    moves = ", ".join(json.loads(p.get("attack_moves") or "[]")) or "none"
+    p_moves = [m.get("name", "") for m in json.loads(p.get("attack_moves") or "[]")
+               if isinstance(m, dict)]
+    if p.get("equipped_weapon"):
+        _wt, _wr = engine._find_item(db, p["equipped_weapon"])
+        if _wr is not None:
+            p_moves += [m.get("name", "") for m in json.loads(_wr.get("attack_moves") or "[]")
+                        if isinstance(m, dict)]
+    moves = ", ".join(n for n in p_moves if n) or "none"
     spells = ", ".join(json.loads(p.get("spells_known") or "[]")) or "none"
     return (f"YOU ({p['name']}) — HP {p.get('current_hp')}, MP {p.get('current_mp')}, gold {p.get('gold')}, "
             f"agility {p.get('agility')}, weapon {p.get('equipped_weapon') or 'none'}, armor {armor}, "
@@ -355,7 +362,7 @@ def _extract_names(value):
 # narration material, not notices.
 _NOTICE_PREFIXES = ("TAMED", "KILL", "QUEST COMPLETE", "STEP DONE", "REVEAL",
                     "HARVESTED", "EQUIPPED", "CONSUMED", "SOLD", "DROPPED",
-                    "Moved ")
+                    "ENCHANTED", "CONFIRM REQUIRED", "Moved ")
 
 
 def _extract_notice(result):
@@ -406,8 +413,11 @@ def resolve_name(db, kind, value):
     """Resolve a name-kind answer to its row. Returns (ok, row_or_None)."""
     if not value:
         return False, None
+    if kind == "move":
+        # moves are embedded per-combatant now; validation lives in the caller
+        return False, None
     table = {"npc": "npcs", "building": "buildings", "spell": "spells",
-             "move": "attack_moves", "plant": "plants"}.get(kind)
+             "plant": "plants"}.get(kind)
     if table:
         row = engine._get_row_by_name(db, table, value)
         return row is not None, row
@@ -456,7 +466,7 @@ FLED_ZONE = "the far side of the cell"
 SET1_ENTITY_KEYS = ("npc", "critter", "plant", "combat", "building", "item")
 
 SET1_RULES = """Answer with ONLY a JSON object with exactly these keys:
-{"npc": [], "critter": [], "plant": [], "combat": [], "building": [], "item": [], "move": null, "time": false, "quest": null}
+{"npc": [], "critter": [], "plant": [], "combat": [], "building": [], "item": [], "move": null, "time": false, "enchant": false, "quest": null}
 
 Rules:
 - Each entity key lists the scene entities the player's input acts on — exact names copied from the scene, never invented. Use [] when the input does not act on that kind.
@@ -465,6 +475,7 @@ Rules:
 - If an npc spoke last turn and the input responds to them, that IS an npc interaction.
 - "move": "N", "S", "E", or "W" when the player moves; null otherwise.
 - "time": true when the player rests, waits, or lets time pass.
+- "enchant": true when the player enchants an item — imbues it with magic, reforges it, or performs an enchantment rite.
 - "quest": {"name": "<exact quest name>", "step": <number>} when the player completes a quest step; null otherwise."""
 
 
@@ -547,6 +558,7 @@ def _normalize_set1(obj):
             errors.append(f"'move' must be N, S, E, W, or null (got {move!r})")
             move = None
     resting = bool(obj.get("time"))
+    enchanting = bool(obj.get("enchant"))
     quest = obj.get("quest")
     if quest is not None:
         if not isinstance(quest, dict) or not str(quest.get("name") or "").strip():
@@ -555,7 +567,7 @@ def _normalize_set1(obj):
         else:
             quest = {"name": str(quest["name"]).strip(),
                      "step": str(quest.get("step", "")).strip()}
-    return names, move, resting, quest, errors
+    return names, move, resting, enchanting, quest, errors
 
 
 def _run_set1(db, snap, player_input):
@@ -574,7 +586,7 @@ def _run_set1(db, snap, player_input):
         obj, err = _extract_json(reply_text)
         if obj is None:
             return None, err
-        names, move, resting, quest, errors = _normalize_set1(obj)
+        names, move, resting, enchanting, quest, errors = _normalize_set1(obj)
         unknown = []
         for key in SET1_ENTITY_KEYS:
             good = []
@@ -588,11 +600,12 @@ def _run_set1(db, snap, player_input):
         if unknown:
             errors.append("unknown entity names: " + ", ".join(unknown)
                           + " — use only names listed in the scene, or []")
-        empty = not any(names.values()) and not move and not resting and not quest
+        empty = (not any(names.values()) and not move and not resting
+                 and not enchanting and not quest)
         if empty and any(nm.lower() in low_input for nm in allowed):
             errors.append("every answer is empty, but the input names an entity "
                           "from the scene — re-read the scene and the input")
-        return (names, move, resting, quest), ("; ".join(errors) if errors else None)
+        return (names, move, resting, enchanting, quest), ("; ".join(errors) if errors else None)
 
     result, err = None, None
     for attempt_number in range(2):
@@ -610,12 +623,13 @@ def _run_set1(db, snap, player_input):
     if result is None:
         raise StageFailed("Set 1 unparseable after retry")
 
-    names, move, resting, quest = result
+    names, move, resting, enchanting, quest = result
     s1 = {}
     for key in SET1_ENTITY_KEYS:
         s1[key] = "y;" + ";".join(names[key]) if names[key] else ""
     s1["move"] = f"y;{move}" if move else ""
     s1["time"] = "y" if resting else ""
+    s1["enchant"] = "y" if enchanting else ""
     s1["quest"] = f"y;{quest['name']};{quest['step']}" if quest else ""
     print(f"[question_tree] SET1: {json.dumps(s1)}", file=sys.stderr)
     return s1
@@ -636,7 +650,16 @@ SET2_CATEGORY_SCHEMA = {
     "move":     '{"chasing": true | false, "chaser": "<exact name or null>", "chasee": "<exact name or null>"}',
     "time":     '{"duration": "a short phrase"}',
     "quest":    '{"done": true | false, "how": "a few words"}',
+    "enchant":  '{"item": "<exact name of the item being enchanted>", "new-name": "<new name, or null to keep the current one>", "new-description": "<1-2 sentences describing the enchanted item>", "enchantment-damage": <integer damage bonus for weapons, or null>, "stat-bonuses": {"<stat>": <integer>, ...}, "overwrite": true | false}',
 }
+
+ENCHANT_GUIDELINES = """Enchantment guidelines (for the "enchant" category):
+- item: the exact name of an item the player carries, wears, or has on the ground in this cell.
+- new-name: an evocative name fitting the enchantment's theme. It may keep the item's base noun (an enchanted shortsword may still be called a shortsword) or rename it outright. No numbers, no "+", no stat words like "strong" or "greater".
+- new-description: 1-2 sentences of physical description of the enchanted item — what visibly changed (a glow, an etching, a color, a cold or warm touch). No numbers or stats in the description.
+- enchantment-damage: weapons only; null for anything else. How much extra damage the enchantment adds: 1-3 for a minor enchantment, 4-6 for a major one. 0 means the damage does not change.
+- stat-bonuses: an object mapping stat names to integers, chosen to fit the item's kind: weapons suit strength or agility; armor suits fortitude, vitality, or damage_reduction; tools and trinkets suit their use (arcana for a casting focus, charisma for a showpiece). Keep each value modest — usually 1 to 3.
+- overwrite: true only when the item is already enchanted AND the player has explicitly confirmed overwriting the old enchantment. Otherwise false."""
 
 SET2_RULES = """Rules:
 - Include one key per fired category, using exactly the shapes above — no other keys.
@@ -650,7 +673,7 @@ def build_set2_prompt(db, snap, player_input, s1):
     """Set 2: one JSON category object per category that fired in Set 1.
     Returns (prompt, active_categories) or (None, []) on narration turns."""
     active = [key for key in SET1_ENTITY_KEYS if s1.get(key)]
-    for key in ("move", "time", "quest"):
+    for key in ("move", "time", "quest", "enchant"):
         if s1.get(key):
             active.append(key)
     if not active:
@@ -664,8 +687,10 @@ def build_set2_prompt(db, snap, player_input, s1):
     ]
     for key in active:
         lines.append(f'- "{key}": {SET2_CATEGORY_SCHEMA[key]}')
-    lines += ["", SET2_RULES, "",
-              "## Scene",
+    lines += ["", SET2_RULES, ""]
+    if "enchant" in active:
+        lines += [ENCHANT_GUIDELINES, ""]
+    lines += ["## Scene",
               _build_cell_table_light(db, snap), "",
               "## Player",
               _build_player_line(db, snap), "",
@@ -676,7 +701,7 @@ def build_set2_prompt(db, snap, player_input, s1):
     return "\n".join(lines), active
 
 
-def _parse_set2(obj, active, snap):
+def _parse_set2(db, obj, active, snap):
     """Set 2 JSON -> flat legacy-key dict + error string (or None).
 
     Chase names are canonicalized against the scene; unknown ones are errors
@@ -730,7 +755,52 @@ def _parse_set2(obj, active, snap):
         quest = section("quest")
         s2["quest.done"] = bool(quest.get("done"))
         s2["quest.how"] = str(quest.get("how") or "").strip()
+    if "enchant" in active:
+        ench = section("enchant")
+        item = str(ench.get("item") or "").strip()
+        table, row = engine._find_item(db, item) if item else (None, None)
+        if row is None:
+            errors.append(f"'{item or '?'}' is not a known item — the enchantment "
+                          f"needs the exact name of a real item")
+        elif not _enchant_target_reachable(db, snap, row, item):
+            # real item, but not something the player can enchant right now
+            s2["enchant.dropped"] = (f"{row['name']} is not something the player "
+                                     f"carries, wears, or has in this cell")
+        else:
+            stats = ench.get("stat-bonuses")
+            if not isinstance(stats, dict):
+                stats = {}
+            clean_stats = {}
+            for k, v in stats.items():
+                try:
+                    clean_stats[str(k).strip()] = int(v)
+                except (TypeError, ValueError):
+                    errors.append(f"stat bonus '{k}' must be a whole number")
+            dmg = ench.get("enchantment-damage")
+            if dmg is not None:
+                try:
+                    dmg = int(dmg)
+                except (TypeError, ValueError):
+                    errors.append("'enchantment-damage' must be a whole number or null")
+                    dmg = None
+            s2["enchant.data"] = {
+                "item": row["name"],
+                "new-name": str(ench.get("new-name") or "").strip() or None,
+                "new-description": str(ench.get("new-description") or "").strip() or None,
+                "damage": dmg,
+                "stat-bonuses": clean_stats,
+                "overwrite": bool(ench.get("overwrite")),
+            }
     return s2, ("; ".join(errors) if errors else None)
+
+
+def _enchant_target_reachable(db, snap, row, item_name):
+    """True when the player carries, wears, or has the item on the ground here."""
+    p = snap["player"]
+    holder = str(row.get("holder") or "")
+    if holder == p["name"] or holder == snap["key"]:
+        return True
+    return any((p.get(col) or "") == item_name for col in engine.SLOT_COLUMNS)
 
 
 
@@ -781,7 +851,8 @@ def build_set3_fields(pathway, db, snap, target):
                 table = t
                 break
         if row is not None and table == "monsters":
-            emoves = json.loads(row.get("attack_moves") or "[]")
+            emoves = [m.get("name") for m in engine._combatant_moves(db, target, row)
+                      if m.get("name")]
             value("enemy.move",
                   f"With which of its moves does {target} strike? "
                   f"(exact name from: {', '.join(emoves) or 'none'}; if none fits: first)")
@@ -1004,7 +1075,7 @@ def run_turn(player_input, db):
     s2 = {}
     if s2_prompt is not None:
         s2 = _call_stage_json(s2_prompt,
-                              lambda obj: _parse_set2(obj, s2_active, snap), "Set 2")
+                              lambda obj: _parse_set2(db, obj, s2_active, snap), "Set 2")
         print(f"[question_tree] SET2: {json.dumps(s2)}", file=sys.stderr)
 
     # === Map Set 1+2 into the executor-compatible dict `a` ===
@@ -1049,6 +1120,16 @@ def run_turn(player_input, db):
         a["attack"] = "y;" + s1["combat"][2:]
         if s2.get("combat.move"):
             a["attack.move"] = s2["combat.move"]
+
+    # Enchantment → item + new values, both from Set 2
+    if s1.get("enchant"):
+        data = s2.get("enchant.data")
+        if data:
+            a["enchant"] = "y;" + data["item"]
+            a["enchant.data"] = data
+        else:
+            events.append(f"CLARIFY — {s2.get('enchant.dropped') or 'no item was named'}; "
+                          f"the enchantment does not happen.")
 
     # Chase from Set 2 (if move was active)
     if s2.get("move.chasing"):
@@ -1213,6 +1294,8 @@ def run_turn(player_input, db):
                 fired.append("TAME")
     if _parse_affirmation(a.get("quest-step")) is True:
         fired.append("QUEST")
+    if _parse_affirmation(a.get("enchant")) is True:
+        fired.append("ENCHANT")
     if _parse_affirmation(a.get("inspect")) is True:
         names = _extract_names(a.get("inspect"))
         if names and (resolve_name(db, "any-entity", names[0])[0]
@@ -1244,7 +1327,7 @@ def run_turn(player_input, db):
     # EXECUTE — deterministic tool activation in fixed order
     PATHWAY_ORDER = ["TIME", "MOVE", "CHASE", "COMBAT", "DE-ESCALATE", "THREATEN",
                      "TALK", "TRADE", "BUILDING", "HARVEST", "TAME",
-                     "QUEST", "INSPECT", "ITEM"]
+                     "QUEST", "INSPECT", "ENCHANT", "ITEM"]
     calls = []
     enemy_retal = None             # COMBAT retaliation state, executed post-loop
     gate_reasons = {}              # DEBUG: key -> the model's inline reason
@@ -1296,8 +1379,7 @@ def run_turn(player_input, db):
             move_or_spell = v2("attack.move") or str(a.get("attack.move", "")).strip()
             if not move_or_spell or move_or_spell.lower() == "first":
                 # unspecified / "first" -> the player's first named attack move
-                p_row = engine._get_row_by_name(db, "npcs", p_name)
-                pmoves = [str(m) for m in json.loads(p_row.get("attack_moves") or "[]")] if p_row else []
+                pmoves = [m.get("name") for m in engine._combatant_moves(db, p_name)]
                 move_or_spell = pmoves[0] if pmoves else ""
             ok, why = _parse_gate_answer(v2("attack.landed"))
             gate_reasons["attack.landed"] = why
@@ -1313,7 +1395,8 @@ def run_turn(player_input, db):
                 events.append(f"engine -> the blow does not land; {', '.join(tgts)} are not hit."
                               + (f" Model's reason: {why}." if why else ""))
                 continue
-            ok_move, move_row = resolve_name(db, "move", move_or_spell)
+            ok_move = any(m.get("name") == move_or_spell
+                          for m in engine._combatant_moves(db, p_name))
             ok_spell, spell_row = resolve_name(db, "spell", move_or_spell)
             if not ok_move and not ok_spell:
                 events.append(f"CLARIFY — '{move_or_spell}' is not a known attack move or spell.")
@@ -1527,6 +1610,16 @@ def run_turn(player_input, db):
                         calls.append({"fn": engine.move_item, "args": {"item": n,
                                                                     "from": p_name, "to": snap["key"]}})
                 # None — ambiguous beat; the writer narrates it from the prose
+        elif pw == "ENCHANT":
+            data = a.get("enchant.data") or {}
+            calls.append({"fn": engine.enchant_item, "args": {
+                "item": data.get("item"),
+                "new_name": data.get("new-name"),
+                "new_description": data.get("new-description"),
+                "enchantment_damage": data.get("damage"),
+                "stat_bonuses": data.get("stat-bonuses") or None,
+                "confirm": bool(data.get("overwrite")),
+            }})
     if gate_reasons:
         print(f"[question_tree] R2 GATE REASONS: {json.dumps(gate_reasons)}", file=sys.stderr)
 
@@ -1564,7 +1657,8 @@ def run_turn(player_input, db):
             if et_row is not None:
                 break
         if et_row is not None and (et_row.get("current_hp") or 0) > 0:
-            emoves = [str(m) for m in json.loads(et_row.get("attack_moves") or "[]")]
+            emoves = [m.get("name") for m in engine._combatant_moves(db, et_name, et_row)
+                      if m.get("name")]
             pick = str(enemy_retal["move"] or "").strip()
             if not pick or pick.lower() == "first" or pick not in emoves:
                 pick = emoves[0] if emoves else ""        # deterministic leniency

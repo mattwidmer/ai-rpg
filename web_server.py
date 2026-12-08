@@ -72,7 +72,8 @@ def build_state(db, include_all_cells=False):
         cols = [d[0] for d in cur.description]
         for r in cur:
             row = dict(zip(cols, r))
-            row["enchantments"] = jfield(row, "enchantments")
+            row["stat_bonuses"] = jfield(row, "stat_bonuses")
+            row["enchanted"] = row.get("enchanted") or 0
             row["table"] = table
             inventory.append(row)
 
@@ -83,7 +84,8 @@ def build_state(db, include_all_cells=False):
         if r is not None:
             spells.append(dict(r))
 
-    # active enchantment effects from everything equipped
+    # active enchantment effects from everything equipped: each item's own
+    # enchantment_damage column and stat_bonuses dict
     effects = []
     equipped = [p.get(k) for k in ("equipped_weapon",
                                    "armor_head", "armor_chest", "armor_shoulders",
@@ -97,13 +99,12 @@ def build_state(db, include_all_cells=False):
         if found is None:
             continue
         _, irow = found
-        for en_name in jfield(irow, "enchantments"):
-            er = db.execute("SELECT * FROM enchantments WHERE name=?",
-                            (en_name,)).fetchone()
-            if er is not None:
-                e = dict(er)
-                e["item"] = item_name
-                effects.append(e)
+        if not (irow.get("enchanted") or 0):
+            continue
+        e = {"item": item_name,
+             "enchantment_damage": irow.get("enchantment_damage") or 0,
+             "stat_bonuses": jfield(irow, "stat_bonuses")}
+        effects.append(e)
 
     if include_all_cells:
         rows = db.execute("SELECT * FROM cells ORDER BY y, x").fetchall()
@@ -156,8 +157,6 @@ def build_state(db, include_all_cells=False):
         },
         "cell_summary": context.get_compact_cell_summary(db, x, y),
         "cells": cells,
-        "enchantments": [dict(e) for e in db.execute(
-            "SELECT * FROM enchantments ORDER BY name")],
         "turns": turns,
     }
 

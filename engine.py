@@ -17,6 +17,7 @@ import random
 import re
 import sqlite3
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -105,53 +106,50 @@ def _get_field(row, key, default=None):
     except (IndexError, KeyError):
         return default
 
-def _list_item_enchantments(db, item_name):
-    """Return list of enchantment rows attached to an item."""
+def _item_stat_bonuses(db, item_name):
+    """Parsed stat_bonuses dict of an item row ({} when none)."""
     table, row = _find_item(db, item_name)
     if row is None:
-        return []
-    out = []
-    for en_name in _get_json_list(row, "enchantments"):
-        en_row = _get_row_by_name(db, "enchantments", en_name)
-        if en_row is not None:
-            out.append(en_row)
-    return out
+        return {}
+    raw = _get_field(row, "stat_bonuses")
+    try:
+        val = json.loads(raw) if isinstance(raw, str) and raw.strip() else (raw or {})
+    except (ValueError, TypeError):
+        return {}
+    return val if isinstance(val, dict) else {}
 
 
 def _get_equipment_stat_bonus(db, npc_row, stat_name):
-    """Sum a stat bonus from all equipped items' enchantments."""
+    """Sum a stat bonus from all equipped items' own stat_bonuses."""
     total = 0
     for col in SLOT_COLUMNS:
         item_name = _get_field(npc_row, col)
         if not item_name:
             continue
-        for en in _list_item_enchantments(db, item_name):
-            v = en.get(stat_name)
-            if v:
-                total += v
+        v = _item_stat_bonuses(db, item_name).get(stat_name)
+        if v:
+            total += int(v)
     return total
 
 
 def _get_effective_stat(db, npc_row, stat_name):
-    """Base stat + equipment enchantment bonuses."""
+    """Base stat + equipment bonuses."""
     return (_get_field(npc_row, stat_name) or 0) + _get_equipment_stat_bonus(db, npc_row, stat_name)
 
 
 def _get_weapon_damage_bonus(db, npc_row):
-    """Flat damage bonus from the equipped weapon's enchantments."""
+    """Flat damage bonus from the equipped weapon's enchantment_damage column."""
     weapon_name = _get_field(npc_row, "equipped_weapon")
     if not weapon_name:
         return 0
-    total = 0
-    for en in _list_item_enchantments(db, weapon_name):
-        v = en.get("damage")
-        if v:
-            total += v
-    return total
+    table, row = _find_item(db, weapon_name)
+    if row is None or table != "weapons":
+        return 0
+    return _get_field(row, "enchantment_damage") or 0
 
 
 def _get_armor_damage_reduction(db, npc_row):
-    """Total percentage damage reduction from equipped armor + defense enchantments."""
+    """Total percentage damage reduction from equipped armor rows."""
     total = 0
     for slot in ARMOR_SLOTS:
         item_name = _get_field(npc_row, f"armor_{slot}")
@@ -161,24 +159,22 @@ def _get_armor_damage_reduction(db, npc_row):
         if row is None or table != "armor":
             continue
         total += (_get_field(row, "damage_reduction") or 0)
-        for en in _list_item_enchantments(db, item_name):
-            v = en.get("defense")
-            if v:
-                total += v
+        dr = _item_stat_bonuses(db, item_name).get("damage_reduction")
+        if dr:
+            total += int(dr)
     return total
 
 
 def _get_speed_bonus(db, npc_row):
-    """Speed bonus from equipped items' enchantments (adds to agility for dodge)."""
+    """Speed bonus from equipped items (adds to agility for dodge)."""
     total = 0
     for col in SLOT_COLUMNS:
         item_name = _get_field(npc_row, col)
         if not item_name:
             continue
-        for en in _list_item_enchantments(db, item_name):
-            v = en.get("speed")
-            if v:
-                total += v
+        v = _item_stat_bonuses(db, item_name).get("speed")
+        if v:
+            total += int(v)
     return total
 
 
@@ -462,6 +458,84 @@ def mark_npc_known(db, **args):
 # --- combat — npcs, monsters, spells------------------------------------
 
 
+def _combatant_moves(db, attacker, arow=None):
+    """The move dicts a combatant can use: their own embedded attack_moves
+    plus, for NPCs holding a weapon, that weapon's embedded moves."""
+    if arow is None:
+        arow = _get_row_by_name(db, "npcs", attacker)
+    moves = list(_get_json_list(arow, "attack_moves"))
+    if arow.get("equipped_weapon"):
+        wtable, wrow = _find_item(db, arow["equipped_weapon"])
+        if wrow is not None and wtable == "weapons":
+            moves.extend(_get_json_list(wrow, "attack_moves"))
+    return [m for m in moves if isinstance(m, dict) and m.get("name")]
+
+
+def enchant_item(db, item, new_name=None, new_description=None,
+                 enchantment_damage=None, stat_bonuses=None, confirm=False):
+    """Apply an enchantment directly to an item row.
+
+    Saves a backup of the old row to item_backups first, then writes the new
+    name, description, enchantment_damage (weapons), and stat_bonuses.
+    Overwriting an existing enchantment requires confirm=True — otherwise the
+    engine asks the player to confirm and changes nothing.
+    """
+    table, row = _find_item(db, item)
+    if row is None:
+        return f"No item named '{item}' anywhere."
+    old_name = row["name"]
+    already = row.get("enchanted")
+
+    if already and not confirm:
+        return (f"CONFIRM REQUIRED — {old_name} is already enchanted. "
+                f"Enchanting it again overwrites the old enchantment; its current "
+                f"values are kept in the backup record. Ask the player to confirm "
+                f"the overwrite before trying again.")
+
+    # uniqueness check when renaming
+    if new_name and new_name != old_name:
+        ntable, nrow = _find_item(db, new_name)
+        if nrow is not None:
+            return f"An item named '{new_name}' already exists — the enchantment needs an unused name."
+
+    backup = {k: row[k] for k in row.keys()}
+    db.execute(
+        "INSERT INTO item_backups (ts, item_table, item_name, old_row, note) VALUES (?, ?, ?, ?, ?)",
+        (time.strftime("%Y-%m-%dT%H:%M:%S"), table, old_name,
+         json.dumps(backup), "enchantment overwrite" if already else "first enchantment"))
+
+    sets, vals = [], []
+    if new_name and new_name != old_name:
+        sets.append("name=?"); vals.append(new_name)
+    if new_description:
+        sets.append("description=?"); vals.append(new_description)
+    if table == "weapons":
+        sets.append("enchantment_damage=?")
+        vals.append(int(enchantment_damage) if enchantment_damage is not None else 0)
+    if stat_bonuses is not None:
+        if not isinstance(stat_bonuses, dict):
+            return "stat_bonuses must be an object like {\"strength\": 2}."
+        clean = {k: int(v) for k, v in stat_bonuses.items()}
+        sets.append("stat_bonuses=?"); vals.append(json.dumps(clean))
+    sets.append("enchanted=1")
+    db.execute(f"UPDATE {table} SET {', '.join(sets)} WHERE name=?", (*vals, old_name))
+
+    # keep equipment references pointing at the renamed item
+    if new_name and new_name != old_name:
+        slot_cols = ", ".join(SLOT_COLUMNS)
+        for nrow in db.execute(f"SELECT name, {slot_cols} FROM npcs").fetchall():
+            nname, slots = nrow[0], nrow[1:]
+            slot_updates = {c: new_name for c, v in zip(SLOT_COLUMNS, slots)
+                            if (v or "") == old_name}
+            if slot_updates:
+                setclause = ", ".join(f"{c}=?" for c in slot_updates)
+                db.execute(f"UPDATE npcs SET {setclause} WHERE name=?",
+                           (*slot_updates.values(), nname))
+
+    shown = new_name if new_name and new_name != old_name else old_name
+    return f"ENCHANTED — {shown} was enchanted!"
+
+
 def attack(db, **args):
     attacker, arow = _find_combatant(db, str(args.get("attacker", "")).strip())
     # Critters are display animals or companions — never combatants.
@@ -478,10 +552,11 @@ def attack(db, **args):
         return f"No combatant named '{args.get('attacker')}'."
     if target is None:
         return f"No combatant named '{args.get('target')}'."
-    moves = [str(m) for m in _get_json_list(arow, "attack_moves")]
-    move_row = _get_row_by_name(db, "attack_moves", move_name)
-    if move_row is None or move_name not in moves:
-        return f"'{move_name}' is not one of {arow['name']}'s attack_moves: {moves}."
+    moves = _combatant_moves(db, attacker, arow)
+    move_row = next((m for m in moves if m.get("name") == move_name), None)
+    if move_row is None:
+        names = [m.get("name") for m in moves]
+        return (f"'{move_name}' is not one of {arow['name']}'s moves: {names}.")
     dodge = _get_dodge_percent(db, trow, target)
     if random.randint(1, 100) <= dodge:
         return f"DODGED — {trow['name']} avoids {move_name} ({dodge}% chance)."
@@ -832,6 +907,7 @@ FUNCTIONS = {
     "relocate_npc": relocate_npc,
     "mark_npc_known": mark_npc_known,
     "attack": attack,
+    "enchant_item": enchant_item,
     "cast_spell": cast_spell,
     "tame_critter": tame_critter,
     "resolve_chase": resolve_chase,

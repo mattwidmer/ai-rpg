@@ -158,14 +158,12 @@ document.addEventListener("mousemove", e => {
 });
 
 // --- rendering ---------------------------------------------------------------
-function enchantDetail(name) {
-  const en = (state.enchantments || []).find(e => e.name === name);
-  if (!en) return esc(name);
-  const mods = Object.entries(en)
-    .filter(([k]) => ["damage","defense","speed","vitality","strength","wisdom",
-                      "fortitude","arcana","agility","charisma"].includes(k) && en[k])
-    .map(([k, v]) => `+${v} ${k}`).join(", ");
-  return `<b>${esc(en.name)}</b> — ${mods}<br>${esc(en.description)}`;
+function enchantMods(it) {
+  const mods = [];
+  if (it.enchantment_damage) mods.push(`+${it.enchantment_damage} damage`);
+  for (const [k, v] of Object.entries(it.stat_bonuses || {}))
+    if (v) mods.push(`+${v} ${k}`);
+  return mods.join(", ");
 }
 
 function itemTip(it) {
@@ -173,11 +171,16 @@ function itemTip(it) {
   if (it.value != null) h += `\nValue: ${it.value}g`;
   if (it.slot) h += `\nSlot: ${it.slot}`;
   if (it.damage_reduction != null) h += `\nDamage reduction: ${it.damage_reduction}%`;
-  if (Array.isArray(it.attack_moves) && it.attack_moves.length)
-    h += `\nMoves: ${it.attack_moves.join(", ")}`;
+  let mv = it.attack_moves;
+  if (typeof mv === "string") { try { mv = JSON.parse(mv); } catch { mv = []; } }
+  if (Array.isArray(mv) && mv.length)
+    h += `\nMoves: ${mv.map(m => typeof m === "string" ? m : m.name).filter(Boolean).join(", ")}`;
   if (it.effect) h += `\nEffect: ${esc(it.effect)}`;
-  if (Array.isArray(it.enchantments) && it.enchantments.length)
-    h += `\nEnchantments:\n${it.enchantments.map(enchantDetail).join("\n")}`;
+  if (it.enchanted) {
+    h += `\nEnchanted item`;
+    const mods = enchantMods(it);
+    if (mods) h += `: ${mods}`;
+  }
   return h;
 }
 
@@ -203,8 +206,8 @@ function renderPlayer() {
   TIP["stat-hp"] = "Current / maximum hit points. At 0 you are defeated.";
   TIP["stat-mp"] = "Current / maximum magic points, spent on spells.";
   TIP["stat-dodge"] = STAT_TIPS.agility;
-  TIP["stat-wpn"] = "Flat damage added to every attack, from your weapon's enchantments.";
-  TIP["stat-arm"] = "Percent of incoming damage absorbed by armor + defense enchantments (with FORT, capped at 80%).";
+  TIP["stat-wpn"] = "Flat damage added to your attacks, from your equipped weapon's enchantment.";
+  TIP["stat-arm"] = "Percent of incoming damage absorbed by your armor (with FORT, capped at 80%).";
 
   document.getElementById("stats").innerHTML = Object.entries(p.stats)
     .map(([k, v]) => {
@@ -231,17 +234,14 @@ function renderPlayer() {
       }).join("")
     : "<li>none</li>";
 
-  // current effects: enchantments from equipment (+ future potion/debuff rows)
+  // current effects: enchantments on equipped items (+ future potion/debuff rows)
   const effs = p.effects || [];
   let eh = "";
   for (const e of effs) {
-    const key = "eff:" + e.item + ":" + e.name;
-    TIP[key] = `<b>${esc(e.name)}</b> on ${esc(e.item)}<br>${esc(e.description || "")}`;
-    const mods = Object.entries(e).filter(([k, v]) =>
-      ["damage","defense","speed","vitality","strength","wisdom",
-       "fortitude","arcana","agility","charisma"].includes(k) && v)
-      .map(([k, v]) => `+${v} ${k}`).join(", ");
-    eh += `<li class="tip" data-tipkey="${esc(key)}">${esc(e.name)} — ${mods}</li>`;
+    const key = "eff:" + e.item;
+    const mods = enchantMods(e);
+    TIP[key] = `<b>${esc(e.item)}</b> — enchantment${mods ? ": " + mods : ""}`;
+    eh += `<li class="tip" data-tipkey="${esc(key)}">${esc(e.item)}${mods ? " — " + mods : ""}</li>`;
   }
   if (!eh) eh = "<li>none</li>";
   eh += `<li style="color:var(--dim);list-style:none">potions: none · debuffs: none</li>`;
