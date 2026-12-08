@@ -1,5 +1,14 @@
 # WORLD GENERATION INSTRUCTIONS
 
+> **SUPERSEDED — historical reference only.** This document specifies the original
+> 49-cell prototype world and the retired catalog design (an `enchantments` table and
+> an `attack_moves` table). The shipped world is **2,025 cells across 9 regions** —
+> `world.db` and `world_theme.md` are the source of truth. Attack moves are now
+> embedded JSON on each row (see `attack_moves.md`), and enchanting happens in play,
+> never at generation time. The current generation reference is **`generation_readme.md`**
+> plus the per-table docs (`<table>.md`) and `schema.sql` / `schema_design.json`.
+> Do not generate against this file.
+
 Read this together with `schema_design.json`. You will produce the **complete world**
 of a text-based RPG as data. The schema defines every field; these instructions
 define what to put in them, how many rows to make, and how the tables must interlock.

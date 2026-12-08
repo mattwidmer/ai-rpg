@@ -57,7 +57,7 @@ CREATE TABLE npcs (
     current_hp       INTEGER,            -- start at max HP (100 + 10*vitality)
     current_mp       INTEGER,            -- start at max MP (100 + 10*arcana)
     gold             INTEGER,
-    attack_moves     TEXT NOT NULL DEFAULT '[]',   -- JSON array of → attack_moves.name
+    attack_moves     TEXT NOT NULL DEFAULT '[]',   -- JSON array of embedded move objects {name, description, damage}
     spells_known     TEXT NOT NULL DEFAULT '[]',   -- JSON array of names → spells
     equipped_weapon  TEXT,               -- → weapons.name | NULL
     armor_head       TEXT,               -- → armor.name | NULL
@@ -73,14 +73,15 @@ CREATE TABLE npcs (
     face             TEXT
 );
 
--- items — made/usable things: tools, treasure, jewelry, clothing. An enchantment's effect is data on the enchantments row, not here.
+-- items — made/usable things: tools, treasure, jewelry, clothing. Enchanting writes onto the item row itself (stat_bonuses + enchanted); the pre-enchantment row is preserved in item_backups.
 CREATE TABLE items (
     name          TEXT PRIMARY KEY,      -- duplicates numbered ("Iron Shortsword 1")
     description   TEXT,                  -- what it looks like
     value         INTEGER,              -- int — gold
     slot          TEXT,                  -- jewelry slot: necklace | ring | bracelet | face; NULL for non-jewelry
-    enchantments  TEXT NOT NULL DEFAULT '[]',   -- JSON array of → enchantments.name, empty list = unenchanted
-    holder        TEXT                   -- "npc_name" or "x,y" — in exactly one person's keeping OR on the ground in one cell
+    holder        TEXT,                  -- "npc_name" or "x,y" — in exactly one person's keeping OR on the ground in one cell
+    stat_bonuses  TEXT NOT NULL DEFAULT '{}',   -- JSON object {stat: bonus} written by enchanting; {} = none
+    enchanted     INTEGER NOT NULL DEFAULT 0    -- 0|1 — set when an enchantment has been written onto this row
 );
 
 -- buildings — enterable structures
@@ -89,7 +90,7 @@ CREATE TABLE buildings (
     description  TEXT,                  -- what it looks like FROM OUTSIDE
     interior     TEXT,                  -- what you see/experience WHEN YOU'RE INSIDE (rooms, layout, who works there)
     cell         TEXT,                  -- "x,y" — the cell this building sits in
-    location_in_cell TEXT,              -- exact in-cell position — a static thing has one true spot
+    location_in_cell TEXT,              -- a zone name from the cell's layout
     owner        TEXT                   -- → npcs.name | NULL
 );
 
@@ -134,22 +135,6 @@ CREATE TABLE weather (
     region       TEXT                   -- → regions.name — the region this weather can appear in
 );
 
--- enchantments — added powers given to items (jewelry), weapons, and armor; power lives in the prose, stat modifiers tacked on only if it fits; held in lists by items/weapons/armor
-CREATE TABLE enchantments (
-    name         TEXT PRIMARY KEY,      -- "attack_boost", "lesser_sturdiness"
-    description  TEXT,                  -- what it looks like on the object + as it activates — the power lives here in prose
-    damage       INTEGER,              -- weapons: 1-50 added to normal attacks (most 1-15, legendary up to 50) | NULL
-    defense      INTEGER,              -- armor: 1-50 added to normal armor (most 1-15, legendary up to 50) | NULL
-    speed        INTEGER,              -- boots with speed enchantments / heavy armor with lightness; 1-5 | NULL
-    vitality     INTEGER,              -- jewelry; 1-5 | NULL
-    strength     INTEGER,              -- jewelry; 1-5 | NULL
-    wisdom       INTEGER,              -- jewelry; 1-5 | NULL
-    fortitude    INTEGER,              -- jewelry; 1-5 | NULL
-    arcana       INTEGER,              -- jewelry; 1-5 | NULL
-    agility      INTEGER,              -- jewelry; 1-5 | NULL
-    charisma     INTEGER               -- jewelry; 1-5 | NULL
-);
-
 -- spells — one table for every spell; the true power lives in the description (referenced by the DM whenever cast); damage optional — NULL for non-attack spells
 CREATE TABLE spells (
     name         TEXT PRIMARY KEY,      -- "Magic Arrow", "Levitate"
@@ -164,19 +149,22 @@ CREATE TABLE armor (
     description        TEXT,               -- what it looks like
     value              INTEGER,            -- int — gold
     slot               TEXT,               -- the armor slot it fits: head | chest | shoulders | arms | hands | legs | feet
-    enchantments       TEXT NOT NULL DEFAULT '[]',   -- JSON array of → enchantments.name, empty list = unenchanted
     damage_reduction   INTEGER,            -- % of incoming damage absorbed (same shape as the fortitude bracket)
-    holder             TEXT               -- "npc_name" or "x,y" — same one-place rule as items
+    holder             TEXT,               -- "npc_name" or "x,y" — same one-place rule as items
+    stat_bonuses       TEXT NOT NULL DEFAULT '{}',   -- JSON object {stat: bonus} written by enchanting; {} = none
+    enchanted          INTEGER NOT NULL DEFAULT 0    -- 0|1 — set when an enchantment has been written onto this row
 );
 
--- weapons — delivery tools — moves own the damage, weapons add none; position rules identical to items
+-- weapons — delivery tools — the weapon's own embedded moves carry its damage; an enchantment adds enchantment_damage and stat bonuses on top; position rules identical to items
 CREATE TABLE weapons (
     name          TEXT PRIMARY KEY,
     description   TEXT,                  -- what it looks like
     value         INTEGER,               -- int — gold
-    enchantments  TEXT NOT NULL DEFAULT '[]',   -- JSON array of → enchantments.name, empty list = unenchanted
-    attack_moves  TEXT NOT NULL DEFAULT '[]',   -- JSON array of → attack_moves.name
-    holder        TEXT                   -- "npc_name" or "x,y" — same one-place rule as items
+    attack_moves  TEXT NOT NULL DEFAULT '[]',   -- JSON array of embedded move objects {name, description, damage}
+    holder        TEXT,                  -- "npc_name" or "x,y" — same one-place rule as items
+    enchantment_damage INTEGER,          -- integer damage bonus the enchantment adds | NULL
+    stat_bonuses  TEXT NOT NULL DEFAULT '{}',   -- JSON object {stat: bonus} written by enchanting; {} = none
+    enchanted     INTEGER NOT NULL DEFAULT 0    -- 0|1 — set when an enchantment has been written onto this row
 );
 
 -- crafting_materials — raw parts the world yields: monster drops, plant harvests, critter catches; feed crafting. Position rules identical to items.
@@ -185,7 +173,19 @@ CREATE TABLE crafting_materials (
     description   TEXT,                  -- what it is, where it came from, what it's good for
     value         INTEGER,               -- int — gold
     effect        TEXT,                  -- optional | NULL — a property the material itself has
-    holder        TEXT                   -- "npc_name" or "x,y" — in exactly one person's keeping OR on the ground in one cell
+    holder        TEXT,                  -- "npc_name" or "x,y" — in exactly one person's keeping OR on the ground in one cell
+    stat_bonuses  TEXT NOT NULL DEFAULT '{}',   -- JSON object {stat: bonus} written by enchanting; {} = none
+    enchanted     INTEGER NOT NULL DEFAULT 0    -- 0|1 — set when an enchantment has been written onto this row
+);
+
+-- item_backups — engine-written: the pre-enchantment row of every item, preserved as JSON when enchant_item overwrites an existing enchantment
+CREATE TABLE item_backups (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts           TEXT NOT NULL,         -- when the backup was taken
+    item_table   TEXT NOT NULL,         -- items | weapons | armor
+    item_name    TEXT NOT NULL,         -- the item's name at backup time
+    old_row      TEXT NOT NULL,         -- JSON — the full pre-enchantment row
+    note         TEXT                   -- free text — e.g. who enchanted it, what was paid
 );
 
 -- monsters — mob-like fantasy creatures; stay in their cell; damage comes from their attack_moves
@@ -193,10 +193,10 @@ CREATE TABLE monsters (
     name          TEXT PRIMARY KEY,      -- descriptive
     description   TEXT,                  -- look + how it moves/hunts
     cell          TEXT,                  -- "x,y" — the cell this monster lives in
-    location_in_cell TEXT,              -- zone or group; splits encounters into separate parts of the cell
+    location_in_cell TEXT,              -- a zone name from the cell's layout
     max_hp        INTEGER,
     current_hp    INTEGER,              -- start at max_hp
-    attack_moves  TEXT NOT NULL DEFAULT '[]',   -- JSON array of → attack_moves.name, one or two
+    attack_moves  TEXT NOT NULL DEFAULT '[]',   -- JSON array of embedded move objects {name, description, damage}, one or two
     drops         TEXT NOT NULL DEFAULT '[]',    -- JSON array of → crafting_materials names
     agility       INTEGER NOT NULL DEFAULT 4,   -- 1-10; used by the general chase speed comparison
     gold          INTEGER NOT NULL DEFAULT 0    -- coin the creature carries; transfers to the killer on death
@@ -208,25 +208,20 @@ CREATE TABLE critters (
     name         TEXT PRIMARY KEY,      -- descriptive
     description  TEXT,                  -- look + how it behaves around the player
     cell         TEXT,                  -- "x,y" — the cell this critter lives in
-    location_in_cell TEXT,              -- in-cell position prose — a zone or group, never an exact pin
+    location_in_cell TEXT,              -- a zone name from the cell's layout
     tameable     INTEGER NOT NULL DEFAULT 0,   -- 0|1 — 0 = display animal, 1 = companion-tier
     tame_requirements TEXT,             -- prose — what food or technique is needed to tame it (NULL if not tameable)
     tamed        INTEGER NOT NULL DEFAULT 0   -- 0|1 — set to 1 when claimed as a companion
 );
 
--- attack_moves — the damage engine — moves own all damage numbers; weapons are delivery tools and add none
-CREATE TABLE attack_moves (
-    name         TEXT PRIMARY KEY,      -- the move ("backhand", "claw rake")
-    description  TEXT,                  -- how the move looks in play — narratable, goes in combat context
-    damage       INTEGER                -- the value the move applies
-);
+-- attack moves are not a table: every combatant and weapon carries its moves as embedded JSON on its own row (see attack_moves.md)
 
 -- plants — growing things; stay in their cell; the world's gathering system
 CREATE TABLE plants (
     name               TEXT PRIMARY KEY,   -- descriptive ("Moonfern Thicket")
     description        TEXT,               -- look + what it does in the light
     cell               TEXT,               -- "x,y" — the cell this plant grows in
-    location_in_cell   TEXT,               -- exact in-cell position — a static thing has one true spot
+    location_in_cell   TEXT,            -- a zone name from the cell's layout
     harvest            TEXT NOT NULL DEFAULT '[]',   -- JSON array (one entry) of → crafting_materials.name — what picking/gathering it yields
     cooldown           INTEGER,            -- regrow time in turns
     current_cooldown   INTEGER,            -- live counter; start at 0

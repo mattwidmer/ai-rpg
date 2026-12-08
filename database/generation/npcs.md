@@ -27,7 +27,7 @@
 | current_hp | INTEGER | start at max HP (100 + 10*vitality) |
 | current_mp | INTEGER | start at max MP (100 + 10*arcana) |
 | gold | INTEGER | passersby 0–3, shopkeepers 20–80, nobles more |
-| attack_moves | TEXT (JSON array) | → attack_moves.name; every npc gets 1 common, fighters get 2 |
+| attack_moves | TEXT (JSON array of objects) | embedded moves `{name, description, damage}` — every npc gets 1 common, fighters get 2 (see `attack_moves.md`) |
 | spells_known | TEXT (JSON array) | → spells.name; only for arcana ≥ 5 |
 | equipped_weapon | TEXT \| NULL | → weapons.name |
 | armor_head | TEXT \| NULL | → armor.name |
@@ -66,5 +66,5 @@
 
 ## Cross-References
 
-- References: `npc_races.name`, `attack_moves.name`, `spells.name`, `weapons.name`, `armor.name`, `items.name`
+- References: `npc_races.name`, `spells.name`, `weapons.name`, `armor.name`, `items.name` (attack moves are embedded on the row, not referenced)
 - Referenced by: `buildings.owner`, item `holder` fields, `random_events` (in prose)

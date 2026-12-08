@@ -15,9 +15,14 @@ Read the relevant file(s) before generating a batch.
   or already in the database. Never reference a name that does not exist.
 - Names are unique within their table. Duplicates get numbered suffixes:
   "Iron Shortsword", "Iron Shortsword 1", "Iron Shortsword 2".
-- **JSON array fields** (`attack_moves`, `spells_known`, `enchantments`,
-  `drops`, `harvest`) MUST be valid JSON arrays: `["backhand", "overhead swing"]`.
-  Never a comma-separated string.
+- **JSON array fields** (`spells_known`, `drops`, `harvest`) MUST be valid JSON
+  arrays of name strings: `["backhand", "overhead swing"]`. Never a
+  comma-separated string. **`attack_moves` is different**: a JSON array of embedded
+  move objects `{name, description, damage}` on the npc/monster/weapon's own row —
+  see `attack_moves.md`.
+- **Enchanting is not generated.** Every item, weapon, and armor row starts
+  unenchanted: `stat_bonuses` `{}`, `enchanted` `0`. Enchantments happen in play
+  (Enchant spell or an enchanter NPC) and write onto the row then.
 - `x,y` rules — coordinates appear in exactly four places:
   - `cells`: identity `(x, y)` integers
   - `npcs`: current position `x`, `y` integers
@@ -45,7 +50,7 @@ Distance is Chebyshev: `d = max(|x|, |y|)`. Bands are square rings around the
 center; content at band edges is transitional, not a wall. The player will never
 meet something over-powered for their position in the journey.
 
-| Band | d range | Danger | Loot (enchant 1–50) | Typical content |
+| Band | d range | Danger | Loot power (1–50) | Typical content |
 |---|---|---|---|---|
 | 0 | 0–2 | 1 | 0–3 | City core: no monsters; criminals, strays, hostile NPCs only |
 | 1 | 3–5 | 1–2 | 1–6 | Home outskirts; inner edges of surrounding regions; tier-1 camps & bosses (Hare, Brack) |
@@ -55,7 +60,7 @@ meet something over-powered for their position in the journey.
 | 5 | 16–19 | 5 | 20–35 | Deep outer regions; elite camps, warlord lieutenants |
 | 6 | 20–22 | 5 | 30–50 | World edges; final approach to the Viceroy's fortress, legendary tier |
 
-Legendary loot (enchant 30–50) exists in exactly four places: the three legendary
+Legendary loot (power 30–50) exists in exactly four places: the three legendary
 dungeons — Sunring Hollow, Sealed Mine Levels, Frozen Core, all in band-4 deep
 zones — and the Viceroy's final drop.
 
@@ -80,18 +85,20 @@ zones — and the Viceroy's final drop.
 
 Generate in this order. Each step references only what was created in earlier steps.
 
-1. **Cell** — the cell itself: x, y, region, terrain, cell_type, discovered.
-   This sets the theme and bounds for everything else.
+1. **Cell** — the cell itself: x, y, region, terrain, cell_type, discovered,
+   its mermaid `layout` chart (2–3 named zones), and the `zone_descriptions`
+   JSON (one sentence of environment per zone). This sets the theme and bounds
+   for everything else.
 
-2. **Buildings + Ground Clutter** — the static things placed IN the cell.
-   What structures are here? What decoration makes it feel lived-in?
+2. **Buildings** — the static things placed IN the cell.
+   What structures are here?
    (Buildings note who will own them by name; the actual NPC is created in step 3.)
 
 3. **Entities** — all living things placed IN the cell:
    NPCs, critters, plants, monsters.
    Who is here? What grows here? What hunts here?
    This includes the shopkeeper who owns the building from step 2.
-   NPCs reference `attack_moves` and `spells` (foundation tables).
+   NPCs carry embedded attack moves and may know `spells` (foundation table).
    NPCs reference equipment by name (generated in step 4).
 
 4. **Items** — everything that goes INSIDE or is held BY the entities and buildings:
@@ -101,9 +108,7 @@ Generate in this order. Each step references only what was created in earlier st
    What stock does the shopkeeper have?
    Crafting materials are defined HERE, tied to their specific source.
    Every item referenced in an NPC's equipment slot MUST have a row here.
-
-5. **Enchantments** — any enchantments ON the items from step 4.
-   Defined here, referenced by the items' `enchantments` field.
+   Generated rows start unenchanted — enchanting happens in play.
 
 ### Per-Region Additions (after all cells in the region are done)
 

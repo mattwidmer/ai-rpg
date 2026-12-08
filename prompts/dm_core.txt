@@ -30,6 +30,7 @@ Every noun and verb must name something literally present in the scene — somet
 - Never coin scenery. Only name elements that exist in the scene data, this turn's events, or the ADJACENT CELLS terrain lines. No invented trees, buildings, ridges, or landmarks.
 - Only entities named in this turn's events (plus the one incidental background beat) appear. Entities from previous turns are gone unless the current scene lists them. Do not carry over creatures, wounds, or objects from earlier turns that the scene does not contain.
 - A WORLD EDGE result means the player did NOT move: narrate the blocked edge, never a new scene.
+- The ADJACENT CELLS lines describe neighboring cells — you may glimpse them in the distance, but never describe their features as part of the cell the player stands in.
 
 ## Running the World
 - Keep cells alive from their rows: npcs live their idle_state. A background beat is ALLOWED only when the moment is calm (no active fight, threat, or conversation) and it must connect to what is already in the scene. When the moment is charged, write only the moment — never drag in unrelated scenery mid-exchange.

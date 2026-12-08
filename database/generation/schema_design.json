@@ -25,10 +25,11 @@
       "_note": "any humanoid sentient creature that speaks: actual NPCs, bandits, goblins, vampires... the player is a row here too",
       "name": "PRIMARY KEY \u2014 proper name",
       "is_player": "0|1 \u2014 1 marks the player's row; drives discovery, border handling, defeat",
+      "known": "0|1 \u2014 0 = name hidden from player until first interaction; starter-cell NPCs start at 1",
       "race": "\u2192 npc_races.name",
       "x": "int, current position (moving things carry their own)",
       "y": "int, current position",
-      "location_in_cell": "in-cell position prose \u2014 a zone or group (\"stands east of the path\"), never an exact pin",
+      "location_in_cell": "a zone name from the cell's layout \u2014 NEVER an action, posture, or activity",
       "description": "looks",
       "personality": "disposition/tics/wants \u2014 the conversation fuel",
       "role": "what they're here for; NULL for passersby (shopkeepers carry role \"shopkeeper\")",
@@ -45,7 +46,7 @@
       "current_hp": "int \u2014 start at max HP (100 + 10*vitality)",
       "current_mp": "int \u2014 start at max MP (100 + 10*arcana)",
       "gold": "int",
-      "attack_moves": "JSON array of \u2192 attack_moves.name",
+      "attack_moves": "JSON array of embedded move objects {name, description, damage}; every npc gets 1 common, fighters get 2",
       "spells_known": "JSON array of names \u2192 spells",
       "equipped_weapon": "\u2192 weapons.name | NULL",
       "armor_head": "\u2192 armor.name | NULL",
@@ -61,13 +62,14 @@
       "face": "\u2192 items.name | NULL"
     },
     "items": {
-      "_note": "made/usable things: tools, treasure, jewelry, clothing. An enchantment's effect is data on the enchantments row, not here.",
+      "_note": "made/usable things: tools, treasure, jewelry, clothing. Generated unenchanted \u2014 enchanting writes onto the row in play; the pre-enchantment row is preserved in item_backups.",
       "name": "PRIMARY KEY \u2014 duplicates numbered (\"Iron Shortsword 1\")",
       "description": "what it looks like",
       "value": "int \u2014 gold",
       "slot": "jewelry slot: necklace | ring | bracelet | face; NULL for non-jewelry",
-      "enchantments": "JSON array of \u2192 enchantments.name, empty list = unenchanted",
-      "holder": "\"npc_name\" or \"x,y\" \u2014 in exactly one person's keeping OR on the ground in one cell"
+      "holder": "\"npc_name\" or \"x,y\" \u2014 in exactly one person's keeping OR on the ground in one cell",
+      "stat_bonuses": "JSON object {stat: bonus} written by enchanting in play; {} = none at generation",
+      "enchanted": "0|1 \u2014 set to 1 when an enchantment is written onto this row in play; 0 at generation"
     },
     "buildings": {
       "_note": "enterable structures",
@@ -75,7 +77,7 @@
       "description": "what it looks like FROM OUTSIDE",
       "interior": "what you see/experience WHEN YOU'RE INSIDE (room names, layout, who works there)",
       "cell": "\"x,y\" \u2014 the cell this building sits in",
-      "location_in_cell": "exact in-cell position \u2014 a static thing has one true spot",
+      "location_in_cell": "a zone name from the cell's layout \u2014 a static thing has one true spot",
       "owner": "\u2192 npcs.name | NULL"
     },
     "turn_history": {
@@ -85,7 +87,8 @@
       "x": "int \u2014 coordinate where the turn occurred",
       "y": "int \u2014 coordinate where the turn occurred",
       "player_input": "the player's input, verbatim",
-      "narration": "the final narration, verbatim"
+      "narration": "the final narration, verbatim",
+      "notices": "JSON array of engine-derived notice strings shown to the player this turn"
     },
     "npc_races": {
       "_note": "the peoples of the world; stat bonuses deferred until actually specced",
@@ -114,21 +117,6 @@
       "description": "what it looks/feels like + what it does to travel and scenes \u2014 prose, no numbers",
       "region": "\u2192 regions.name \u2014 the region this weather can appear in"
     },
-    "enchantments": {
-      "_note": "added powers given to items (jewelry), weapons, and armor; power lives in the prose, stat modifiers tacked on only if it fits; held in lists by items/weapons/armor",
-      "name": "PRIMARY KEY \u2014 \"attack_boost\", \"lesser_sturdiness\"",
-      "description": "what it looks like on the object + as it activates \u2014 the power lives here in prose",
-      "damage": "weapons: 1-50 added to normal attacks (most 1-15, legendary up to 50) | NULL",
-      "defense": "armor: 1-50 added to normal armor (most 1-15, legendary up to 50) | NULL",
-      "speed": "boots with speed enchantments / heavy armor with lightness; 1-5 | NULL",
-      "vitality": "jewelry; 1-5 | NULL",
-      "strength": "jewelry; 1-5 | NULL",
-      "wisdom": "jewelry; 1-5 | NULL",
-      "fortitude": "jewelry; 1-5 | NULL",
-      "arcana": "jewelry; 1-5 | NULL",
-      "agility": "jewelry; 1-5 | NULL",
-      "charisma": "jewelry; 1-5 | NULL"
-    },
     "spells": {
       "_note": "one table for every spell; the true power lives in the description (referenced by the DM whenever cast); damage optional \u2014 NULL for non-attack spells",
       "name": "PRIMARY KEY \u2014 \"Magic Arrow\", \"Levitate\"",
@@ -142,18 +130,21 @@
       "description": "what it looks like",
       "value": "int \u2014 gold",
       "slot": "the armor slot it fits: head | chest | shoulders | arms | hands | legs | feet",
-      "enchantments": "JSON array of \u2192 enchantments.name, empty list = unenchanted",
       "damage_reduction": "% of incoming damage absorbed (same shape as the fortitude bracket)",
-      "holder": "\"npc_name\" or \"x,y\" \u2014 same one-place rule as items"
+      "holder": "\"npc_name\" or \"x,y\" \u2014 same one-place rule as items",
+      "stat_bonuses": "JSON object {stat: bonus} written by enchanting in play; {} = none at generation",
+      "enchanted": "0|1 \u2014 set to 1 when an enchantment is written onto this row in play; 0 at generation"
     },
     "weapons": {
-      "_note": "delivery tools \u2014 moves own the damage, weapons add none; position rules identical to items",
+      "_note": "delivery tools \u2014 the weapon's own embedded moves carry its damage; an enchantment adds enchantment_damage and stat bonuses in play. Generated unenchanted.",
       "name": "PRIMARY KEY",
       "description": "what it looks like",
       "value": "int \u2014 gold",
-      "enchantments": "JSON array of \u2192 enchantments.name, empty list = unenchanted",
-      "attack_moves": "JSON array of \u2192 attack_moves.name",
-      "holder": "\"npc_name\" or \"x,y\" \u2014 same one-place rule as items"
+      "attack_moves": "JSON array of embedded move objects {name, description, damage} \u2014 the moves a wielder would have",
+      "holder": "\"npc_name\" or \"x,y\" \u2014 same one-place rule as items",
+      "enchantment_damage": "integer damage bonus an enchantment adds in play | NULL at generation",
+      "stat_bonuses": "JSON object {stat: bonus} written by enchanting in play; {} = none at generation",
+      "enchanted": "0|1 \u2014 set to 1 when an enchantment is written onto this row in play; 0 at generation"
     },
     "crafting_materials": {
       "_note": "raw parts the world yields: monster drops, plant harvests, critter catches; feed crafting. Position rules identical to items.",
@@ -161,49 +152,66 @@
       "description": "what it is, where it came from, what it's good for",
       "value": "int \u2014 gold",
       "effect": "optional | NULL \u2014 a property the material itself has",
-      "holder": "\"npc_name\" or \"x,y\" \u2014 in exactly one person's keeping OR on the ground in one cell"
+      "holder": "\"npc_name\" or \"x,y\" \u2014 in exactly one person's keeping OR on the ground in one cell",
+      "stat_bonuses": "JSON object {stat: bonus} written by enchanting in play; {} = none at generation",
+      "enchanted": "0|1 \u2014 set to 1 when an enchantment is written onto this row in play; 0 at generation"
     },
     "monsters": {
       "_note": "mob-like fantasy creatures; stay in their cell; damage comes from their attack_moves",
       "name": "PRIMARY KEY \u2014 descriptive",
       "description": "look + how it moves/hunts",
       "cell": "\"x,y\" \u2014 the cell this monster lives in",
-      "location_in_cell": "zone or group; splits encounters into separate parts of the cell so groups don't interact and the player can have several independent interactions in one cell",
+      "location_in_cell": "a zone name from the cell's layout; groups of the same kind share a zone so encounters stay independent",
       "max_hp": "int",
       "current_hp": "int \u2014 start at max_hp",
-      "attack_moves": "JSON array of \u2192 attack_moves.name, one or two",
+      "attack_moves": "JSON array of embedded move objects {name, description, damage}, one or two",
       "drops": "JSON array of \u2192 crafting_materials names",
-      "agility": "1-10, default 4; used by the general chase speed comparison"
+      "agility": "1-10, default 4; used by the general chase speed comparison",
+      "gold": "coin the creature carries; transfers to the killer on death. Most are 0"
     },
     "critters": {
       "_note": "small animals; stay in their cell; no combat columns",
       "name": "PRIMARY KEY \u2014 descriptive",
       "description": "look + how it behaves around the player",
       "cell": "\"x,y\" \u2014 the cell this critter lives in",
-      "location_in_cell": "in-cell position prose \u2014 a zone or group, never an exact pin",
-      "agility": "1-10 \u2014 escape chance when caught: 10% per point above the catcher's agility (capped at 50%)",
-      "catchable": "0|1",
-      "drops": "JSON array of \u2192 crafting_materials names \u2014 what catching one yields",
+      "location_in_cell": "a zone name from the cell's layout, never an exact pin",
       "tameable": "0|1",
       "tame_requirements": "prose \u2014 what food or technique, found in the cell, is needed to tame it (NULL if not tameable)",
       "tamed": "0|1 \u2014 set to 1 when claimed as a companion"
-    },
-    "attack_moves": {
-      "_note": "the damage engine \u2014 moves own all damage numbers; weapons are delivery tools and add none",
-      "name": "PRIMARY KEY \u2014 the move (\"backhand\", \"claw rake\")",
-      "description": "how the move looks in play \u2014 narratable, goes in combat context",
-      "damage": "the value the move applies"
     },
     "plants": {
       "_note": "growing things; stay in their cell; the world's gathering system",
       "name": "PRIMARY KEY \u2014 descriptive (\"Moonfern Thicket\")",
       "description": "look + what it does in the light",
       "cell": "\"x,y\" \u2014 the cell this plant grows in",
-      "location_in_cell": "exact in-cell position \u2014 a static thing has one true spot",
+      "location_in_cell": "a zone name from the cell's layout \u2014 a static thing has one true spot",
       "harvest": "JSON array (one entry) of \u2192 crafting_materials.name \u2014 what picking/gathering it yields",
       "cooldown": "regrow time in turns",
       "current_cooldown": "live counter; start at 0",
       "harvest_ready": "0|1 \u2014 start at 1"
+    },
+    "item_backups": {
+      "_note": "engine-written: the pre-enchantment row of every item, preserved as JSON when enchant_item overwrites an existing enchantment. ENGINE-ONLY \u2014 never generated.",
+      "id": "int PK autoincrement",
+      "ts": "ISO timestamp \u2014 when the backup was taken",
+      "item_table": "items | weapons | armor",
+      "item_name": "the item's name at backup time",
+      "old_row": "JSON \u2014 the full pre-enchantment row",
+      "note": "free text \u2014 e.g. who enchanted it, what was paid"
+    },
+    "quests": {
+      "_note": "quest chains \u2014 what the quest is and what the player gets for finishing it",
+      "name": "TEXT PK \u2014 quest name",
+      "description": "what the quest is about (1-2 sentences)",
+      "reward": "what the player gets on completion (text, DM narrates)"
+    },
+    "quest_steps": {
+      "_note": "ordered steps of a quest; the DM shows the active step's prompt in context",
+      "quest": "\u2192 quests.name",
+      "step": "step number (1, 2, 3...)",
+      "cell": "\"x,y\" \u2014 the cell where this step takes place",
+      "prompt": "what the player must do (shown in context)",
+      "completed": "0|1 \u2014 0 = not done, 1 = done"
     }
   }
 }
