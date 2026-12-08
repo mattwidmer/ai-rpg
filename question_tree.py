@@ -658,7 +658,7 @@ ENCHANT_GUIDELINES = """Enchantment guidelines (for the "enchant" category):
 - new-name: an evocative name fitting the enchantment's theme. It may keep the item's base noun (an enchanted shortsword may still be called a shortsword) or rename it outright. No numbers, no "+", no stat words like "strong" or "greater".
 - new-description: 1-2 sentences of physical description of the enchanted item — what visibly changed (a glow, an etching, a color, a cold or warm touch). No numbers or stats in the description.
 - enchantment-damage: weapons only; null for anything else. How much extra damage the enchantment adds: 1-3 for a minor enchantment, 4-6 for a major one. 0 means the damage does not change.
-- stat-bonuses: an object mapping stat names to integers, chosen to fit the item's kind: weapons suit strength or agility; armor suits fortitude, vitality, or damage_reduction; tools and trinkets suit their use (arcana for a casting focus, charisma for a showpiece). Keep each value modest — usually 1 to 3.
+- stat-bonuses: an object mapping stat names to integers, chosen to fit the item's kind: weapons suit strength or agility; armor suits fortitude, vitality, damage_reduction, or spell_damage_reduction (spell absorption); tools and trinkets suit their use (arcana for a casting focus, charisma for a showpiece). Keep each value modest — usually 1 to 3.
 - overwrite: true only when the item is already enchanted AND the player has explicitly confirmed overwriting the old enchantment. Otherwise false."""
 
 SET2_RULES = """Rules:

@@ -165,6 +165,20 @@ def _get_armor_damage_reduction(db, npc_row):
     return total
 
 
+def _get_spell_damage_reduction(db, npc_row):
+    """Percent of spell damage absorbed by equipped items'
+    spell_damage_reduction stat bonuses."""
+    total = 0
+    for col in SLOT_COLUMNS:
+        item_name = _get_field(npc_row, col)
+        if not item_name:
+            continue
+        v = _item_stat_bonuses(db, item_name).get("spell_damage_reduction")
+        if v:
+            total += int(v)
+    return total
+
+
 def _get_speed_bonus(db, npc_row):
     """Speed bonus from equipped items (adds to agility for dodge)."""
     total = 0
@@ -637,7 +651,8 @@ def cast_spell(db, **args):
     wis_eff = _get_effective_stat(db, caster, "wisdom")
     fort_eff = _get_effective_stat(db, trow, "fortitude") if target == "npcs" else (_get_field(trow, "fortitude") or 0)
     armor_red = _get_armor_damage_reduction(db, trow) if target == "npcs" else 0
-    total_reduction = min((fort_eff / 2) + armor_red, 80)
+    spell_red = _get_spell_damage_reduction(db, trow) if target == "npcs" else 0
+    total_reduction = min((fort_eff / 2) + armor_red + spell_red, 80)
     dmg = (spell["damage"] or 0) * (1 + wis_eff / 10)
     dmg *= (1 - total_reduction / 100)
     dmg = max(1, int(dmg))
