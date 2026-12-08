@@ -105,6 +105,8 @@ def take_snapshot(db):
         "clutter": _list_cell_rows(db, "ground_clutter", key),
         "floor": [r for t in engine.HOLDABLE_TABLES
                   for r in _list_cell_rows(db, t, key)],
+        "inventory": [r for t in engine.HOLDABLE_TABLES
+                      for r in _list_cell_rows(db, t, player["name"])],
     }
 
 
@@ -470,6 +472,7 @@ SET1_RULES = """Answer with ONLY a JSON object with exactly these keys:
 
 Rules:
 - Each entity key lists the scene entities the player's input acts on — exact names copied from the scene, never invented. Use [] when the input does not act on that kind.
+- List an item only when it is the TARGET of the player's action (pick up, equip, use, drop, examine) — named directly or by pronoun. An item that merely sits in the scene, is worn or carried, or came up in a recent turn is NOT a target; leave "item" as [].
 - Each entity appears under exactly one key — the one whose scene section lists it.
 - Several actions in one input are fine: list every entity under its own key.
 - If an npc spoke last turn and the input responds to them, that IS an npc interaction.
@@ -527,7 +530,7 @@ def _canon_name(value, allowed):
 def _scene_name_set(snap):
     names = set()
     for group in ("npcs", "buildings", "monsters", "critters", "plants",
-                  "clutter", "floor"):
+                  "clutter", "floor", "inventory"):
         names.update(r.get("name") for r in snap.get(group, ()) if r.get("name"))
     names.discard(snap["player"].get("name"))
     return names
