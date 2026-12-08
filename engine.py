@@ -288,8 +288,6 @@ def _build_cell_summary(db, x, y):
     cur = db.execute("SELECT name, harvest_ready FROM plants WHERE cell=?", (key,))
     plants = [f"{n}" + ("" if ready else " (on cooldown)") for n, ready in cur.fetchall()]
     lines.append(f"Plants: {', '.join(plants) or 'none'}")
-    cur = db.execute("SELECT name FROM ground_clutter WHERE cell=?", (key,))
-    lines.append(f"Clutter: {', '.join(n for (n,) in cur.fetchall()) or 'none'}")
     floor = []
     for t in HOLDABLE_TABLES:
         cur = db.execute(f"SELECT name FROM {t} WHERE holder=?", (key,))
@@ -303,6 +301,22 @@ def _get_row_by_coords(db, x, y):
     cols = [d[0] for d in cur.description]
     r = cur.fetchone()
     return dict(zip(cols, r)) if r else None
+
+
+def zone_names(layout):
+    """The zone names in a cell's mermaid chart, in chart order."""
+    return re.findall(r"\[([^\]]+)\]", str(layout or ""))
+
+
+def entry_zone(layout):
+    """The zone the chart's 'player enters' edge points at, or None."""
+    m = re.search(r"player\s+enters\s+-->\s*(?:\S+?)?\[([^\]]+)\]", str(layout or ""))
+    if m:
+        return m.group(1).strip()
+    m = re.search(r"player\s+enters\s+-->\s*([^\n\[]+)", str(layout or ""))
+    return m.group(1).strip() if m else None
+
+
 # --- the engine functions, grouped by table type ---------------------------
 
 # Each function takes the open DB connection first, then its arguments as
@@ -358,7 +372,7 @@ def get_entry_info(db, **args):
 
 def inspect_entity(db, **args):
     name = str(args.get("name", "")).strip()
-    for t in ("critters", "plants", "buildings", "ground_clutter", "npcs", "monsters"):
+    for t in ("critters", "plants", "buildings", "npcs", "monsters"):
         row = _get_row_by_name(db, t, name)
         if row is not None:
             bits = [f"{name} ({t[:-1]})"]
@@ -396,7 +410,10 @@ def move_player(db, **args):
     if cell is None:
         return (f"WORLD EDGE — the mapped world ends to the {d} at ({nx},{ny}). "
                 f"The player does not move.")
-    db.execute("UPDATE npcs SET x=?, y=? WHERE name=?", (nx, ny, player["name"]))
+    # the player arrives in the destination cell's entry zone — the zone the
+    # cell's mermaid chart has 'player enters' pointing at
+    db.execute("UPDATE npcs SET x=?, y=?, location_in_cell=? WHERE name=?",
+               (nx, ny, entry_zone(cell["layout"]), player["name"]))
     if cell["discovered"] != 1:
         db.execute("UPDATE cells SET discovered=1 WHERE x=? AND y=?", (nx, ny))
     # fog of war: everything the player can see from here is SEEN — saved

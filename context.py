@@ -152,7 +152,6 @@ def get_compact_cell_summary(db, x, y):
     block("Creatures", block_rows("critters"), fmt_critter)
     # plant names only — cooldown timers are routing data, not scene material
     block("Plants", block_rows("plants"), lambda r: r["name"])
-    block("Things on the ground", block_rows("ground_clutter"), lambda r: r["name"])
 
     qsteps = [dict(zip([d[0] for d in db.execute("SELECT * FROM quest_steps").description], r))
               for r in db.execute("SELECT * FROM quest_steps WHERE cell=? AND completed=0 ORDER BY quest, step", (key,))]
@@ -191,7 +190,6 @@ def render_chunk(db, chunk_id):
         "cell:monsters": ("monsters", "WHERE cell=?", (key,)),
         "cell:critters": ("critters", "WHERE cell=?", (key,)),
         "cell:plants": ("plants", "WHERE cell=?", (key,)),
-        "cell:clutter": ("ground_clutter", "WHERE cell=?", (key,)),
     }
     if chunk_id in table_map:
         table, where, params = table_map[chunk_id]

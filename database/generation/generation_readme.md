@@ -21,7 +21,7 @@ Read the relevant file(s) before generating a batch.
 - `x,y` rules — coordinates appear in exactly four places:
   - `cells`: identity `(x, y)` integers
   - `npcs`: current position `x`, `y` integers
-  - block tables (`buildings`, `monsters`, `critters`, `plants`, `ground_clutter`):
+  - block tables (`buildings`, `monsters`, `critters`, `plants`):
     a `cell` field as the string `"x,y"`
   - movable rows (`items`, `weapons`, `armor`, `crafting_materials`): a `holder`
     field — either an exact npc name OR `"x,y"` (on the floor). One place only.
@@ -72,7 +72,6 @@ zones — and the Viceroy's final drop.
   - monsters: 0–2
   - critters: 0–3
   - plants: 0–3
-  - ground_clutter: 2–4
   - random events: 1-4
 
 ## GENERATION ORDER
@@ -112,7 +111,7 @@ Generate in this order. Each step references only what was created in earlier st
 
 ## QUALITY BAR
 - Prose fields are 1–4 sentences, concrete and sensory.
-- No two cells read from the same template: vary names, layouts, clutter, who stands where.
+- No two cells read from the same template: vary names, layouts, who stands where.
 - Every region feels like a different place: its race, goods, weather, attitude.
 - Numbers stay inside schema ranges. Most of the world is ordinary; rare things are rare.
 - The world must be playable as generated: walk every path, buy from shopkeepers,

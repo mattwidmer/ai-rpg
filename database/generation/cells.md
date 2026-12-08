@@ -12,6 +12,7 @@
 | discovered | INTEGER | 0\|1 — 0 at generation; set to 1 on player's first arrival (**visited**) |
 | seen | INTEGER | 0\|1 — fog of war: set when the cell is adjacent to a visited cell (the player has looked at it). Seen cells show a terrain-only glimpse; only visited cells reveal contents |
 | layout | TEXT | mermaid flowchart of the cell's 2–3 zones (see LAYOUT below) |
+| zone_descriptions | TEXT | JSON object {zone name: one-sentence environment description} — see ZONE DESCRIPTIONS below |
 
 ## FOG OF WAR
 
@@ -81,6 +82,24 @@ graph LR
   A --> C[Ruin Yard]
   B -X-> C
 ```
+
+## ZONE DESCRIPTIONS
+
+`zone_descriptions` is a JSON object giving every zone in the chart **one sentence
+about its environment** — what it looks and feels like standing there:
+
+```json
+{"Market Square": "Cobbles and low stone houses around the town's busiest open square.",
+ "Ferry Steps": "Stone steps down to the river, worn smooth where the ferrymen climb up and down.",
+ "Harbor Lane": "A narrow lane along the water where boats moor and the air smells of rope and fish."}
+```
+
+Rules:
+- One key per zone in the chart — the names must match the chart exactly.
+- One sentence each: environment only (ground, light, sound, weather, what grows
+  or stands there). No entities, no mechanics, no directions to other cells.
+- Plain, filmable prose. The DM sees every zone's description every turn and the
+  narrator draws on it; a zone with no description reads as an empty room.
 
 ## Cross-References
 

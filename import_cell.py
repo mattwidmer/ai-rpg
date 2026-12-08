@@ -5,9 +5,9 @@ Usage:
     python3 import_cell.py <path_to_json_file>
 
 The JSON file should have top-level keys matching table names:
-    cells, buildings, ground_clutter, npcs, critters, plants, monsters,
-    weapons, armor, items, crafting_materials, enchantments,
-    attack_moves, spells, weather, random_events
+    cells, buildings, npcs, critters, plants, monsters,
+    weapons, armor, items, crafting_materials,
+    spells, weather, random_events
 
 Each value is an array of row objects. Fields not present in a row are set to NULL.
 JSON array fields (attack_moves, spells_known, enchantments, drops, harvest)

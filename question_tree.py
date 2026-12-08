@@ -83,6 +83,18 @@ def _list_cell_rows(db, table, key):
     return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
+def _parse_zone_descriptions(cell):
+    """cells.zone_descriptions JSON -> {zone name: one-sentence description}."""
+    raw = (cell or {}).get("zone_descriptions")
+    if not raw:
+        return {}
+    try:
+        descs = json.loads(raw)
+    except (TypeError, ValueError):
+        return {}
+    return descs if isinstance(descs, dict) else {}
+
+
 def take_snapshot(db):
     """One read of player + cell state, used by prompts and routing."""
     player = _fetch_first_row(db, "SELECT * FROM npcs WHERE is_player=1")
@@ -103,7 +115,7 @@ def take_snapshot(db):
         "monsters": _list_cell_rows(db, "monsters", key),
         "critters": _list_cell_rows(db, "critters", key),
         "plants": _list_cell_rows(db, "plants", key),
-        "clutter": _list_cell_rows(db, "ground_clutter", key),
+        "zone_descriptions": _parse_zone_descriptions(cell),
         "floor": [r for t in engine.HOLDABLE_TABLES
                   for r in _list_cell_rows(db, t, key)],
         "inventory": [r for t in engine.HOLDABLE_TABLES
@@ -143,7 +155,18 @@ def _build_cell_table_light(db, s):
     c = s["cell"]
     out = [f"Cell ({s['key']}) — {c.get('region')}, {c.get('terrain')}"]
 
-    # In-cell layout (mermaid) — zones and how they connect
+    # Zones — the cell's named places, with the player's current zone marked
+    zones = engine.zone_names(c.get("layout"))
+    if zones:
+        descs = s.get("zone_descriptions") or {}
+        pz = str((s.get("player") or {}).get("location_in_cell") or "").strip().lower()
+        out.append("\n## Zones")
+        for z in zones:
+            mark = " [PLAYER IS HERE]" if pz and pz == z.lower() else ""
+            d = str(descs.get(z) or "").strip()
+            out.append(f"- {z}{(' — ' + d) if d else ''}{mark}")
+
+    # In-cell layout (mermaid) — how the zones connect
     if c.get("layout"):
         out.append("\n## Cell Layout (mermaid)\n" + str(c["layout"]))
 
@@ -280,8 +303,9 @@ def _build_player_line(db, s):
                         if isinstance(m, dict)]
     moves = ", ".join(n for n in p_moves if n) or "none"
     spells = ", ".join(json.loads(p.get("spells_known") or "[]")) or "none"
+    zone = str(p.get("location_in_cell") or "").strip() or "unknown"
     return (f"YOU ({p['name']}) — HP {p.get('current_hp')}, MP {p.get('current_mp')}, gold {p.get('gold')}, "
-            f"agility {p.get('agility')}, weapon {p.get('equipped_weapon') or 'none'}, armor {armor}, "
+            f"zone: {zone}, agility {p.get('agility')}, weapon {p.get('equipped_weapon') or 'none'}, armor {armor}, "
             f"moves: {moves}, spells: {spells}, carrying: {', '.join(inv) or 'none'}")
 
 
@@ -470,8 +494,8 @@ SET1_ENTITY_KEYS = ("npc", "critter", "plant", "combat", "building", "item")
 
 SET1_RULES = """## Routing contract
 Answer with ONLY a JSON object with exactly these keys:
-{"npc": [], "critter": [], "plant": [], "combat": [], "building": [], "item": [], "move": null, "time": false, "enchant": false, "quest": null}
-A "no" answer leaves its field empty: [] for a list, null for move/quest, false for time/enchant. Names are copied exactly from the scene — never invented. Each entity appears under exactly one key — the one whose scene section lists it. Several actions in one input are fine: list every entity under its own key."""
+{"npc": [], "critter": [], "plant": [], "combat": [], "building": [], "item": [], "move": null, "time": false, "enchant": false, "quest": null, "zone": null}
+A "no" answer leaves its field empty: [] for a list, null for move/quest/zone, false for time/enchant. Names are copied exactly from the scene — never invented. Each entity appears under exactly one key — the one whose scene section lists it. Several actions in one input are fine: list every entity under its own key. "zone" is a zone name from the scene's Zones list — never a place that is not listed there."""
 
 # R1 worksheet: every routing decision is its own question, each mapped to the
 # JSON field it fills. The model works top to bottom and answers each from the
@@ -485,6 +509,7 @@ SET1_WORKSHEET = [
     ("BUILDING", "is the player entering or leaving a building? which?",                                                        '"building"'),
     ("ITEM",     "is the player handling an item (pick up, drop, use, equip, unequip, examine)? which, and is it the target?",  '"item"'),
     ("MOVE",     "is the player moving to another cell? which direction?",                                                      '"move": "N"/"S"/"E"/"W", else null'),
+    ("ZONE",     "which zone of this cell is the player in? answer every turn: the zone they move to within the cell if the input does, else the zone marked PLAYER IS HERE in the scene; null only when the input is leaving the cell",  '"zone": "<zone name>", else null'),
     ("REST",     "is the player resting, waiting, or letting time pass?",                                                       '"time": true/false'),
     ("ENCHANT",  "is the player enchanting an item (imbuing magic, reforging, an enchantment rite)?",                           '"enchant": true/false'),
     ("QUEST",    "is the player completing a quest step? which quest, which step?",                                             '"quest": {"name": ..., "step": N}, else null'),
@@ -511,6 +536,16 @@ def _recent_turns_block(db, limit=5):
 
 def build_set1_prompt(db, snap, player_input):
     """Set 1: light context, then the R1 worksheet of routing questions."""
+    has_zones = bool(engine.zone_names((snap.get("cell") or {}).get("layout")))
+    preamble = ("Answer each question from the player's CURRENT input alone. Fill a "
+                "field only when the input actually acts on that entity — never because "
+                "it sits in the scene, is worn or carried, or came up in the recent "
+                "turns. (One exception: if an NPC spoke last turn and the input "
+                "responds to them, that IS an interaction with that NPC.)")
+    if has_zones:
+        preamble += (" The ZONE question is different: it is an orientation question — "
+                     "answer it from the scene every turn, even when the input names "
+                     "no zone.")
     lines = [
         "You route one player action in a text RPG. Read the scene, the recent turns, "
         "and the player's input, then work through the R1 worksheet and answer with "
@@ -527,13 +562,11 @@ def build_set1_prompt(db, snap, player_input):
         f"## Player Input\n{player_input}",
         "",
         "## R1 worksheet",
-        "Answer each question from the player's CURRENT input alone. Fill a field "
-        "only when the input actually acts on that entity — never because it sits in "
-        "the scene, is worn or carried, or came up in the recent turns. (One "
-        "exception: if an NPC spoke last turn and the input responds to them, that "
-        "IS an interaction with that NPC.)",
+        preamble,
     ]
-    for i, (label, question, field) in enumerate(SET1_WORKSHEET, 1):
+    worksheet = SET1_WORKSHEET if has_zones else [
+        q for q in SET1_WORKSHEET if q[0] != "ZONE"]
+    for i, (label, question, field) in enumerate(worksheet, 1):
         lines.append(f"{i:2}. {label:<9} — {question}  →  {field}")
     return "\n".join(lines)
 
@@ -549,14 +582,14 @@ def _canon_name(value, allowed):
 def _scene_name_set(snap):
     names = set()
     for group in ("npcs", "buildings", "monsters", "critters", "plants",
-                  "clutter", "floor", "inventory"):
+                  "floor", "inventory"):
         names.update(r.get("name") for r in snap.get(group, ()) if r.get("name"))
     names.discard(snap["player"].get("name"))
     return names
 
 
 def _normalize_set1(obj):
-    """Set 1 JSON -> (names_by_key, move, resting, quest, errors).
+    """Set 1 JSON -> (names_by_key, move, resting, enchanting, quest, zone, errors).
 
     Shape-checks every key; unknown entity names are the CALLER's job (it has
     the scene). Errors describe what to fix, for the retry message."""
@@ -589,7 +622,10 @@ def _normalize_set1(obj):
         else:
             quest = {"name": str(quest["name"]).strip(),
                      "step": str(quest.get("step", "")).strip()}
-    return names, move, resting, enchanting, quest, errors
+    zone = obj.get("zone")
+    if zone is not None:
+        zone = str(zone).strip() or None
+    return names, move, resting, enchanting, quest, zone, errors
 
 
 def _run_set1(db, snap, player_input):
@@ -599,16 +635,17 @@ def _run_set1(db, snap, player_input):
     remaining valid intents still play). An all-empty sheet that ignores a
     scene entity named in the input also gets one retry. Returns the legacy
     s1 dict: entity categories 'y;Name;Name', move 'y;N', time 'y',
-    quest 'y;Quest name;step'."""
+    quest 'y;Quest name;step', zone '<zone name or empty>'."""
     prompt = build_set1_prompt(db, snap, player_input)
     allowed = _scene_name_set(snap)
     low_input = player_input.lower()
+    zone_names = engine.zone_names((snap.get("cell") or {}).get("layout"))
 
     def attempt(reply_text):
         obj, err = _extract_json(reply_text)
         if obj is None:
             return None, err
-        names, move, resting, enchanting, quest, errors = _normalize_set1(obj)
+        names, move, resting, enchanting, quest, zone, errors = _normalize_set1(obj)
         unknown = []
         for key in SET1_ENTITY_KEYS:
             good = []
@@ -622,12 +659,23 @@ def _run_set1(db, snap, player_input):
         if unknown:
             errors.append("unknown entity names: " + ", ".join(unknown)
                           + " — use only names listed in the scene, or []")
+        if zone is not None:
+            if not zone_names:
+                zone = None                    # no chart — nothing to validate against
+            else:
+                canon = _canon_name(zone, zone_names)
+                if canon is None:
+                    errors.append("unknown zone: " + repr(zone) + " — use a zone "
+                                  "name from the scene's Zones list, or null")
+                    zone = None
+                else:
+                    zone = canon
         empty = (not any(names.values()) and not move and not resting
-                 and not enchanting and not quest)
+                 and not enchanting and not quest and not zone)
         if empty and any(nm.lower() in low_input for nm in allowed):
             errors.append("every answer is empty, but the input names an entity "
                           "from the scene — re-read the scene and the input")
-        return (names, move, resting, enchanting, quest), ("; ".join(errors) if errors else None)
+        return (names, move, resting, enchanting, quest, zone), ("; ".join(errors) if errors else None)
 
     result, err = None, None
     for attempt_number in range(2):
@@ -645,7 +693,7 @@ def _run_set1(db, snap, player_input):
     if result is None:
         raise StageFailed("Set 1 unparseable after retry")
 
-    names, move, resting, enchanting, quest = result
+    names, move, resting, enchanting, quest, zone = result
     s1 = {}
     for key in SET1_ENTITY_KEYS:
         s1[key] = "y;" + ";".join(names[key]) if names[key] else ""
@@ -653,6 +701,7 @@ def _run_set1(db, snap, player_input):
     s1["time"] = "y" if resting else ""
     s1["enchant"] = "y" if enchanting else ""
     s1["quest"] = f"y;{quest['name']};{quest['step']}" if quest else ""
+    s1["zone"] = zone or ""
     print(f"[question_tree] SET1: {json.dumps(s1)}", file=sys.stderr)
     return s1
 
@@ -961,20 +1010,6 @@ def _parse_set3(obj, fields):
 
 
 
-# Every pathway the player yes'd carries its full rows into the writer's
-# context, so the target of the action is described from its own data.
-PATHWAY_CHUNKS = {
-    "COMBAT": ["cell:npcs", "cell:monsters", "cell:critters"],   # a target may be any of these
-    "DE-ESCALATE": ["cell:npcs"],
-    "THREATEN": ["cell:npcs"], "TALK": ["cell:npcs"],
-    "TRADE": ["cell:npcs", "cell:floor"], "BUILDING": ["cell:buildings"],
-    "HARVEST": ["cell:plants"], "TAME": ["cell:critters"],
-    "INSPECT": ["cell:critters", "cell:plants", "cell:clutter"],   # a target may be any of these
-    "MOVE": ["cell:npcs", "cell:critters", "cell:plants", "cell:clutter"],  # arrival turns need the new cell's contents
-    "ITEM": ["cell:floor", "player"], "CHASE": ["cell:npcs", "cell:monsters", "cell:critters"],
-}
-
-
 AMBIENT_ANGLES = ("light and shadow", "sounds", "weather and the sky",
                   "creatures or travelers passing by", "the time of day")
 
@@ -993,7 +1028,118 @@ def _ambient_seed(db, snap):
     return AMBIENT_ANGLES[n % len(AMBIENT_ANGLES)]
 
 
-def build_write_prompt(db, snap, player_input, events, fired):
+_ZONE_ENTITY_TABLES = (("npcs", "npc"), ("monsters", "monster"),
+                       ("critters", "critter"), ("plants", "plant"),
+                       ("buildings", "building"))
+
+
+def _entity_full_line(db, table, label, row):
+    """One entity's full-detail block for the writer's expanded zone."""
+    name = row["name"]
+    tags = []
+    if table == "npcs":
+        tags.append("hostile" if row.get("is_hostile") else (row.get("role") or "npc"))
+        if row.get("current_hp") is not None:
+            tags.append(f"hp {row.get('current_hp')}/{row.get('max_hp')}")
+    elif table == "monsters":
+        if row.get("current_hp") is not None:
+            tags.append(f"hp {row.get('current_hp')}/{row.get('max_hp')}")
+        if row.get("agility") is not None:
+            tags.append(f"agi {row.get('agility')}")
+    elif table == "critters":
+        if row.get("tamed"):
+            tags.append("tamed")
+        elif row.get("tameable"):
+            tags.append("tameable")
+    elif table == "plants":
+        tags.append("harvest ready" if row.get("harvest_ready")
+                    else f"cooldown {row.get('current_cooldown') or 0}")
+    head = f"- {name} ({label}" + (f" — {', '.join(tags)})" if tags else ")")
+    lines = [head]
+    desc = str(row.get("description") or "").strip()
+    if desc:
+        lines.append(f"    {desc}")
+    if table == "npcs":
+        if row.get("personality"):
+            lines.append(f"    personality: {row['personality']}")
+        gear = []
+        if row.get("equipped_weapon"):
+            gear.append(f"weapon: {row['equipped_weapon']}")
+        for slot in ("head", "chest", "shoulders", "arms", "hands", "legs", "feet"):
+            worn = row.get(f"armor_{slot}")
+            if worn:
+                gear.append(f"{slot}: {worn}")
+        if gear:
+            lines.append(f"    gear: {', '.join(gear)}")
+        held = [r2[0] for t in engine.HOLDABLE_TABLES
+                for r2 in db.execute(f"SELECT name FROM {t} WHERE holder=?", (name,))]
+        if held:
+            lines.append(f"    holding: {', '.join(held)}")
+    return "\n".join(lines)
+
+
+def _build_writer_scene(db, snap, detail_zones=()):
+    """Zone-grouped scene for the narrator: every zone with its description,
+    entities grouped under the zone they belong to. Zones in detail_zones (the
+    player's zone + the zones the action touched this turn) get full detail;
+    the others get one line each. Cells without a zone chart fall back to the
+    flat compact summary."""
+    cell = snap["cell"]
+    zones = engine.zone_names(cell.get("layout"))
+    if not zones:
+        return context.get_compact_cell_summary(db, snap["x"], snap["y"])
+    descs = snap.get("zone_descriptions") or {}
+    pz = str((snap.get("player") or {}).get("location_in_cell") or "").strip()
+    detail = {z.lower() for z in detail_zones}
+    if pz:
+        detail.add(pz.lower())
+
+    out = [f"Cell ({snap['key']}) — {cell.get('region')}, {cell.get('terrain')}"]
+    zone_line = ", ".join(z + (" [PLAYER IS HERE]" if pz.lower() == z.lower() else "")
+                          for z in zones)
+    out.append(f"Zones: {zone_line}")
+    if cell.get("layout"):
+        out.append("Connections:")
+        out.append(str(cell["layout"]))
+
+    # group the cell's entities by their location_in_cell
+    groups = {}
+    for table, label in _ZONE_ENTITY_TABLES:
+        for row in snap.get(table) or []:
+            if table == "npcs" and row.get("is_player"):
+                continue
+            loc = str(row.get("location_in_cell") or "").strip()
+            groups.setdefault(loc, []).append((table, label, row))
+
+    for z in zones:
+        ents = []
+        for loc in list(groups):
+            if loc.lower() == z.lower():
+                ents += groups.pop(loc)
+        d = str(descs.get(z) or "").strip()
+        head = f"### {z}" + (f" — {d}" if d else "")
+        if pz.lower() == z.lower():
+            head += "  [PLAYER IS HERE]"
+        out.append(head)
+        if not ents:
+            out.append("(nothing here)")
+        elif z.lower() in detail:
+            for table, label, row in ents:
+                out.append(_entity_full_line(db, table, label, row))
+        else:
+            for table, label, row in ents:
+                out.append(f"- {row['name']} ({label})")
+    for loc, ents in groups.items():
+        out.append(f"### {loc or '(unplaced)'}")
+        for table, label, row in ents:
+            out.append(f"- {row['name']} ({label})")
+    if snap.get("floor"):
+        out.append("Items on the floor: "
+                   + "; ".join(str(r["name"]) for r in snap["floor"]))
+    return "\n".join(out)
+
+
+def build_write_prompt(db, snap, player_input, events, detail_zones=()):
     lines = [CORE_PROMPT.rstrip(), ""]
     if any("WORLD EDGE" in e for e in events):
         lines += ["IMPORTANT: a WORLD EDGE result is in the list below. The player's position did"
@@ -1014,25 +1160,14 @@ def build_write_prompt(db, snap, player_input, events, fired):
         # never restates what was already narrated
         lines += ["=== PREVIOUS TURN (verbatim — shown so you do NOT repeat it; write fresh sentences, "
                   "reusing none of these verbatim) ===", f"PLAYER: {prev[0]}", f"DM: {prev[1] or ''}", ""]
-    chunks = ["player"]
-    for pw in fired:
-        chunks += PATHWAY_CHUNKS.get(pw, [])
-    lines.append("=== CHOSEN CONTEXT ===")
-    seen = set()
-    for cid in chunks:
-        if cid in seen:
-            continue
-        seen.add(cid)
-        try:
-            lines += [context.render_chunk(db, cid), ""]
-        except KeyError:
-            pass
-    x, y = snap["x"], snap["y"]
-    lines += ["=== SCENE (compact) ===", context.get_compact_cell_summary(db, x, y), ""]
-    layout = (snap.get("cell") or {}).get("layout")
-    if layout:
-        lines += ["=== CELL LAYOUT (mermaid — the zones of this cell and how they connect) ===",
-                  str(layout), ""]
+    lines.append(context.render_chunk(db, "player"))
+    lines.append("")
+    lines.append("=== SCENE — THE CELL'S ZONES ===")
+    lines.append("Every zone of the cell is listed with its description. Entities are "
+                   "grouped under the zone they belong to: the player's zone and the zones "
+                   "the action touched this turn carry full detail, the others one line "
+                   "each. Zone names are the cell's place names — use them in your prose.")
+    lines.append(_build_writer_scene(db, snap, detail_zones))
     lines += [f"=== PLAYER INPUT ===\n{player_input}"]
     return "\n".join(lines)
 
@@ -1091,6 +1226,14 @@ def run_turn(player_input, db):
 
     # === SET 1 — Entity Routing ===
     s1 = _run_set1(db, snap, player_input)
+
+    # The R1 zone answer is where the player stands within the cell (in-cell
+    # movement). A MOVE later in the turn overrides it with the destination
+    # cell's entry zone.
+    if s1.get("zone"):
+        db.execute("UPDATE npcs SET location_in_cell=? WHERE is_player=1",
+                   (s1["zone"],))
+        snap["player"] = dict(snap["player"], location_in_cell=s1["zone"])
 
     # === SET 2 — Per-Category Routing ===
     s2_prompt, s2_active = build_set2_prompt(db, snap, player_input, s1)
@@ -1338,8 +1481,7 @@ def run_turn(player_input, db):
         names = _extract_names(a.get("inspect"))
         if names and (resolve_name(db, "any-entity", names[0])[0]
                       or resolve_name(db, "item", names[0])[0]
-                      or resolve_name(db, "plant", names[0])[0]
-                      or engine._get_row_by_name(db, "ground_clutter", names[0]) is not None):
+                      or resolve_name(db, "plant", names[0])[0]):
             fired.append("INSPECT")
     if _parse_affirmation(a.get("items")) is True:
         fired.append("ITEM")
@@ -1716,9 +1858,26 @@ def run_turn(player_input, db):
             else:
                 events.append(f"engine -> {et_name} has no named moves; it does not attack.")
 
-    # WRITE — the narrator
+    # WRITE — the narrator. Re-read the world after execution: a move changed
+    # the player's cell and zone, and the writer describes what IS, not what was.
+    snap = take_snapshot(db)
+    detail_zones = set()
+    pz = str(snap["player"].get("location_in_cell") or "").strip()
+    if pz:
+        detail_zones.add(pz)
+    for key, tables in (("npc", ("npcs",)), ("critter", ("critters",)),
+                        ("plant", ("plants",)), ("building", ("buildings",)),
+                        ("combat", ("npcs", "monsters", "critters"))):
+        for nm in _extract_names(s1.get(key, "")):
+            for t in tables:
+                row = engine._get_row_by_name(db, t, nm)
+                if row is not None:
+                    loc = str(row.get("location_in_cell") or "").strip()
+                    if loc:
+                        detail_zones.add(loc)
+                    break
     _report_stage("Writing your story...")
-    write_prompt = build_write_prompt(db, snap, player_input, events, fired)
+    write_prompt = build_write_prompt(db, snap, player_input, events, detail_zones)
     narration = llm.generate(write_prompt, use_reasoning=False)["text"].strip()
     if not narration:
         narration = "(The DM produced no narration this turn.)"

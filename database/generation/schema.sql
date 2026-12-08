@@ -8,10 +8,9 @@
 --     (PRAGMA foreign_keys is irrelevant here: there are no FK columns.)
 --   * x,y lives in exactly four places: cells (identity), npcs (current
 --     position), holder fields, and the block tables' cell field — always as
---     "x,y" strings. In-cell placement is per-row prose on location_in_cell —
---     living things (npcs, monsters, critters) get a zone or group, never an
---     exact pin; static things (buildings, plants, ground_clutter) get their
---     exact spot.
+--     "x,y" strings. In-cell placement is the zone name on location_in_cell —
+--     every entity, living or static, is placed by name in one of the cell's
+--     charted zones (cells.layout).
 --   * Movers carry their own position: items/weapons/crafting_materials
 --     use holder ("npc_name" or "x,y").
 --   * JSON-array fields are TEXT holding JSON; parse in Python.
@@ -28,7 +27,8 @@ CREATE TABLE cells (
     cell_type  TEXT,                     -- market|residential|quest|wilderness|monsters|dungeon|ruins|crossroads|water|sacred
     discovered INTEGER NOT NULL DEFAULT 0,   -- 0|1, set on the player's first arrival (visited)
     seen       INTEGER NOT NULL DEFAULT 0,   -- 0|1, fog of war: adjacent to a visited cell
-    layout     TEXT,                     -- mermaid flowchart of in-cell areas (see cells.md)
+    layout     TEXT,                     -- mermaid flowchart of in-cell zones (see cells.md)
+    zone_descriptions TEXT,              -- JSON object {zone name: one-sentence environment description}
     PRIMARY KEY (x, y)
 );
 
@@ -231,14 +231,6 @@ CREATE TABLE plants (
     cooldown           INTEGER,            -- regrow time in turns
     current_cooldown   INTEGER,            -- live counter; start at 0
     harvest_ready      INTEGER NOT NULL DEFAULT 0   -- 0|1 — start at 1
-);
-
--- ground_clutter — decoration, never changes, not takeable
-CREATE TABLE ground_clutter (
-    name         TEXT PRIMARY KEY,      -- what you'd point at and say
-    description  TEXT,                  -- what it actually is / looks like
-    cell         TEXT,                  -- "x,y" — the cell this clutter sits in
-    location_in_cell TEXT               -- exact in-cell position — a static thing has one true spot
 );
 
 CREATE TABLE quests (

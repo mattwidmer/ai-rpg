@@ -2,7 +2,7 @@
   "_rules": [
     "Every content table is keyed by name: name TEXT PRIMARY KEY. No id columns anywhere.",
     "Cross-references are plain name strings pointing at another table's name \u2014 resolved in code, not FKs.",
-    "x,y lives in exactly four places: cells (identity), npcs (current position), holder fields, and the block tables' cell field \u2014 always as \"x,y\" strings. In-cell placement is per-row prose on location_in_cell \u2014 living things (npcs, monsters, critters) get a zone or group, never an exact pin; static things (buildings, plants, ground_clutter) get their exact spot.",
+    "x,y lives in exactly four places: cells (identity), npcs (current position), holder fields, and the block tables' cell field \u2014 always as \"x,y\" strings. In-cell placement is the zone name on location_in_cell \u2014 every entity, living or static, is placed by name in one of the cell's charted zones (the mermaid chart in cells.layout).",
     "Moving things carry their own position: npcs have x,y; items/weapons/armor/crafting_materials use holder (\"npc_name\" or \"x,y\") \u2014 in exactly one person's keeping OR on the ground in one cell.",
     "JSON-array fields are TEXT holding JSON; parse in Python.",
     "turn_history is engine-only: it is written by run_turn.py after each finished turn and read by the DM prompts. The LLM never writes it.",
@@ -16,7 +16,10 @@
       "region": "\u2192 regions.name",
       "terrain": "dominant ground, word or two",
       "cell_type": "theme from: market, residential, quest, wilderness, monsters, dungeon, ruins, crossroads, water, sacred",
-      "discovered": "0|1 \u2014 0 at generation; set to 1 on the player's first arrival"
+      "discovered": "0|1 \u2014 0 at generation; set to 1 on the player's first arrival",
+      "seen": "0|1 \u2014 fog of war: adjacent to a visited cell",
+      "layout": "mermaid flowchart of the cell's 2\u20133 zones (see cells.md)",
+      "zone_descriptions": "JSON object {zone name: one-sentence environment description}"
     },
     "npcs": {
       "_note": "any humanoid sentient creature that speaks: actual NPCs, bandits, goblins, vampires... the player is a row here too",
@@ -201,13 +204,6 @@
       "cooldown": "regrow time in turns",
       "current_cooldown": "live counter; start at 0",
       "harvest_ready": "0|1 \u2014 start at 1"
-    },
-    "ground_clutter": {
-      "_note": "decoration, never changes, not takeable",
-      "name": "PRIMARY KEY \u2014 what you'd point at and say",
-      "description": "what it actually is / looks like",
-      "cell": "\"x,y\" \u2014 the cell this clutter sits in",
-      "location_in_cell": "exact in-cell position \u2014 a static thing has one true spot"
     }
   }
 }

@@ -22,7 +22,7 @@ The database starts empty — your output is the entire world, including the pla
 - `x,y` rules — coordinates appear in exactly four places:
   - `cells`: identity `(x, y)` integers.
   - `npcs`: current position `x`, `y` integers.
-  - block tables (`buildings`, `monsters`, `critters`, `plants`, `ground_clutter`):
+  - block tables (`buildings`, `monsters`, `critters`, `plants`):
     a `cell` field as the string `"x,y"`.
   - movable rows (`items`, `weapons`, `armor`, `crafting_materials`): a `holder`
     field that is either an exact npc name (carried/owned) or `"x,y"` (lying on
@@ -48,7 +48,6 @@ The database starts empty — your output is the entire world, including the pla
     0–2 each; most urban cells have none — roughly 30 across the whole world
   - critters: 1–4 (wild-leaning cells at the top of the range)
   - plants: 2–5
-  - ground_clutter: 4–8
   - floor items (holder = the cell): 0–3 movable rows scattered on the ground
 - **Catalogs:** attack_moves ~40, spells ~20, enchantments ~15, weather 2–3 per
   region, random_events 2–3 per region, crafting_materials ~120, weapons ~80,
@@ -155,13 +154,6 @@ light — 1–2 sentences. `location_in_cell`: a zone name from the cell's layou
 `harvest`: one material that fits ("Moonfern Foliage", "Clay Shards" for mineral veins).
 `cooldown`: 3–8 turns; `current_cooldown: 0`; `harvest_ready: 1`.
 
-### ground_clutter (~250 rows)
-The decoration that makes a cell readable. `name`: what you'd point at and say
-("the crooked well", "a child's abandoned cart"). `definition`: what it actually is /
-looks like — one sentence with a concrete detail (wear, rust, moss, use-wear).
-Match clutter to the building/terrain around it; no cell should feel furnished from
-the same kit as its neighbor.
-
 ### attack_moves (~40 rows)
 The damage engine — all damage numbers live here. Mix: common humanoid moves
 ("backhand", "overhead swing", "shield bash" — damage 3–12), specialty moves for
@@ -224,7 +216,7 @@ streets/fields/water of that region.
 
 - Prose fields are 1–4 sentences, concrete and sensory — a reader should be able to
   picture the thing without knowing any game mechanics.
-- No two cells should read from the same template: vary names, layouts, clutter, and
+- No two cells should read from the same template: vary names, layouts, and
   who stands where.
 - Every region must feel like a different place to stand in: its race, its goods, its
   weather, its attitude toward the player.
