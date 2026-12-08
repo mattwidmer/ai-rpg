@@ -471,15 +471,22 @@ def _combatant_moves(db, attacker, arow=None):
     return [m for m in moves if isinstance(m, dict) and m.get("name")]
 
 
+ENCHANTER_FEE_GOLD = 25   # what an enchanter NPC charges per enchantment
+
+
 def enchant_item(db, item, new_name=None, new_description=None,
-                 enchantment_damage=None, stat_bonuses=None, confirm=False):
+                 enchantment_damage=None, stat_bonuses=None, confirm=False,
+                 paid_to=None, payer=None):
     """Apply an enchantment directly to an item row.
 
     Saves a backup of the old row to item_backups first, then writes the new
     name, description, enchantment_damage (weapons), and stat_bonuses.
     Overwriting an existing enchantment requires confirm=True — otherwise the
     engine asks the player to confirm and changes nothing.
-    """
+
+    paid_to/payer: when an enchanter NPC performs the enchantment, the fee
+    (ENCHANTER_FEE_GOLD) moves from the payer to the enchanter; an
+    enchantment the player cannot pay for is refused."""
     table, row = _find_item(db, item)
     if row is None:
         return f"No item named '{item}' anywhere."
@@ -491,6 +498,16 @@ def enchant_item(db, item, new_name=None, new_description=None,
                 f"Enchanting it again overwrites the old enchantment; its current "
                 f"values are kept in the backup record. Ask the player to confirm "
                 f"the overwrite before trying again.")
+
+    # enchanter fee: refused outright when the payer cannot cover it
+    fee = ENCHANTER_FEE_GOLD if paid_to else 0
+    payer_gold = 0
+    if paid_to:
+        prow = _get_row_by_name(db, "npcs", payer) if payer else None
+        payer_gold = (prow.get("gold") or 0) if prow is not None else 0
+        if payer_gold < fee:
+            return (f"CAN'T AFFORD — {paid_to} charges {fee} gold for the "
+                    f"enchantment; the player has {payer_gold}.")
 
     # uniqueness check when renaming
     if new_name and new_name != old_name:
@@ -532,8 +549,18 @@ def enchant_item(db, item, new_name=None, new_description=None,
                 db.execute(f"UPDATE npcs SET {setclause} WHERE name=?",
                            (*slot_updates.values(), nname))
 
+    if paid_to and payer:
+        db.execute("UPDATE npcs SET gold=? WHERE name=?", (payer_gold - fee, payer))
+        erow = _get_row_by_name(db, "npcs", paid_to)
+        if erow is not None:
+            db.execute("UPDATE npcs SET gold=? WHERE name=?",
+                       ((erow.get("gold") or 0) + fee, paid_to))
+
     shown = new_name if new_name and new_name != old_name else old_name
-    return f"ENCHANTED — {shown} was enchanted!"
+    line = f"ENCHANTED — {shown} was enchanted!"
+    if paid_to:
+        line += f" Paid {fee} gold to {paid_to}."
+    return line
 
 
 def attack(db, **args):

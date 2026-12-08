@@ -362,7 +362,7 @@ def _extract_names(value):
 # narration material, not notices.
 _NOTICE_PREFIXES = ("TAMED", "KILL", "QUEST COMPLETE", "STEP DONE", "REVEAL",
                     "HARVESTED", "EQUIPPED", "CONSUMED", "SOLD", "DROPPED",
-                    "ENCHANTED", "CONFIRM REQUIRED", "Moved ")
+                    "ENCHANTED", "CONFIRM REQUIRED", "CAN'T AFFORD", "Moved ")
 
 
 def _extract_notice(result):
@@ -1295,7 +1295,23 @@ def run_turn(player_input, db):
     if _parse_affirmation(a.get("quest-step")) is True:
         fired.append("QUEST")
     if _parse_affirmation(a.get("enchant")) is True:
-        fired.append("ENCHANT")
+        # gate: enchanting requires magic the player knows, or an enchanter
+        # NPC in the cell who performs it for a fee — otherwise nothing happens
+        known_spells = [str(s).lower() for s in
+                        json.loads(snap["player"].get("spells_known") or "[]")]
+        if any("enchant" in s for s in known_spells):
+            fired.append("ENCHANT")
+        else:
+            enchanter = next((r for r in snap["npcs"]
+                              if not r.get("is_player") and
+                              any("enchant" in str(r.get(k) or "").lower()
+                                  for k in ("name", "race", "description"))), None)
+            if enchanter is not None:
+                a["enchant.enchanter"] = enchanter["name"]
+                fired.append("ENCHANT")
+            else:
+                events.append("CLARIFY — the player knows no enchantment magic and "
+                              "there is no enchanter here; nothing can be enchanted.")
     if _parse_affirmation(a.get("inspect")) is True:
         names = _extract_names(a.get("inspect"))
         if names and (resolve_name(db, "any-entity", names[0])[0]
@@ -1612,14 +1628,18 @@ def run_turn(player_input, db):
                 # None — ambiguous beat; the writer narrates it from the prose
         elif pw == "ENCHANT":
             data = a.get("enchant.data") or {}
-            calls.append({"fn": engine.enchant_item, "args": {
+            args = {
                 "item": data.get("item"),
                 "new_name": data.get("new-name"),
                 "new_description": data.get("new-description"),
                 "enchantment_damage": data.get("damage"),
                 "stat_bonuses": data.get("stat-bonuses") or None,
                 "confirm": bool(data.get("overwrite")),
-            }})
+            }
+            if a.get("enchant.enchanter"):
+                args["paid_to"] = a["enchant.enchanter"]
+                args["payer"] = p_name
+            calls.append({"fn": engine.enchant_item, "args": args})
     if gate_reasons:
         print(f"[question_tree] R2 GATE REASONS: {json.dumps(gate_reasons)}", file=sys.stderr)
 
