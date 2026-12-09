@@ -10,8 +10,12 @@ The JSON file should have top-level keys matching table names:
     spells, weather, random_events
 
 Each value is an array of row objects. Fields not present in a row are set to NULL.
-JSON array fields (attack_moves, spells_known, enchantments, drops, harvest)
-are stored as JSON strings.
+JSON fields are stored as JSON strings:
+    name arrays  — spells_known, drops, harvest
+    object arrays — attack_moves (embedded move objects, see attack_moves.md)
+    JSON objects  — stat_bonuses (item tables), zone_descriptions (cells)
+Enchanting is not part of generation: item rows import with stat_bonuses {}
+and enchanted 0; enchantments are written in play.
 """
 
 import json
@@ -19,18 +23,21 @@ import sqlite3
 import sys
 import os
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "world.db")
-SCHEMA_PATH = os.path.join(os.path.dirname(__file__), "database", "schema.sql")
+DB_PATH = os.path.join(os.path.dirname(__file__), "database", "world.db")
+SCHEMA_PATH = os.path.join(os.path.dirname(__file__), "database", "generation", "schema.sql")
 
-# Fields that should be stored as JSON strings
+# Fields that hold JSON and must be stored as JSON strings.
+# attack_moves is an array of embedded move objects {name, description, damage};
+# stat_bonuses and zone_descriptions are JSON objects.
 JSON_FIELDS = {
     "npcs": {"attack_moves", "spells_known"},
     "monsters": {"attack_moves", "drops"},
-    "critters": {"drops"},
     "plants": {"harvest"},
-    "weapons": {"enchantments", "attack_moves"},
-    "armor": {"enchantments"},
-    "items": {"enchantments"},
+    "weapons": {"attack_moves"},
+    "items": {"stat_bonuses"},
+    "armor": {"stat_bonuses"},
+    "crafting_materials": {"stat_bonuses"},
+    "cells": {"zone_descriptions"},
 }
 
 
@@ -51,7 +58,7 @@ def prepare_row(table, row):
     for k, v in row.items():
         cols.append(k)
         if k in json_fields and v is not None:
-            vals.append(json.dumps(v) if isinstance(v, list) else v)
+            vals.append(json.dumps(v) if isinstance(v, (list, dict)) else v)
         else:
             vals.append(v)
     return cols, vals

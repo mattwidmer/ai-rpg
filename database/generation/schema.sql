@@ -101,7 +101,8 @@ CREATE TABLE turn_history (
     x            INTEGER,                       -- coordinate where the turn occurred
     y            INTEGER,
     player_input TEXT,                          -- verbatim
-    narration    TEXT                           -- verbatim
+    narration    TEXT,                          -- verbatim
+    notices      TEXT                           -- JSON array of engine-derived notice strings shown to the player; NULL on older turns
 );
 
 -- npc_races — the peoples of the world; stat bonuses deferred until actually specced
