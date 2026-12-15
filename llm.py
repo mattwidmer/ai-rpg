@@ -20,11 +20,12 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 
-SERVER_URL = "http://127.0.0.1:8090"
-API_KEY    = "e1130959688d16e335b5525e9ec4b4e5"
-# Served by the local OpenAI-compatible gateway: qwen4-35b-a3b, 262144 context.
+SERVER_URL = "http://127.0.0.1:8000"
+API_KEY    = "c5428bf9b3bc54ff7394737c1fa52dab2355268c615cc501"
+# Served by the radiance gateway (2.8.0): qwen4-35b, 262144 context.
 # Thinking is OFF by default; sampling params agreed for the January release.
-MODEL      = "qwen4-35b-a3b"
+# Radiance accepts the full legacy payload (id_slot, chat_template_kwargs).
+MODEL      = "qwen4-35b"
 LOG_PATH   = str(HERE / "llm_log.jsonl")
 SLOT_ID    = 0          # pinned server slot
 TIMEOUT    = 300

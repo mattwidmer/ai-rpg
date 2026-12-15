@@ -1,71 +1,67 @@
 # NPC Dialogue Engine — Integration Notes
 
-Status: 2026-12-15. The `npcs` schema now carries `talking_style` (added to
+Status: 2026-12-15. **The talk pathway is wired.** The game calls the
+npc-engine contract through `npc_speaker.py`; one system calls the other and
+reads its output. The `npcs` table carries `talking_style` (added to
 `database/generation/schema.sql`, `database/generation/schema_design.json`,
 and the live `world.db`; Pell and Maren backfilled with engine-tested values).
 The standalone engine lives in `../../npc-engine` — its context contract is
 `npc-engine/schema/context_format.md`, and its design decisions are in
 `npc-engine/ARCHITECTURE.md`.
 
-Everything below still needs a human decision or a code change.
+## Done
 
-## 1. llm.py points at a dead endpoint — game LLM calls fail today
+### 1. llm.py points at the live gateway
+`SERVER_URL` → `http://127.0.0.1:8000`, `MODEL` → `qwen4-35b`, radiance API
+key. The whole game's LLM calls work again (they were failing against the
+dead :8090 endpoint). Radiance 2.8.0 accepts the payload unchanged
+(`id_slot`, `chat_template_kwargs`).
 
-`V5/llm.py` is configured for `http://127.0.0.1:8090`, model
-`qwen4-35b-a3b`, API key `e11309...`. That server is not running. The live
-gateway is **radiance on `http://127.0.0.1:8000`**, model **`qwen4-35b`**,
-API key `c5428bf9...` (the one `npc-engine/llm_client.py` uses). Radiance
-2.8.0 accepts the game's full payload shape (`id_slot`,
-`chat_template_kwargs`) unchanged, so this is a three-line config fix —
-but it may be deliberate (8090 might run on the play machine), so it is
-flagged, not changed.
+### 2. The talk pathway calls npc_speaker
+`question_tree.py` TALK branch: the inline role-play frame is gone. The
+branch now makes one call — `npc_speaker.speak_turn(db, snap, npc_name,
+player_input)` — and stores the returned speaking turn in `talk.response`.
+The old quote/first-line stripping is gone too: the engine's output is a
+complete speaking turn (story prose + quoted speech), not a bare line.
 
-## 2. question_tree.py — the talk pathway integration point
+- `npc_speaker.py` (new, V5 root): assembles the context from the world DB —
+  SPEAKING NPC block from the npcs row (name, race, role, description,
+  personality, talking_style), SCENE from the snapshot (cell, region,
+  terrain, player zone, every character present, **named**), TRANSCRIPT from
+  the last 4 turn_history rows plus the current input — then one
+  `llm.generate()` call with the bundled system prompt. Returns the turn as
+  one string. `use_reasoning=False` by default (matches the benchmarks);
+  pass `use_reasoning=True` for set-piece turns.
+- `prompts/npc_speaker_system.txt` (new): vendored copy of the engine's
+  system prompt. **Keep it in sync with npc-engine's copy** — edits to one
+  belong in both.
+- Executor: the engine's turn is staged as a `STAGED SPEECH` event marked
+  *final prose — place verbatim, do not rewrite*, so the narrator places the
+  engine's turn instead of re-writing it in its own words. `speak_as_npc`
+  remains in the engine API (registered in engine.py) but TALK no longer
+  routes through it.
+- `build_set3_prompt` no longer special-cases TALK; the keyed gate/value
+  contract serves every other pathway unchanged.
 
-The talk pathway currently has an inline role-play frame (~line 945:
-"You are {npc_name}. You are in your own voice.") where the DM speaks as the
-NPC. Two options:
+### 3. Context assembly rules (baked into npc_speaker.py)
+- **Every character present is named** in the SCENE block — the engine
+  invents names for unnamed characters, and an invented name can collide
+  with a real NPC (observed: "Maren" collision in testing).
+- TRANSCRIPT carries the last turns so the NPC reacts to what happened.
+- **`npc_races.description` is never passed** into engine context (engine
+  design decision #8: race-level generalizations homogenize voices). The
+  race name goes in the SPEAKING NPC block as background only — the system
+  prompt forbids using it as a source of behavior.
 
-- **Replace** the inline frame with an engine call: assemble the context per
-  `npc-engine/schema/context_format.md`, call `npc_engine.speak(context)`,
-  route the returned turn to the narrator.
-- **Feed** the engine's turn to the DM as source material instead of letting
-  it improvise the same NPC's line.
+## Still open
 
-Three rendering sites already print `personality` and should print
-`talking_style` alongside it (whether or not the engine is wired in):
+### 4. dm_core.txt — narrator guidance for staged speech
+The STAGED SPEECH event carries its own "place verbatim" instruction, which
+is enough for the writer to comply in practice. If staged turns ever get
+paraphrased, the durable fix is a line in `prompts/dm_core.txt` telling the
+narrator that events marked final are placed verbatim.
 
-- `question_tree.py:267` — Focus NPC Details block
-- `question_tree.py:954` — role-play frame "Who You Are" block
-- `question_tree.py:1063` — entity detail lines (`personality: ...`)
-
-## 3. dm_core.txt — avoid double ventriloquism
-
-`prompts/dm_core.txt:41` tells the DM to write NPC dialogue lines itself.
-Once the engine owns NPC speech, the DM prompt must say so — otherwise the
-DM improvises a line for an NPC the engine just spoke for.
-
-## 4. Timing is game-side
-
-The engine never decides *when* an NPC speaks. Either hardcode the trigger
-rules in the talk pathway, or use
-`npc-engine/prompts/timing_gate_for_game.txt` (JSON verdict:
-`{"speaks": bool, "reason": str}`). Benchmark data in npc-engine:
-`reasoning_effort=low` costs ~0.4s average; `none` is fine for ambient turns.
-
-## 5. Context assembly rules (from engine testing)
-
-- **Name every character the scene might reference.** The engine is
-  stateless and invents names for unnamed characters — a test run gave
-  Hennet's unnamed daughter the name "Maren", colliding with the shopkeeper.
-- Include SCENE (location, who is present, recent events) and TRANSCRIPT
-  (player input + narration so far). The engine keeps no memory.
-- **Do not pass `npc_races.description` into the context.** Engine design
-  decision #8: race-level generalizations homogenize voices. The npc_races
-  table stays useful for DM worldbuilding — just not for engine context.
-
-## 6. Future NPC generation must fill talking_style
-
+### 5. Future NPC generation must fill talking_style
 `database/generation/npcs.md` is empty (0 bytes) — the Stage C prose-pass
 guidance (GAMEPLAN.md line 86) has no NPC section yet. When written, it
 needs the talking_style spec:
@@ -75,10 +71,18 @@ needs the talking_style spec:
 > behaviors. "Clipped and dry. A deadpan joke in every third exchange,
 > delivered flat." Not "she is funny."
 
-The player row (Matthias) is intentionally NULL — no talking style needed.
+The player row (Matthias) is intentionally NULL — npc_speaker warns on
+stderr but still generates (the turn leans on personality).
 
-## 7. Backups
+### 6. Timing is game-side
+Routing already decides *when* an NPC speaks (the TALK pathway fires on a
+player's talk action). If ambient/prompted speech is ever wanted, use
+`npc-engine/prompts/timing_gate_for_game.txt` (JSON verdict:
+`{"speaks": bool, "reason": str}`). Benchmark data in npc-engine:
+`reasoning_effort=low` costs ~0.4s average; thinking-off is fine for
+ambient turns.
 
+### 7. Backups
 `V5/backups/` snapshots predate the ALTER TABLE. Restoring an old backup
 drops the column — re-run the ALTER (and the two backfills) after any
 restore from before 2026-12-15.

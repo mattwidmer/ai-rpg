@@ -60,6 +60,7 @@ sys.path.insert(0, str(HERE))
 import context
 import engine
 import llm                # the one shared client
+import npc_speaker        # NPC speaking turns, under the npc-engine contract
 
 CORE_PROMPT = (HERE / "prompts" / "dm_core.txt").read_text()
 
@@ -937,31 +938,9 @@ def build_set3_fields(pathway, db, snap, target):
 
 
 def build_set3_prompt(db, snap, player_input, pathway, fields, focus_names=None):
-    """Set 3: execution fields as one JSON object.
-
-    TALK uses a direct role-play frame (the model IS the character, raw text
-    back); other pathways use the keyed gate/value contract."""
-    if pathway == "TALK" and focus_names:
-        # Role-play frame: the model speaks AS the NPC
-        npc_name = focus_names[0]
-        row = engine._get_row_by_name(db, "npcs", npc_name)
-        r = dict(row) if row is not None else {}
-        lines = [
-            f"You are {npc_name}. You are in your own voice. Speak naturally.",
-            "",
-            f"## Who You Are",
-            f"- Role: {r.get('role') or 'unknown'}",
-            f"- Personality: {r.get('personality') or 'unknown'}",
-            f"- Appearance: {r.get('description') or 'unknown'}",
-            f"- Currently doing: {r.get('idle_state') or 'idle'}",
-            "",
-            "## The Scene",
-            _build_cell_table_light(db, snap), "",
-            f"## What the Player Said\n{player_input}", "",
-            "Respond in character. 1-2 sentences of plain speech. No narration, no action descriptions — just what you say.",
-        ]
-        return "\n".join(lines), []
-
+    """Set 3: execution fields as one JSON object — the keyed gate/value
+    contract. TALK no longer passes through here: the npc-engine owns the
+    NPC's voice (see npc_speaker.speak_turn)."""
     lines = [
         "You adjudicate one player action in a text RPG. Answer each question as "
         "one key of a single JSON object — no other keys.",
@@ -1358,15 +1337,10 @@ def run_turn(player_input, db):
     fields = build_set3_fields(primary_pw, db, snap, target) if primary_pw else []
 
     if primary_pw == "TALK" and focus:
-        # Role-play mode: model speaks AS the NPC, raw text response
-        s3_prompt, _fields = build_set3_prompt(db, snap, player_input, primary_pw, fields, focus)
-        resp = llm.generate(s3_prompt, use_reasoning=False)
-        dialogue = resp["text"].strip().strip('"')
-        # Strip any narration the model adds — keep just the spoken line
-        if "\n" in dialogue:
-            dialogue = dialogue.split("\n")[0]
-        r2["talk.response"] = dialogue if dialogue.lower() not in ("no reply", "no response", "") else ""
-        print(f"[question_tree] SET3 (role-play): {json.dumps(r2)}", file=sys.stderr)
+        # The npc-engine owns the NPC's voice: context in, one speaking turn out.
+        resp = npc_speaker.speak_turn(db, snap, focus[0], player_input)
+        r2["talk.response"] = resp if resp.lower() not in ("no reply", "no response", "") else ""
+        print(f"[question_tree] SET3 (npc_speaker): {r2['talk.response'][:120]!r}", file=sys.stderr)
     elif fields:
         s3_prompt, s3_fields = build_set3_prompt(db, snap, player_input, primary_pw, fields, focus)
         r2.update(_call_stage_json(s3_prompt,
@@ -1643,8 +1617,10 @@ def run_turn(player_input, db):
                     if resp.lower() in ("no reply", "no response"):
                         events.append(f"engine -> {who} does not reply.")
                     else:
-                        calls.append({"fn": engine.speak_as_npc,
-                                      "args": {"name": who, "line": resp}})
+                        # The npc-engine's turn is final prose: the writer
+                        # places it verbatim instead of rewriting it.
+                        events.append(f"engine -> {who} speaks — this turn is final; "
+                                      f"place it verbatim in the narration, do not rewrite it:\n{resp}")
         elif pw == "TRADE":
             if pw != primary_pw and not str(v2("trade.has-it")).strip():
                 events.append("engine -> the deal is left unsettled; no trade happens.")
