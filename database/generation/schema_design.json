@@ -32,6 +32,7 @@
       "location_in_cell": "a zone name from the cell's layout \u2014 NEVER an action, posture, or activity",
       "description": "looks",
       "personality": "disposition/tics/wants \u2014 the conversation fuel",
+      "talking_style": "voice: rhythm, vocabulary, sentence length, how much they say \u2014 brief an actor, not a trait sheet; feeds the npc-engine SPEAKING NPC block",
       "role": "what they're here for; NULL for passersby (shopkeepers carry role \"shopkeeper\")",
       "is_hostile": "0|1",
       "fight_or_flight": "0|1 \u2014 reaction to being attacked while passive: 1 = they fight back (hostility -> 1), 0 = they try to run away",

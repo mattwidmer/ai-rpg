@@ -43,6 +43,7 @@ CREATE TABLE npcs (
     location_in_cell TEXT,               -- in-cell position prose — a zone or group, never an exact pin
     description      TEXT,               -- looks
     personality      TEXT,               -- disposition/tics/wants — the conversation fuel
+    talking_style    TEXT,               -- voice: rhythm, vocabulary, sentence length, how much they say — brief an actor, not a trait sheet; feeds the npc-engine SPEAKING NPC block
     role             TEXT,               -- what they're here for; NULL for passersby (shopkeepers carry "shopkeeper")
     is_hostile       INTEGER NOT NULL DEFAULT 0,   -- 0|1
     fight_or_flight  INTEGER NOT NULL DEFAULT 1,   -- 0|1 — reaction to being attacked while passive: 1 = they fight back, 0 = they run
