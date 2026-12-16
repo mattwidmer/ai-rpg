@@ -3,7 +3,9 @@
 -- standard). If the JSON and this file disagree, the JSON wins; re-emit.
 --
 -- Invariants:
---   * Every content table is keyed by name (TEXT PRIMARY KEY). No id columns.
+--   * Every content table is keyed by name (TEXT PRIMARY KEY). No id columns —
+--     except the quest system (quests/quest_steps), which uses integer
+--     surrogate ids on purpose (see schema_design.json).
 --   * Cross-references are plain name strings — resolved in code, not FKs.
 --     (PRAGMA foreign_keys is irrelevant here: there are no FK columns.)
 --   * x,y lives in exactly four places: cells (identity), npcs (current
@@ -230,17 +232,38 @@ CREATE TABLE plants (
     harvest_ready      INTEGER NOT NULL DEFAULT 0   -- 0|1 — start at 1
 );
 
+-- quests — one row per quest line. The quest system uses integer ids (breaks the
+-- name-key rule on purpose). Carries the giver, the main reward/punishment, and
+-- the lifecycle status.
 CREATE TABLE quests (
-    name         TEXT PRIMARY KEY,      -- quest name
-    description  TEXT NOT NULL,         -- what the quest is about (1-2 sentences)
-    reward       TEXT                   -- what the player gets on completion (text, DM narrates)
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,  -- surrogate id (quest system uses ids)
+    name       TEXT NOT NULL UNIQUE,               -- human-readable quest name (a label, not the key)
+    description TEXT NOT NULL,                     -- what the quest is about (1-2 sentences, prose)
+    source     TEXT NOT NULL,                      -- → npcs.name — who gives the quest / takes it on turn-in
+    reward     TEXT NOT NULL DEFAULT '[]',         -- JSON array of typed entries — MAIN reward, paid when the final step completes
+    punishment TEXT NOT NULL DEFAULT '[]',         -- JSON array of typed entries — MAIN punishment, applied when status = 'failed'
+    status     TEXT NOT NULL DEFAULT 'available'   -- available | active | completed | failed (DM/engine-set)
 );
 
+-- quest_steps — ordered steps of a quest. The DM judges each step's completion
+-- (R1 question set) and marks it complete; the step's minor reward pays on
+-- completion, and the quest's main reward pays when the final step (and all
+-- steps) are complete.
 CREATE TABLE quest_steps (
-    quest        TEXT NOT NULL,         -- references quests.name
-    step         INTEGER NOT NULL,      -- step number (1, 2, 3...)
-    cell         TEXT NOT NULL,         -- "x,y" — the cell where this step takes place
-    prompt       TEXT NOT NULL,         -- what the player must do (shown in context)
-    completed    INTEGER DEFAULT 0,     -- 0 = not done, 1 = done
-    PRIMARY KEY (quest, step)
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,  -- surrogate id for the step
+    quest_id    INTEGER NOT NULL,                   -- → quests.id (resolved in code, no FK — project convention)
+    step        INTEGER NOT NULL,                   -- step index within the quest (1, 2, 3...); UNIQUE with quest_id
+    is_final    INTEGER NOT NULL DEFAULT 0,         -- 0|1 — 1 marks the LAST step of the quest (exactly one per quest)
+    description TEXT NOT NULL,                      -- what this step is and how to pass it (prose; DM judges completion)
+    cell        TEXT,                               -- "x,y" — the cell where this step takes place (nullable)
+    reward      TEXT,                               -- JSON array of typed minor-reward entries; NULL or [] if none (most steps)
+    punishment  TEXT,                               -- JSON array of typed minor-punishment entries; NULL or [] if none
+    completed   INTEGER NOT NULL DEFAULT 0,         -- 0|1 — DM marks complete; triggers payout of this step's reward
+    UNIQUE (quest_id, step)
 );
+
+-- Integrity guard: at most one "final" step per quest. ("Exactly one" is enforced
+-- at generation time; this index prevents zero-or-multiple bugs where two are flagged.)
+CREATE UNIQUE INDEX ux_quest_steps_one_final
+    ON quest_steps(quest_id)
+    WHERE is_final = 1;
