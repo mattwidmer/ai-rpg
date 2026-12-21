@@ -961,33 +961,138 @@ def _pay_entries(db, entries, npc_row):
     return lines
 
 
-_DEATH_VERBS = ("kill", "slay", "defeat", "destroy", "finish", "bring down",
-                "put down", "take out", "clean out", "end ")
+# --- quest step fact-checks ------------------------------------------------
+# The DM judges prose; the engine checks facts. Each quest-step type has a
+# deterministic check against the DB; a step whose facts do not hold is
+# refused no matter what the DM claims. Detection is verb-family + DB-name
+# matching, so content just needs clear verbs and exact entity names.
+
+_KILL_VERBS = ("kill", "slay", "defeat", "destroy", "finish", "bring down",
+               "put down", "take out", "clean out", "end ")
+_CAPTURE_VERBS = ("capture", "catch", "seize", "arrest", "apprehend",
+                  "take alive", "bring in alive", "alive")
+_ESCORT_VERBS = ("escort", "guide", "accompany", "bring with", "keep company")
+_DELIVER_MARKERS = ("deliver", "hand over", "hand to", "give to", "return to",
+                    "present to", "bring to", "carry to")
+_RETRIEVE_MARKERS = ("bring back", "retrieve", "fetch", "recover", "collect",
+                     "gather", "take back", "get back", "return with",
+                     "pick up", "bring along", "take the", "take him",
+                     "take her", "take it", "take them", "bring the",
+                     "bring him", "bring her", "bring it", "bring them",
+                     "seize the", "grab the", "pocket the")
+_HOLDABLE = ("items", "weapons", "armor", "crafting_materials")
 
 
-def _step_fact_check(db, description, pcell):
-    """Deterministic verification of a step description's kill/defeat clause.
+def _names_in(db, table, text):
+    """Names from `table` appearing in text (case-insensitive substring)."""
+    out = []
+    for (n,) in db.execute(f"SELECT name FROM {table}"):
+        if str(n).lower() in text:
+            out.append(n)
+    return out
 
-    The DM judges prose; the engine checks facts. When a step's description
-    contains a death verb, the targets it names (or, unnamed, every monster
-    the DB places in the step's cell) must actually be gone — a living target
-    means the step is NOT done, no matter what the DM claims. Returns a
-    one-line refusal, or None when the facts check out."""
-    text = str(description or "").lower()
-    if not any(v in text for v in _DEATH_VERBS):
-        return None
+
+def _check_kill(db, text, pcell):
     alive = [r[0] for r in db.execute(
         "SELECT name FROM monsters WHERE cell=? AND current_hp > 0", (pcell,))]
     if not alive:
         return None  # nothing alive in the cell — the kill clause holds
     named = [t for t in alive if t.lower() in text]
     if named:
-        # the description names a still-alive target: the kill has not happened
         return (f"Step refused — the engine will not mark this step done: "
                 f"{named[0]} is still alive in this cell.")
-    # no target named in the prose: every living monster in the cell blocks it
     return (f"Step refused — the engine will not mark this step done: "
             f"{', '.join(alive)} still stands in this cell.")
+
+
+def _check_capture(db, text, player):
+    """Capture steps: verify what the DB can prove.
+
+    A dead target can never be captured (hard fact). A tamed critter IS the
+    capture (tamed=1 is the custody field critters have). An NPC has no
+    custody field in this schema, so 'taken alive' stays DM-judged — the
+    engine only refuses the one thing it can prove false: a dead target."""
+    for n in _names_in(db, "monsters", text) + _names_in(db, "npcs", text):
+        row = _get_row_by_name(db, "monsters", n) or _get_row_by_name(db, "npcs", n)
+        if row is not None and (_get_field(row, "current_hp") or 0) <= 0:
+            return (f"Step refused — the engine will not mark this step done: "
+                    f"{n} is dead; a dead target cannot be captured.")
+    for n in _names_in(db, "critters", text):
+        row = _get_row_by_name(db, "critters", n)
+        if row is not None and _get_field(row, "tamed") != 1:
+            return (f"Step refused — the engine will not mark this step done: "
+                    f"{n} is not captured (still wild).")
+    return None
+
+
+def _check_escort(db, text, player):
+    px, py = _get_field(player, "x"), _get_field(player, "y")
+    for n in _names_in(db, "npcs", text):
+        row = _get_row_by_name(db, "npcs", n)
+        if row is None or _get_field(row, "is_player") == 1:
+            continue
+        if (_get_field(row, "current_hp") or 0) <= 0:
+            return (f"Step refused — the engine will not mark this step done: "
+                    f"{n} is dead; an escort must arrive alive.")
+        if (_get_field(row, "x"), _get_field(row, "y")) != (px, py):
+            return (f"Step refused — the engine will not mark this step done: "
+                    f"{n} is not with the player ({_get_field(row, 'x')},"
+                    f"{_get_field(row, 'y')} vs {px},{py}).")
+    return None
+
+
+def _check_item_step(db, text, player):
+    """Retrieve: the named item must be in the player's keeping.
+    Deliver: the named item must have changed hands (held by an NPC)."""
+    deliver = any(m in text for m in _DELIVER_MARKERS)
+    retrieve = any(m in text for m in _RETRIEVE_MARKERS)
+    if not (deliver or retrieve):
+        return None  # item named but no retrieval/delivery intent — DM judges
+    pname = _get_field(player, "name")
+    for t in _HOLDABLE:
+        for n in _names_in(db, t, text):
+            row = _get_row_by_name(db, t, n)
+            if row is None:
+                continue
+            holder = _get_field(row, "holder")
+            if deliver:
+                if holder == pname:
+                    return (f"Step refused — the engine will not mark this step "
+                            f"done: {n} is still with the player, not delivered.")
+                if _get_row_by_name(db, "npcs", str(holder)) is None:
+                    return (f"Step refused — the engine will not mark this step "
+                            f"done: {n} has not been handed over "
+                            f"(held by '{holder}').")
+            else:
+                if holder != pname:
+                    return (f"Step refused — the engine will not mark this step "
+                            f"done: {n} is not in the player's keeping "
+                            f"(held by '{holder}').")
+    return None
+
+
+def _step_fact_check(db, description, pcell, player):
+    """Deterministic verification of a step description against the DB.
+
+    Returns a one-line refusal when the step's stated task does not hold in
+    the facts (target alive when it must be dead/gone/captured, item not in
+    the right hands, escort not present), or None when it checks out. Talk/
+    report/explore steps have no DB-checkable fact and stay DM-judged."""
+    text = str(description or "").lower()
+    for check in (
+        lambda: (_check_kill(db, text, pcell)
+                 if any(v in text for v in _KILL_VERBS)
+                 and not any(v in text for v in _CAPTURE_VERBS + _RETRIEVE_MARKERS
+                             + _DELIVER_MARKERS + _ESCORT_VERBS)
+                 else None),
+        lambda: _check_capture(db, text, player) if any(v in text for v in _CAPTURE_VERBS) else None,
+        lambda: _check_escort(db, text, player) if any(v in text for v in _ESCORT_VERBS) else None,
+        lambda: _check_item_step(db, text, player),
+    ):
+        why = check()
+        if why:
+            return why
+    return None
 
 
 def complete_quest_step(db, **args):
@@ -1016,7 +1121,8 @@ def complete_quest_step(db, **args):
     # Fact-check: if the step's description names a kill/defeat, the engine
     # verifies it against the DB — the DM judges prose, the engine checks facts.
     # (Deterministic guard against marking a step done while the target lives.)
-    why = _step_fact_check(db, _get_field(step_row, "description") or "", pcell)
+    why = _step_fact_check(db, _get_field(step_row, "description") or "",
+                           pcell, player)
     if why:
         return why
     # Check it's the next incomplete step (in order)

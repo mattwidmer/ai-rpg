@@ -1,0 +1,21 @@
+{
+  "_note": "Rustler quest batch: capture-alive + retrieve + deliver quest spanning the same two cells as 03. Exercises the non-kill quest types (the engine fact-checks capture/retrieve/deliver; escort/talk/report/explore are DM-judged). Brannok is a hostile NPC with no custody field in the schema — 'taken alive' is DM-judged; the engine only refuses a dead target.",
+
+  "npcs": [
+    {"name": "Brannok", "is_player": 0, "known": 0, "race": "Humans", "x": 2, "y": 2, "location_in_cell": "Sunken Mill", "description": "A wiry man in boiled leather, a sack of stolen goods at his belt; a jagged tooth for a missing one.", "personality": "Cynical, quick to draw a blade, quicker to run when cornered. Talks fast and lies faster.", "role": "rustler", "is_hostile": 1, "fight_or_flight": 1, "idle_state": "shifting his weight, hand near his belt", "strength": 5, "wisdom": 4, "vitality": 5, "fortitude": 4, "arcana": 2, "agility": 6, "charisma": 4, "current_hp": 60, "current_mp": 40, "gold": 25, "attack_moves": "[{\"name\": \"shivvy\", \"description\": \"A quick stab with a whittled shivvy blade.\", \"damage\": 7}]", "spells_known": "[]", "talking_style": "Clipped, sly, always sizing you up. Answers a question with a shorter one."}
+  ],
+
+  "items": [
+    {"name": "Stolen Ledger", "description": "A grain ledger with a false bottom; the real entries are debts owed to no one who pays.", "value": 30, "slot": null, "holder": "Brannok", "stat_bonuses": "{}", "enchanted": 0}
+  ],
+
+  "quests": [
+    {"name": "The Rustler of the Rain Pond", "description": "Brannok has been running off with the village's grain money and holed up by the rain pond. Edda wants him brought in alive — the magistrate pays for witnesses, not corpses — and the stolen ledger back in her hands.", "source": "Edda Tolliver", "reward": "[{\"type\":\"gold\",\"amount\":60},{\"type\":\"prose\",\"text\":\"the magistrate's coin, paid over the counter at the Hillhouse General Store\"}]", "punishment": "[{\"type\":\"prose\",\"text\":\"Edda washes her hands of you — Brannok keeps the ledger, and Bracken Hollow keeps its distance\"}]", "status": "available"}
+  ],
+
+  "quest_steps": [
+    {"quest_name": "The Rustler of the Rain Pond", "step": 1, "is_final": 0, "description": "Speak with Edda Tolliver at the Well Green in Bracken Hollow about the rustler who has been stealing the village's grain money.", "cell": "2,3", "reward": null, "punishment": null, "completed": 0},
+    {"quest_name": "The Rustler of the Rain Pond", "step": 2, "is_final": 0, "description": "Capture Brannok alive at the rain pond — seize him, do not kill him — and take the Stolen Ledger from him.", "cell": "2,2", "reward": null, "punishment": null, "completed": 0},
+    {"quest_name": "The Rustler of the Rain Pond", "step": 3, "is_final": 1, "description": "Deliver the Stolen Ledger to Edda Tolliver at the Well Green in Bracken Hollow.", "cell": "2,3", "reward": null, "punishment": null, "completed": 0}
+  ]
+}

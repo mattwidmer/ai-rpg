@@ -184,10 +184,13 @@ def _build_cell_table_light(db, s):
             out.append(f"- {q['quest']} step {q['step']}: {q['description']}")
         out.append("Quest steps are judged one at a time, in order. A step is "
                    "complete ONLY when its stated task is fully done in this "
-                   "scene — for kill steps the target must be dead or gone; "
-                   "beginning, wounding, or offering is not completion. A step "
-                   "whose task is not yet done in this scene is not complete, "
-                   "no matter what the player says.")
+                   "scene: kill steps need the target dead or gone; capture "
+                   "steps need the target actually taken alive; retrieve steps "
+                   "need the item in the player's keeping; deliver steps need "
+                   "the item handed over; escort steps need the party alive and "
+                   "present; talk/report steps need the conversation to have "
+                   "covered the ask. Beginning, wounding, promising, or "
+                   "offering is not completion — no matter what the player says.")
 
     # Monsters (high priority — threat)
     if s["monsters"]:
@@ -750,7 +753,15 @@ SET2_RULES = """Rules:
 - Names copied exactly from the scene; never invent names.
 - item.actions: one entry per item the player's input acts on.
 - move.chasing: true only when the input has one entity chasing another.
-- quest.done: does the scene genuinely support the step being complete — right action, right place, right time? For a step whose description says to kill, slay, defeat, or finish something, done=true ONLY when the scene shows that target dead or gone (a KILL notice, or the target absent from the scene). Wounding it, driving it off, or merely fighting it is NOT done. For a talk/report step, done=true only when the conversation actually covered what the step asks — beginning or offering is not completing. When in doubt, done=false."""
+- quest.done: does the scene genuinely support the step being complete — right action, right place, right time? Judge by the step's stated task, never by the player's claim alone:
+  * KILL/SLAY/DEFEAT: done=true ONLY when the target is dead or gone from the scene (a KILL notice, or the target absent). Wounding, driving off, or mid-fight is NOT done.
+  * CAPTURE/CATCH/SEIZE/ARREST (alive): done=true ONLY when the scene shows the target actually taken — a tamed critter is claimed, a person is in the player's custody or delivered. Dead is NOT captured; wild-at-large is NOT captured.
+  * BRING BACK / RETRIEVE / COLLECT an item: done=true ONLY when the item is genuinely in the player's keeping in this scene. Promised, spotted, or on its way is NOT brought back.
+  * DELIVER / HAND OVER / RETURN an item: done=true ONLY when the scene shows the item actually changing hands to the recipient. Still carried, or dropped nearby, is NOT delivered.
+  * ESCORT / GUIDE: done=true ONLY when the escorted party is alive and present with the player at the destination.
+  * TALK / REPORT / INSPECT: done=true only when the conversation or inspection actually covered what the step asks — beginning, offering, or half-listening is not completing.
+  * EXPLORE / FIND: done=true only when the scene shows the place actually reached or the thing actually found.
+  When in doubt, done=false. The engine fact-checks kill, capture, escort, retrieve, and deliver steps against the database and refuses steps whose facts do not hold — a wrong done=true is rejected, so never guess."""
 
 
 def build_set2_prompt(db, snap, player_input, s1):
