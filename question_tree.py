@@ -111,7 +111,7 @@ def take_snapshot(db):
     others = [n for n in npcs if not n.get("is_player")]
     return {
         "player": player, "x": x, "y": y, "key": key, "cell": cell,
-        "npcs": npcs, "others": others,
+        "npcs": npcs, "others": others, "_db": db,
         "buildings": _list_cell_rows(db, "buildings", key),
         "monsters": _list_cell_rows(db, "monsters", key),
         "critters": _list_cell_rows(db, "critters", key),
@@ -199,14 +199,22 @@ def _build_cell_table_light(db, s):
             agi = f" (agi {m['agility']})" if m.get("agility") is not None else ""
             out.append(f"- {m['name']}{agi} — {m.get('location_in_cell') or 'the cell'}")
 
-    # NPCs (light: name + role only; unknown NPCs shown without name)
+    # NPCs (light: name + role only). Unknown NPCs keep their name hidden
+    # UNLESS a quest of this cell names them — the giver must be nameable or
+    # the player can never route a talk/turn-in to them.
+    quest_named = set()
+    for qn in {q["quest"] for q in qsteps}:
+        qr = db.execute("SELECT source FROM quests WHERE name=?", (qn,)).fetchone()
+        if qr and qr[0]:
+            quest_named.add(str(qr[0]).strip().lower())
     npcs_light = [r for r in s["npcs"] if not r.get("is_player")]
     if npcs_light:
         out.append("\n## NPCs")
         for n in npcs_light:
             role = "hostile" if n.get("is_hostile") else (n.get("role") or "npc")
             loc = n.get('location_in_cell') or 'the cell'
-            if n.get("known"):
+            named = n.get("known") or str(n.get("name") or "").strip().lower() in quest_named
+            if named:
                 out.append(f"- {n['name']} ({role}) — {loc}")
             else:
                 out.append(f"- An unknown {role} — {loc}")
@@ -599,7 +607,21 @@ def _scene_name_set(snap):
                   "floor", "inventory"):
         names.update(r.get("name") for r in snap.get(group, ()) if r.get("name"))
     names.discard(snap["player"].get("name"))
+    # items held by an NPC standing in this cell are part of the scene too —
+    # quest items live on their holder until the player takes them
+    for n in snap.get("npcs", ()):
+        if n.get("is_player"):
+            continue
+        for t in engine.HOLDABLE_TABLES:
+            for (iname,) in db_names_for_holder(snap, t, n.get("name")):
+                names.add(iname)
     return names
+
+
+def db_names_for_holder(snap, table, holder):
+    """Names of `table` rows held by `holder`, read from the live DB."""
+    return [(r[0],) for r in snap["_db"].execute(
+        f"SELECT name FROM {table} WHERE holder=?", (holder,))]
 
 
 def _normalize_set1(obj):
@@ -634,8 +656,11 @@ def _normalize_set1(obj):
             errors.append("'quest' must be null or {\"name\": ..., \"step\": ...}")
             quest = None
         else:
+            # step is optional: when the input does not say which step, the
+            # executor resolves it from the cell's active steps — and refuses
+            # to guess when several are active there (ambiguity -> CLARIFY)
             quest = {"name": str(quest["name"]).strip(),
-                     "step": str(quest.get("step", "")).strip()}
+                     "step": str(quest.get("step") or "").strip()}
     zone = obj.get("zone")
     if zone is not None:
         zone = str(zone).strip() or None
@@ -731,7 +756,9 @@ SET2_CATEGORY_SCHEMA = {
     "plant":    '{"action": "harvest | inspect"}',
     "combat":   '{"move": "the exact attack move or spell name the player would use, or \\"first\\""}',
     "building": '{"action": "enter | leave"}',
-    "item":     '{"actions": {"<exact item name>": "pick-up | drop | use | equip | unequip"}}',
+    "item":     '{"actions": {"<exact item name>": "pick-up | drop | use | equip | unequip | take-from | give-to"}}',
+    "item.from": "<when an action is take-from: the exact NPC name holding the item, or null>",
+    "item.to":   "<when an action is give-to: the exact NPC name receiving the item, or null>",
     "move":     '{"chasing": true | false, "chaser": "<exact name or null>", "chasee": "<exact name or null>"}',
     "time":     '{"duration": "a short phrase"}',
     "quest":    '{"done": true | false, "how": "a few words"}',
@@ -751,7 +778,7 @@ ENCHANT_GUIDELINES = """Enchantment guidelines (for the "enchant" category):
 SET2_RULES = """Rules:
 - Include one key per fired category, using exactly the shapes above — no other keys.
 - Names copied exactly from the scene; never invent names.
-- item.actions: one entry per item the player's input acts on.
+- item.actions: one entry per item the player's input acts on. "take-from" = the player takes an item off an NPC who is giving it up (a quest turn-in or a demanded hand-over); "give-to" = the player hands an item they carry to an NPC. Set item.from / item.to to the exact NPC name for those two actions.
 - move.chasing: true only when the input has one entity chasing another.
 - quest.done: does the scene genuinely support the step being complete — right action, right place, right time? Judge by the step's stated task, never by the player's claim alone:
   * KILL/SLAY/DEFEAT: done=true ONLY when the target is dead or gone from the scene (a KILL notice, or the target absent). Wounding, driving off, or mid-fight is NOT done.
@@ -830,6 +857,8 @@ def _parse_set2(db, obj, active, snap):
             actions = {}
         s2["item.actions"] = {str(k).strip(): str(v).strip().lower()
                               for k, v in actions.items()}
+        s2["item.from"] = str(section("item").get("from") or "").strip() or None
+        s2["item.to"] = str(section("item").get("to") or "").strip() or None
     if "move" in active:
         chase = section("move")
         chasing = bool(chase.get("chasing"))
@@ -1339,6 +1368,10 @@ def run_turn(player_input, db):
         r2["building.action"] = s2["building.action"]
     if s2.get("item.actions"):
         r2["item.actions"] = s2["item.actions"]
+        if s2.get("item.from"):
+            r2["item.from"] = s2["item.from"]
+        if s2.get("item.to"):
+            r2["item.to"] = s2["item.to"]
     if s1.get("quest"):
         r2["quest.confirmed"] = "y" if s2.get("quest.done") else "n"
         if s2.get("quest.how"):
@@ -1731,15 +1764,35 @@ def run_turn(player_input, db):
                 if how:
                     events.append(f"engine -> TAME — the player wins {critter}'s trust: {how}")
         elif pw == "QUEST":
-            # R1 format: "y;QuestName;step" or "y;QuestName step N"
+            # R1 format: "y;QuestName;step" or "y;QuestName step N"; the step
+            # may be empty — then it is resolved from the cell's active steps
             parts = [p.strip() for p in v("quest-step").split(";")]
             qname = parts[1] if len(parts) > 1 else ""
-            snum = parts[2] if len(parts) > 2 else "0"
+            snum = parts[2] if len(parts) > 2 else ""
             # If only 2 parts, try to split on " step "
             if len(parts) <= 2 and " step " in qname:
                 qname, snum = qname.rsplit(" step ", 1)
             if not qname:
                 continue
+            if not str(snum).strip().isdigit():
+                # resolve the active step for this quest in this cell: the
+                # lowest incomplete one. Several active -> refuse to guess.
+                active = [r[0] for r in db.execute(
+                    "SELECT s.step FROM quest_steps s JOIN quests q ON q.id=s.quest_id "
+                    "WHERE q.name=? AND s.cell=? AND s.completed=0 "
+                    "AND q.status NOT IN ('completed','failed') ORDER BY s.step",
+                    (qname, snap["key"]))]
+                if len(active) == 1:
+                    snum = str(active[0])
+                elif not active:
+                    events.append(f"CLARIFY — '{qname}' has no open step in this cell; "
+                                  f"nothing is marked complete.")
+                    continue
+                else:
+                    events.append(f"CLARIFY — '{qname}' has several open steps here "
+                                  f"({', '.join(str(a) for a in active)}); the player "
+                                  f"must say which step they finished.")
+                    continue
             ok, why = _parse_gate_answer(v2("quest.confirmed"))
             gate_reasons["quest.confirmed"] = why
             if ok is False:
@@ -1768,7 +1821,51 @@ def run_turn(player_input, db):
                 if row is None:
                     events.append(f"CLARIFY — '{n}' does not match any item in this scene.")
                     continue
-                act = action_map.get(str(actions.get(n, "")).lower())
+                raw_act = str(actions.get(n, "")).lower()
+                act = action_map.get(raw_act)
+                holder = row.get("holder")
+                # NPC hand-over: take-from / give-to resolve the counterparty
+                # and the item's real holder before the move
+                if raw_act in ("take-from", "give-to"):
+                    cell_npcs = [r.get("name") for r in snap["npcs"]
+                                 if not r.get("is_player")]
+                    if raw_act == "take-from":
+                        # the counterparty is the item's holder, if it is an NPC
+                        # in this cell; item.from only corroborates
+                        who = holder if (holder in cell_npcs) else _canon_name(
+                            v2("item.from"), cell_npcs)
+                        if who is None or holder != who:
+                            events.append(f"CLARIFY — '{n}' is not held by an NPC in "
+                                          f"this scene (held by '{holder}'); nothing "
+                                          f"changes hands.")
+                            continue
+                        calls.append({"fn": engine.move_item,
+                                      "args": {"item": n, "from": who, "to": p_name}})
+                        continue
+                    # give-to: the recipient must be an NPC in this cell.
+                    # The small model sometimes buries the recipient inside
+                    # item.actions ({"item": "give-to", "to": "Edda"}) — look
+                    # there too before giving up.
+                    to_hint = v2("item.to")
+                    if not to_hint:
+                        to_hint = next((str(val).strip() for key, val in actions.items()
+                                        if key.lower() in ("to", "recipient", "give-to",
+                                                           "hand-to", "to_npc")
+                                        and str(val).strip()
+                                        and str(val).strip().lower() not in ("to", "npc")),
+                                       "")
+                    who = _canon_name(to_hint, cell_npcs)
+                    if who is None:
+                        events.append(f"CLARIFY — no NPC in this scene matches the "
+                                      f"recipient for '{n}'; nothing changes hands.")
+                        continue
+                    if holder != p_name:
+                        events.append(f"CLARIFY — '{n}' is not in the player's keeping "
+                                      f"(held by '{holder}'); nothing changes hands.")
+                        continue
+                    calls.append({"fn": engine.move_item,
+                                  "args": {"item": n, "from": p_name, "to": who}})
+                    continue
                 if act is None:
                     # no usable Set 2 action — classify from the input prose
                     act = _classify_item_action(v("items"), row, table,
