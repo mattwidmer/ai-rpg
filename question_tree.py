@@ -855,10 +855,35 @@ def _parse_set2(db, obj, active, snap):
         if not isinstance(actions, dict):
             errors.append("'item.actions' must be an object mapping item names to actions")
             actions = {}
-        s2["item.actions"] = {str(k).strip(): str(v).strip().lower()
-                              for k, v in actions.items()}
-        s2["item.from"] = str(section("item").get("from") or "").strip() or None
-        s2["item.to"] = str(section("item").get("to") or "").strip() or None
+        flat, from_hint, to_hint = {}, None, None
+        for k, v in actions.items():
+            k = str(k).strip()
+            if isinstance(v, dict):
+                # nested shape: {"Stolen Ledger": {"action": "give-to", "to": "Edda"}}
+                act = str(v.get("action") or v.get("act") or "").strip().lower()
+                frm = str(v.get("from") or "").strip() or None
+                to = str(v.get("to") or v.get("recipient") or "").strip() or None
+            else:
+                # string shape — may itself be a stringified dict
+                raw = str(v).strip()
+                act = raw.lower()
+                frm = to = None
+                if raw.startswith("{") and raw.endswith("}"):
+                    try:
+                        nested = json.loads(raw.replace("'", '"'))
+                        if isinstance(nested, dict):
+                            act = str(nested.get("action") or "").strip().lower()
+                            frm = str(nested.get("from") or "").strip() or None
+                            to = str(nested.get("to") or nested.get("recipient") or "").strip() or None
+                    except (ValueError, TypeError):
+                        pass
+            flat[k] = act
+            if k.lower() not in ("to", "recipient", "give-to", "hand-to", "to_npc"):
+                from_hint = from_hint or frm
+                to_hint = to_hint or to
+        s2["item.actions"] = flat
+        s2["item.from"] = str(section("item").get("from") or "").strip() or from_hint
+        s2["item.to"] = str(section("item").get("to") or "").strip() or to_hint
     if "move" in active:
         chase = section("move")
         chasing = bool(chase.get("chasing"))
@@ -1843,17 +1868,22 @@ def run_turn(player_input, db):
                                       "args": {"item": n, "from": who, "to": p_name}})
                         continue
                     # give-to: the recipient must be an NPC in this cell.
-                    # The small model sometimes buries the recipient inside
-                    # item.actions ({"item": "give-to", "to": "Edda"}) — look
-                    # there too before giving up.
-                    to_hint = v2("item.to")
+                    # The small model buries the recipient in unpredictable
+                    # places (item.to, a "to"/"recipient" key inside the action,
+                    # or even the wrong slot like "from") — so scan the whole
+                    # action payload for any cell-NPC name before giving up.
+                    def _npc_in(val):
+                        for cand in re.findall(r"[A-Za-z][A-Za-z' .-]*", str(val or "")):
+                            hit = _canon_name(cand, cell_npcs)
+                            if hit:
+                                return hit
+                        return None
+                    to_hint = v2("item.to") or _npc_in(actions.get(n))
                     if not to_hint:
-                        to_hint = next((str(val).strip() for key, val in actions.items()
-                                        if key.lower() in ("to", "recipient", "give-to",
-                                                           "hand-to", "to_npc")
-                                        and str(val).strip()
-                                        and str(val).strip().lower() not in ("to", "npc")),
-                                       "")
+                        for val in actions.values():
+                            to_hint = _npc_in(val)
+                            if to_hint:
+                                break
                     who = _canon_name(to_hint, cell_npcs)
                     if who is None:
                         events.append(f"CLARIFY — no NPC in this scene matches the "
