@@ -242,6 +242,24 @@ def _build_cell_table_light(db, s):
         for b in s["buildings"]:
             out.append(f"- {b['name']} — {b.get('location_in_cell') or 'the cell'}")
 
+    # Item holders — who physically keeps items in this cell. Deterministic
+    # DB truth: the SET2 quest fact-checks (retrieve/deliver/capture) need it,
+    # or the model guesses from the player's inventory line alone and calls a
+    # completed hand-over undelivered.
+    holder_lines, seen = [], set()
+    for r in list(s["npcs"]) + list(s["monsters"]):
+        if r.get("is_player"):
+            continue
+        for t in engine.HOLDABLE_TABLES:
+            for row in db.execute(f"SELECT name FROM {t} WHERE holder=?", (r["name"],)):
+                if row[0] in seen:
+                    continue
+                seen.add(row[0])
+                holder_lines.append(f"- {row[0]} — kept by {r['name']}")
+    if holder_lines:
+        out.append("\n## Item Holders")
+        out.extend(holder_lines)
+
     # Floor items
     if s["floor"]:
         out.append("\n## Floor Items")
@@ -784,7 +802,7 @@ SET2_RULES = """Rules:
   * KILL/SLAY/DEFEAT: done=true ONLY when the target is dead or gone from the scene (a KILL notice, or the target absent). Wounding, driving off, or mid-fight is NOT done.
   * CAPTURE/CATCH/SEIZE/ARREST (alive): done=true ONLY when the scene shows the target actually taken — a tamed critter is claimed, a person is in the player's custody or delivered. Dead is NOT captured; wild-at-large is NOT captured.
   * BRING BACK / RETRIEVE / COLLECT an item: done=true ONLY when the item is genuinely in the player's keeping in this scene. Promised, spotted, or on its way is NOT brought back.
-  * DELIVER / HAND OVER / RETURN an item: done=true ONLY when the scene shows the item actually changing hands to the recipient. Still carried, or dropped nearby, is NOT delivered.
+  * DELIVER / HAND OVER / RETURN an item: done=true ONLY when the scene shows the item actually changing hands to the recipient. Still carried, or dropped nearby, is NOT delivered. Once the recipient holds it, NOT being carried by the player any more is proof of delivery, not a reason to say false.
   * ESCORT / GUIDE: done=true ONLY when the escorted party is alive and present with the player at the destination.
   * TALK / REPORT / INSPECT: done=true only when the conversation or inspection actually covered what the step asks — beginning, offering, or half-listening is not completing.
   * EXPLORE / FIND: done=true only when the scene shows the place actually reached or the thing actually found.
