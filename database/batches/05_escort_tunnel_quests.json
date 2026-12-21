@@ -1,0 +1,118 @@
+{
+ "_note": "Quest batch 05-06: two new quest styles. 'The Long Way to Stonebridge' is an ESCORT quest - Pell the fisherman must be walked to the Stonebridge market square, exercising the escort follow logic and the escort fact-check. 'The Tunnel Below the Hill' is explore + kill + deliver, given by Maren: find the tunnel, clear the thing nesting in it, bring Pell's lost hook back to him. Kill step is pure (no retrieve verbs) so the engine kill fact-check fires; the hook is a floor item at the tunnel. No custody fields - inventory holder + traces are the proof.",
+ "npcs": [],
+ "monsters": [
+  {
+   "name": "Tunnel Nest-Mare",
+   "description": "A low, many-limbed thing that lives in the old tunnel under the hill; it drags whatever it catches into the dark and leaves the husks by the mouth. It came down from the deep cuts when the tunnel was dug out.",
+   "cell": "1,-1",
+   "location_in_cell": "the tunnel mouth and the dark beyond it",
+   "max_hp": 90,
+   "current_hp": 90,
+   "attack_moves": "[{\"name\": \"drag\", \"description\": \"It hauls you along the ground with a dozen limbs at once.\", \"damage\": 8}, {\"name\": \"skitter\", \"description\": \"It scuttles in close and rakes with hooked feet.\", \"damage\": 6}]",
+   "drops": "[\"tunnel-silk\"]",
+   "agility": 4,
+   "gold": 12
+  }
+ ],
+ "crafting_materials": [
+  {
+   "name": "tunnel-silk",
+   "description": "Heavy grey webbing spun in the old tunnel; tough and slightly damp, it does not tear.",
+   "value": 6,
+   "effect": null,
+   "holder": "1,-1",
+   "stat_bonuses": "{}",
+   "enchanted": 0
+  },
+  {
+   "name": "fisherman's lucky hook",
+   "description": "A bent brass fishing hook on a bit of red thread; Pell has used it for twenty years and will not fish without it.",
+   "value": 5,
+   "effect": null,
+   "holder": "1,-1",
+   "stat_bonuses": "{}",
+   "enchanted": 0
+  }
+ ],
+ "quests": [
+  {
+   "name": "The Long Way to Stonebridge",
+   "description": "Pell's nets have been fouling and his catches thinning since the river rose, and he needs to reach the Stonebridge market to trade and talk it through. He would rather not walk the roads alone - the river road has had bad nights lately. He asks to be escorted there.",
+   "source": "Pell",
+   "reward": "[{\"type\": \"gold\", \"amount\": 25}, {\"type\": \"prose\", \"text\": \"a fisherman's share of the next clean catch, and Pell's word that the river road is safe again\"}]",
+   "punishment": "[{\"type\": \"prose\", \"text\": \"Pell gives up on the walk and on the market; the nets stay fouled and he keeps mending them alone\"}]",
+   "status": "available"
+  },
+  {
+   "name": "The Tunnel Below the Hill",
+   "description": "Something has been coming out of the old tunnel under the hill at night - Maren's geese went missing from the knoll, and her cart road past the hill has been empty after dark. Pell lost his lucky hook in there chasing a stolen line. Maren wants the tunnel cleared and the hook back in its owner's hands.",
+   "source": "Maren",
+   "reward": "[{\"type\": \"gold\", \"amount\": 40}, {\"type\": \"prose\", \"text\": \"Maren's regard, and first refusal on anything she pulls from the back room\"}]",
+   "punishment": "[{\"type\": \"prose\", \"text\": \"the tunnel stays closed, the geese stay missing, and Pell never gets his hook back\"}]",
+   "status": "available"
+  }
+ ],
+ "quest_steps": [
+  {
+   "quest_name": "The Long Way to Stonebridge",
+   "step": 1,
+   "is_final": 0,
+   "description": "Speak with Pell at the Grassy Bank about walking to Stonebridge.",
+   "cell": "1,0",
+   "reward": null,
+   "punishment": null,
+   "completed": 0
+  },
+  {
+   "quest_name": "The Long Way to Stonebridge",
+   "step": 2,
+   "is_final": 1,
+   "description": "Escort Pell to the Market Square in Stonebridge.",
+   "cell": "-1,-1",
+   "reward": null,
+   "punishment": null,
+   "completed": 0
+  },
+  {
+   "quest_name": "The Tunnel Below the Hill",
+   "step": 1,
+   "is_final": 0,
+   "description": "Speak with Maren at the Hillhouse General Store about the tunnel under the hill.",
+   "cell": "-1,0",
+   "reward": null,
+   "punishment": null,
+   "completed": 0
+  },
+  {
+   "quest_name": "The Tunnel Below the Hill",
+   "step": 2,
+   "is_final": 0,
+   "description": "Explore the old tunnel at the hillside and find out what has been coming out of it.",
+   "cell": "1,-1",
+   "reward": null,
+   "punishment": null,
+   "completed": 0
+  },
+  {
+   "quest_name": "The Tunnel Below the Hill",
+   "step": 3,
+   "is_final": 0,
+   "description": "Kill the Tunnel Nest-Mare in the tunnel.",
+   "cell": "1,-1",
+   "reward": null,
+   "punishment": null,
+   "completed": 0
+  },
+  {
+   "quest_name": "The Tunnel Below the Hill",
+   "step": 4,
+   "is_final": 1,
+   "description": "Deliver the fisherman's lucky hook to Pell at the Grassy Bank.",
+   "cell": "1,0",
+   "reward": null,
+   "punishment": null,
+   "completed": 0
+  }
+ ]
+}
