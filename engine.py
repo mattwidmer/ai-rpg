@@ -632,6 +632,9 @@ def attack(db, **args):
     db.execute(f"UPDATE {target} SET current_hp=? WHERE name=?", (hp, trow["name"]))
     if hp <= 0:
         loot, vgold = _handle_death(db, attacker, arow, target, trow)
+        # death is absence: the row goes, and any stale hp reference is cleared
+        db.execute("UPDATE monsters SET current_hp=0 WHERE name=?", (trow["name"],))
+        db.execute("DELETE FROM monsters WHERE name=?", (trow["name"],))
         bits = list(loot) + ([f"{vgold} gold"] if vgold else [])
         extra = f" Loot to {arow['name']}: {', '.join(bits)}." if bits else ""
         return f"KILL — {trow['name']} dies from {move_name} ({dmg} damage).{extra}"
@@ -958,6 +961,35 @@ def _pay_entries(db, entries, npc_row):
     return lines
 
 
+_DEATH_VERBS = ("kill", "slay", "defeat", "destroy", "finish", "bring down",
+                "put down", "take out", "clean out", "end ")
+
+
+def _step_fact_check(db, description, pcell):
+    """Deterministic verification of a step description's kill/defeat clause.
+
+    The DM judges prose; the engine checks facts. When a step's description
+    contains a death verb, the targets it names (or, unnamed, every monster
+    the DB places in the step's cell) must actually be gone — a living target
+    means the step is NOT done, no matter what the DM claims. Returns a
+    one-line refusal, or None when the facts check out."""
+    text = str(description or "").lower()
+    if not any(v in text for v in _DEATH_VERBS):
+        return None
+    alive = [r[0] for r in db.execute(
+        "SELECT name FROM monsters WHERE cell=? AND current_hp > 0", (pcell,))]
+    if not alive:
+        return None  # nothing alive in the cell — the kill clause holds
+    named = [t for t in alive if t.lower() in text]
+    if named:
+        # the description names a still-alive target: the kill has not happened
+        return (f"Step refused — the engine will not mark this step done: "
+                f"{named[0]} is still alive in this cell.")
+    # no target named in the prose: every living monster in the cell blocks it
+    return (f"Step refused — the engine will not mark this step done: "
+            f"{', '.join(alive)} still stands in this cell.")
+
+
 def complete_quest_step(db, **args):
     quest_n = str(args.get("quest", "")).strip()
     try:
@@ -981,6 +1013,12 @@ def complete_quest_step(db, **args):
     pcell = f"{player['x']},{player['y']}"
     if _get_field(step_row, "cell") and _get_field(step_row, "cell") != pcell:
         return f"Step {step_n} of '{quest_n}' takes place at {_get_field(step_row, 'cell')}, not {pcell}."
+    # Fact-check: if the step's description names a kill/defeat, the engine
+    # verifies it against the DB — the DM judges prose, the engine checks facts.
+    # (Deterministic guard against marking a step done while the target lives.)
+    why = _step_fact_check(db, _get_field(step_row, "description") or "", pcell)
+    if why:
+        return why
     # Check it's the next incomplete step (in order)
     if _get_field(step_row, "completed") == 1:
         return f"Step {step_n} of '{quest_n}' is already complete."

@@ -182,6 +182,12 @@ def _build_cell_table_light(db, s):
         out.append("\n## Quest Steps")
         for q in qsteps:
             out.append(f"- {q['quest']} step {q['step']}: {q['description']}")
+        out.append("Quest steps are judged one at a time, in order. A step is "
+                   "complete ONLY when its stated task is fully done in this "
+                   "scene — for kill steps the target must be dead or gone; "
+                   "beginning, wounding, or offering is not completion. A step "
+                   "whose task is not yet done in this scene is not complete, "
+                   "no matter what the player says.")
 
     # Monsters (high priority — threat)
     if s["monsters"]:
@@ -726,6 +732,8 @@ SET2_CATEGORY_SCHEMA = {
     "move":     '{"chasing": true | false, "chaser": "<exact name or null>", "chasee": "<exact name or null>"}',
     "time":     '{"duration": "a short phrase"}',
     "quest":    '{"done": true | false, "how": "a few words"}',
+    # quest.done doctrine lives in SET2_RULES: kill steps need the target dead/gone,
+    # talk steps need the conversation to have covered the ask; when in doubt, false.
     "enchant":  '{"item": "<exact name of the item being enchanted>", "new-name": "<new name, or null to keep the current one>", "new-description": "<1-2 sentences describing the enchanted item>", "enchantment-damage": <integer damage bonus for weapons, or null>, "stat-bonuses": {"<stat>": <integer>, ...}, "overwrite": true | false}',
 }
 
@@ -742,7 +750,7 @@ SET2_RULES = """Rules:
 - Names copied exactly from the scene; never invent names.
 - item.actions: one entry per item the player's input acts on.
 - move.chasing: true only when the input has one entity chasing another.
-- quest.done: does the scene genuinely support the step being complete — right action, right place, right time?"""
+- quest.done: does the scene genuinely support the step being complete — right action, right place, right time? For a step whose description says to kill, slay, defeat, or finish something, done=true ONLY when the scene shows that target dead or gone (a KILL notice, or the target absent from the scene). Wounding it, driving it off, or merely fighting it is NOT done. For a talk/report step, done=true only when the conversation actually covered what the step asks — beginning or offering is not completing. When in doubt, done=false."""
 
 
 def build_set2_prompt(db, snap, player_input, s1):
