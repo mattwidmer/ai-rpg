@@ -1903,6 +1903,14 @@ def run_turn(player_input, db):
                             to_hint = _npc_in(val)
                             if to_hint:
                                 break
+                    if not to_hint:
+                        # the routed NPC target itself is a natural recipient —
+                        # the small model often puts the name only in the npc slot
+                        for slot in ("talk", "trade", "de-escalate"):
+                            cand = [w for w in _extract_names(v(slot)) if w]
+                            if cand:
+                                to_hint = cand[0]
+                                break
                     who = _canon_name(to_hint, cell_npcs)
                     if who is None:
                         events.append(f"CLARIFY — no NPC in this scene matches the "

@@ -420,21 +420,33 @@ def move_player(db, **args):
                             (f"{x},{y}",)):
         db.execute("UPDATE critters SET cell=?, location_in_cell=? WHERE name=?",
                    (f"{nx},{ny}", new_zone, cn))
-    # NPCs in the player's cell follow them — this is what makes an escort
-    # step possible at all. Someone with a reason to stay does not: a
-    # hostile, a shopkeeper mid-trade, or anyone in a cell that is their
-    # post (a market or quest cell — they belong to the place, not the walk).
-    stay_cells = {"market", "quest"}
-    stay = db.execute("SELECT cell_type FROM cells WHERE x=? AND y=?",
-                      (x, y)).fetchone()
-    if not stay or stay[0] not in stay_cells:
-        for (nn, nrole, nhostile) in db.execute(
-                "SELECT name, role, is_hostile FROM npcs "
-                "WHERE x=? AND y=? AND is_player=0", (x, y)):
-            if nhostile == 1 or "shopkeeper" in str(nrole or "").lower():
-                continue
-            db.execute("UPDATE npcs SET x=?, y=?, location_in_cell=? WHERE name=?",
-                       (nx, ny, new_zone, nn))
+    # Escort follow: only the NPC(s) the player is actively escorting move
+    # with them. An escort target is any NPC named in an incomplete escort
+    # step (a step whose description carries an escort verb). This is what
+    # makes an escort step possible at all, without dragging every friendly
+    # NPC out of their post. The step's registered cell is the destination,
+    # so following keys on the escort target being in the player's CURRENT
+    # cell, not on the step's cell.
+    escort_names = set()
+    # only the quest's NEXT incomplete step counts — a locked escort step
+    # must not drag its target along before the escort has been agreed
+    for (desc,) in db.execute(
+            "SELECT s.description FROM quest_steps s "
+            "JOIN quests q ON q.id = s.quest_id "
+            "WHERE s.completed = 0 AND q.status NOT IN ('completed','failed') "
+            "AND s.step = (SELECT MIN(s2.step) FROM quest_steps s2 "
+            "               WHERE s2.quest_id = s.quest_id AND s2.completed = 0)"):
+        d = str(desc or "").lower()
+        if any(v in d for v in _ESCORT_VERBS):
+            escort_names.update(_names_in(db, "npcs", d))
+    for en in escort_names:
+        erow = _get_row_by_name(db, "npcs", en)
+        if erow is None or erow.get("is_player") == 1:
+            continue
+        if (erow.get("x"), erow.get("y")) != (x, y):
+            continue  # not standing with the player right now
+        db.execute("UPDATE npcs SET x=?, y=?, location_in_cell=? WHERE name=?",
+                   (nx, ny, new_zone, en))
     if cell["discovered"] != 1:
         db.execute("UPDATE cells SET discovered=1 WHERE x=? AND y=?", (nx, ny))
     # fog of war: everything the player can see from here is SEEN — saved
@@ -1188,6 +1200,13 @@ def complete_quest_step(db, **args):
     grow = _get_row_by_name(db, "npcs", giver)
     if grow is not None and grow.get("known") != 1:
         mark_npc_known(db, name=giver)
+    # NPCs the step itself names (an escort target, a contact to find) are
+    # worked with, not strangers — they become known too, so later turns can
+    # route to them by name
+    for n in _names_in(db, "npcs", str(_get_field(step_row, "description") or "").lower()):
+        nrow = _get_row_by_name(db, "npcs", n)
+        if nrow is not None and nrow.get("is_player") != 1 and nrow.get("known") != 1:
+            mark_npc_known(db, name=n)
     # Check it's the next incomplete step (in order)
     if _get_field(step_row, "completed") == 1:
         return f"Step {step_n} of '{quest_n}' is already complete."
