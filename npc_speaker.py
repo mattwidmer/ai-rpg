@@ -16,6 +16,7 @@ prompts/npc_speaker_system.txt — keep it in sync with npc-engine's copy.
 import sys
 from pathlib import Path
 
+import engine
 import llm
 
 HERE = Path(__file__).parent
@@ -91,11 +92,47 @@ def _transcript_block(db, player_input):
     return "\n".join(lines)
 
 
+def _quest_state_block(db, row):
+    """QUEST STATE section: what this NPC knows about the player's quest
+    work, read straight from the rows. An NPC who gave a quest knows the
+    player is working on it and what stage they are at — that is why a
+    giver greets a returning player as someone expected, not a stranger."""
+    name = str(row.get("name") or "").strip()
+    if not name:
+        return ""
+    lines = []
+    for r in db.execute(
+            "SELECT q.name, q.status, q.description FROM quests q "
+            "WHERE q.source = ? ORDER BY q.id", (name,)):
+        quest, status, qdesc = r
+        if status in ("completed", "failed"):
+            continue
+        lines.append(f"- quest '{quest}' ({status}), given by this NPC: {qdesc}")
+        nxt = db.execute(
+            "SELECT s.step, s.description FROM quest_steps s "
+            "WHERE s.quest_id = (SELECT id FROM quests WHERE name = ?) "
+            "AND s.completed = 0 ORDER BY s.step LIMIT 1", (quest,)).fetchone()
+        if nxt:
+            lines.append(f"  the player's next task on it, step {nxt[0]}: {nxt[1]}")
+    if not lines:
+        return ""
+    player = db.execute("SELECT name FROM npcs WHERE is_player=1").fetchone()
+    pname = str(player[0]) if player else "the player"
+    lines.append(f"The player on this quest is {pname}. Names in the quest text "
+                 f"(other than {pname}) belong to other people or creatures — never "
+                 f"call the player by one of those names.")
+    lines.append("You are the one who set them on this quest and you know what "
+                 "they were sent to do. When you meet, greet them as someone you "
+                 "are expecting — ask after the work, in your own voice.")
+    return "\n".join(lines)
+
+
 def build_context(db, snap, row, player_input):
     """Assemble the full context the engine contract expects, as one string."""
     sections = [
         ("SPEAKING NPC", _npc_block(row)),
         ("SCENE", _scene_block(snap, row.get("name"))),
+        ("QUEST STATE", _quest_state_block(db, row)),
         ("TRANSCRIPT", _transcript_block(db, player_input)),
     ]
     parts = [f"== {name} ==\n{body}" for name, body in sections if body.strip()]

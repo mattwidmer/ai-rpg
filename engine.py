@@ -412,8 +412,29 @@ def move_player(db, **args):
                 f"The player does not move.")
     # the player arrives in the destination cell's entry zone — the zone the
     # cell's mermaid chart has 'player enters' pointing at
+    new_zone = entry_zone(cell["layout"])
     db.execute("UPDATE npcs SET x=?, y=?, location_in_cell=? WHERE name=?",
-               (nx, ny, entry_zone(cell["layout"]), player["name"]))
+               (nx, ny, new_zone, player["name"]))
+    # tamed companions follow the player between cells
+    for (cn,) in db.execute("SELECT name FROM critters WHERE tamed=1 AND cell=?",
+                            (f"{x},{y}",)):
+        db.execute("UPDATE critters SET cell=?, location_in_cell=? WHERE name=?",
+                   (f"{nx},{ny}", new_zone, cn))
+    # NPCs in the player's cell follow them — this is what makes an escort
+    # step possible at all. Someone with a reason to stay does not: a
+    # hostile, a shopkeeper mid-trade, or anyone in a cell that is their
+    # post (a market or quest cell — they belong to the place, not the walk).
+    stay_cells = {"market", "quest"}
+    stay = db.execute("SELECT cell_type FROM cells WHERE x=? AND y=?",
+                      (x, y)).fetchone()
+    if not stay or stay[0] not in stay_cells:
+        for (nn, nrole, nhostile) in db.execute(
+                "SELECT name, role, is_hostile FROM npcs "
+                "WHERE x=? AND y=? AND is_player=0", (x, y)):
+            if nhostile == 1 or "shopkeeper" in str(nrole or "").lower():
+                continue
+            db.execute("UPDATE npcs SET x=?, y=?, location_in_cell=? WHERE name=?",
+                       (nx, ny, new_zone, nn))
     if cell["discovered"] != 1:
         db.execute("UPDATE cells SET discovered=1 WHERE x=? AND y=?", (nx, ny))
     # fog of war: everything the player can see from here is SEEN — saved
@@ -473,6 +494,11 @@ def relocate_npc(db, **args):
     if not location:
         return "No location given."
     db.execute("UPDATE npcs SET location_in_cell=? WHERE name=?", (location, name))
+    # tamed companions follow the player within the cell too
+    prow = db.execute("SELECT x, y FROM npcs WHERE is_player=1").fetchone()
+    if prow is not None and _get_field(row, "x") == prow[0] and _get_field(row, "y") == prow[1]:
+        for (cn,) in db.execute("SELECT name FROM critters WHERE tamed=1"):
+            db.execute("UPDATE critters SET location_in_cell=? WHERE name=?", (location, cn))
     return f"RELOCATED — {name} moves to {location}, staying in the cell."
 
 
@@ -702,6 +728,10 @@ def tame_critter(db, **args):
     if npc is None:
         return f"No npc named '{tamer}'."
     db.execute("UPDATE critters SET tamed=1 WHERE name=?", (crit_n,))
+    # a tamed companion starts its life with its tamer
+    pz = _get_field(npc, "location_in_cell")
+    if pz:
+        db.execute("UPDATE critters SET location_in_cell=? WHERE name=?", (pz, crit_n))
     req = _get_field(crit, "tame_requirements")
     return f"TAMED — {crit_n} follows {tamer} now." + (f" (Requirements were: {req})" if req else "")
 
@@ -972,6 +1002,9 @@ _KILL_VERBS = ("kill", "slay", "defeat", "destroy", "finish", "bring down",
 _CAPTURE_VERBS = ("capture", "catch", "seize", "arrest", "apprehend",
                   "take alive", "bring in alive", "alive")
 _ESCORT_VERBS = ("escort", "guide", "accompany", "bring with", "keep company")
+# a step description that asks for a conversation/report with someone
+_REPORT_MARKERS = ("speak with", "talk to", "talk with", "report to",
+                   "report back", "return to", "come back", "meet ")
 _DELIVER_MARKERS = ("deliver", "hand over", "hand to", "give to", "return to",
                     "present to", "bring to", "carry to")
 _RETRIEVE_MARKERS = ("bring back", "retrieve", "fetch", "recover", "collect",
@@ -1071,6 +1104,20 @@ def _check_item_step(db, text, player):
     return None
 
 
+def _check_report(db, text, giver):
+    """Talk/report steps aimed at the quest's giver: the conversation must
+    have actually taken place with that NPC this turn. The engine sees the
+    player's own words, so a claim without the giver in them is not a talk —
+    this is what stops a step being marked done from across the map (or
+    mid-sentence elsewhere in the cell)."""
+    giver = str(giver or "").strip()
+    if not giver or giver.lower() not in str(text or "").lower():
+        return (f"Step refused — the engine will not mark this step done: "
+                f"this step is a talk with {giver}, and the player's turn does "
+                f"not address {giver}.")
+    return None
+
+
 def _step_fact_check(db, description, pcell, player):
     """Deterministic verification of a step description against the DB.
 
@@ -1125,6 +1172,22 @@ def complete_quest_step(db, **args):
                            pcell, player)
     if why:
         return why
+    # talk/report steps: the giver must be present and actually addressed
+    text = str(_get_field(step_row, "description") or "").lower()
+    giver = quest["source"]
+    if any(v in text for v in _REPORT_MARKERS):
+        grow = _get_row_by_name(db, "npcs", giver)
+        if grow is not None and (grow["x"], grow["y"]) != (player["x"], player["y"]):
+            return (f"Step refused — the engine will not mark this step done: "
+                    f"{giver} is not here ({grow['x']},{grow['y']} vs "
+                    f"{player['x']},{player['y']}).")
+        why = _check_report(db, str(args.get("player_words") or ""), giver)
+        if why:
+            return why
+    # the giver learns the player is their person once the quest starts
+    grow = _get_row_by_name(db, "npcs", giver)
+    if grow is not None and grow.get("known") != 1:
+        mark_npc_known(db, name=giver)
     # Check it's the next incomplete step (in order)
     if _get_field(step_row, "completed") == 1:
         return f"Step {step_n} of '{quest_n}' is already complete."

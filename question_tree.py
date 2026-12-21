@@ -552,7 +552,7 @@ SET1_WORKSHEET = [
     ("ZONE",     "which zone of this cell is the player in? answer every turn: the zone they move to within the cell if the input does, else the zone marked PLAYER IS HERE in the scene; null only when the input is leaving the cell",  '"zone": "<zone name>", else null'),
     ("REST",     "is the player resting, waiting, or letting time pass?",                                                       '"time": true/false'),
     ("ENCHANT",  "is the player enchanting an item (imbuing magic, reforging, an enchantment rite)?",                           '"enchant": true/false'),
-    ("QUEST",    "is the player completing a quest step? which quest, which step?",                                             '"quest": {"name": ..., "step": N}, else null'),
+    ("QUEST",    "is the player completing a quest step? which quest, which step? the quest name must be copied exactly from the scene's Quest Steps list; when two quests share the same giver and step, pick the one the player's words actually match — never guess",  '"quest": {"name": ..., "step": N}, else null'),
 ]
 
 
@@ -1580,7 +1580,7 @@ def run_turn(player_input, db):
     # EXECUTE — deterministic tool activation in fixed order
     PATHWAY_ORDER = ["TIME", "MOVE", "CHASE", "COMBAT", "DE-ESCALATE", "THREATEN",
                      "TALK", "TRADE", "BUILDING", "HARVEST", "TAME",
-                     "QUEST", "INSPECT", "ENCHANT", "ITEM"]
+                     "INSPECT", "ENCHANT", "ITEM", "QUEST"]
     calls = []
     enemy_retal = None             # COMBAT retaliation state, executed post-loop
     gate_reasons = {}              # DEBUG: key -> the model's inline reason
@@ -1845,7 +1845,8 @@ def run_turn(player_input, db):
                 continue
             how = v2("quest.how")
             calls.append({"fn": engine.complete_quest_step, "args": {
-                "quest": qname, "step": snum, "player": p_name}})
+                "quest": qname, "step": snum, "player": p_name,
+                "player_words": player_input}})
             if how:
                 events.append(f"engine -> QUEST — the player completes the step: {how}")
         elif pw == "INSPECT":
