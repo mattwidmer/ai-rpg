@@ -1,0 +1,88 @@
+{
+ "_note": "Quest batch 06: a TAMING quest - the last quest style not yet covered end to end. Curran the beast-trader wants the Glade Faun of the sacred glade tamed and led to market. Steps exercise harvest (gather dreamthistle seed), the tame fact-check (critter must be tamed=1), and a turn-in. No custody fields; the tamed flag and the critter's cell are the proof.",
+ "npcs": [
+  {
+   "name": "Curran",
+   "is_player": 0,
+   "known": 0,
+   "race": "Humans",
+   "x": -1,
+   "y": -1,
+   "location_in_cell": "Market Square",
+   "description": "A broad woman in a leather apron stitched with carrier's marks; a tally stick is tucked in her belt and she counts on her fingers when she thinks.",
+   "personality": "Blunt, deal-making, warm under the haggling. Judges a creature by its feet and its temper.",
+   "role": "beast-trader",
+   "is_hostile": 0,
+   "fight_or_flight": 0,
+   "idle_state": "Squares bolts of carrier's canvas against a post, muttering prices.",
+   "strength": 4,
+   "wisdom": 4,
+   "vitality": 4,
+   "fortitude": 4,
+   "arcana": 2,
+   "agility": 4,
+   "charisma": 5,
+   "current_hp": 130,
+   "current_mp": 100,
+   "gold": 40,
+   "attack_moves": "[{\"name\": \"punch\", \"description\": \"A straight, honest blow.\", \"damage\": 5}]",
+   "spells_known": "[]",
+   "talking_style": "Fast and numerical. Quotes prices in threes. Ends a sentence with a question when she wants an answer."
+  }
+ ],
+ "monsters": [],
+ "crafting_materials": [],
+ "items": [],
+ "quests": [
+  {
+   "name": "The Faun of the Sacred Glade",
+   "description": "Curran's carriers keep breaking a leg on the mountain roads and she needs a sure-footed beast that can take a loaded pack without throwing a rider. She has heard of a faun in the sacred glade that will let itself be taken if it is fed right. She will pay well for a tamed one, standing on its own four feet in her market.",
+   "source": "Curran",
+   "reward": "[{\"type\": \"gold\", \"amount\": 50}, {\"type\": \"prose\", \"text\": \"Curran's carrier contract - free passage on any of her wagons within the plains\"}]",
+   "punishment": "[{\"type\": \"prose\", \"text\": \"Curran writes the glade off as a place where nothing can be bought or sold\"}]",
+   "status": "available"
+  }
+ ],
+ "quest_steps": [
+  {
+   "quest_name": "The Faun of the Sacred Glade",
+   "step": 1,
+   "is_final": 0,
+   "description": "Speak with Curran at the Market Square in Stonebridge about the faun she wants led to market.",
+   "cell": "-1,-1",
+   "reward": null,
+   "punishment": null,
+   "completed": 0
+  },
+  {
+   "quest_name": "The Faun of the Sacred Glade",
+   "step": 2,
+   "is_final": 0,
+   "description": "Gather dreamthistle seed from the Dreamthistle plant in the sacred glade.",
+   "cell": "0,0",
+   "reward": null,
+   "punishment": null,
+   "completed": 0
+  },
+  {
+   "quest_name": "The Faun of the Sacred Glade",
+   "step": 3,
+   "is_final": 0,
+   "description": "Feed the dreamthistle seed to the Glade Faun and win its trust - tame it.",
+   "cell": "0,0",
+   "reward": null,
+   "punishment": null,
+   "completed": 0
+  },
+  {
+   "quest_name": "The Faun of the Sacred Glade",
+   "step": 4,
+   "is_final": 1,
+   "description": "Lead the tamed Glade Faun to Curran at the Market Square in Stonebridge.",
+   "cell": "-1,-1",
+   "reward": null,
+   "punishment": null,
+   "completed": 0
+  }
+ ]
+}

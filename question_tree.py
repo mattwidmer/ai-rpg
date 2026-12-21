@@ -1303,11 +1303,20 @@ def run_turn(player_input, db):
 
     # The R1 zone answer is where the player stands within the cell (in-cell
     # movement). A MOVE later in the turn overrides it with the destination
-    # cell's entry zone.
+    # cell's entry zone — UNLESS the zone answer names a zone of the CURRENT
+    # cell, in which case the player is moving within this cell, not leaving
+    # it, and a same-turn cell MOVE is a misroute to suppress.
+    _cell_zones = {str(z).strip().lower() for z in engine.zone_names(snap["cell"].get("layout"))}
+    _in_cell_zone = bool(s1.get("zone")) and str(s1["zone"]).strip().lower() in _cell_zones
     if s1.get("zone"):
         db.execute("UPDATE npcs SET location_in_cell=? WHERE is_player=1",
                    (s1["zone"],))
         snap["player"] = dict(snap["player"], location_in_cell=s1["zone"])
+    if _in_cell_zone and s1.get("move"):
+        print(f"[question_tree] zone '{s1['zone']}' is in this cell — suppressing "
+              f"the cell MOVE in the same turn (in-cell move, not a new cell).",
+              file=sys.stderr)
+        s1["move"] = ""
 
     # === SET 2 — Per-Category Routing ===
     s2_prompt, s2_active = build_set2_prompt(db, snap, player_input, s1)

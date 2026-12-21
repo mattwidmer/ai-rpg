@@ -1012,7 +1012,9 @@ def _pay_entries(db, entries, npc_row):
 _KILL_VERBS = ("kill", "slay", "defeat", "destroy", "finish", "bring down",
                "put down", "take out", "clean out", "end ")
 _CAPTURE_VERBS = ("capture", "catch", "seize", "arrest", "apprehend",
-                  "take alive", "bring in alive", "alive")
+                  "take alive", "bring in alive", "alive",
+                  "tame", "win its trust", "win the trust", "earn its trust",
+                  "befriend")
 _ESCORT_VERBS = ("escort", "guide", "accompany", "bring with", "keep company")
 # a step description that asks for a conversation/report with someone
 _REPORT_MARKERS = ("speak with", "talk to", "talk with", "report to",
