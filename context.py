@@ -154,8 +154,12 @@ def get_compact_cell_summary(db, x, y):
     block("Plants", block_rows("plants"), lambda r: r["name"])
 
     qsteps = [dict(zip([d[0] for d in db.execute("SELECT * FROM quest_steps").description], r))
-              for r in db.execute("SELECT * FROM quest_steps WHERE cell=? AND completed=0 ORDER BY quest, step", (key,))]
-    block("Quest work here", qsteps, lambda r: f"{r['quest']} step {r['step']}: {r['prompt']}")
+              for r in db.execute(
+                  "SELECT q.name AS quest, s.step, s.description FROM quest_steps s "
+                  "JOIN quests q ON q.id = s.quest_id "
+                  "WHERE s.cell=? AND s.completed=0 AND q.status != 'failed' ORDER BY q.name, s.step",
+                  (key,))]
+    block("Quest work here", qsteps, lambda r: f"{r['quest']} step {r['step']}: {r['description']}")
 
     floor = []
     for table in HOLDABLE_TABLES:

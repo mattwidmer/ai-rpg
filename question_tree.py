@@ -172,12 +172,16 @@ def _build_cell_table_light(db, s):
         out.append("\n## Cell Layout (mermaid)\n" + str(c["layout"]))
 
     # Quest steps (highest priority)
-    qsteps = [dict(zip([d[0] for d in db.execute("SELECT * FROM quest_steps").description], r))
-              for r in db.execute("SELECT * FROM quest_steps WHERE cell=? AND completed=0 ORDER BY quest, step", (s['key'],))]
+    _qcur = db.execute(
+        "SELECT q.name AS quest, s.step, s.description FROM quest_steps s "
+        "JOIN quests q ON q.id = s.quest_id "
+        "WHERE s.cell=? AND s.completed=0 AND q.status != 'failed' ORDER BY q.name, s.step",
+        (s['key'],))
+    qsteps = [dict(zip([d[0] for d in _qcur.description], r)) for r in _qcur.fetchall()]
     if qsteps:
         out.append("\n## Quest Steps")
         for q in qsteps:
-            out.append(f"- {q['quest']} step {q['step']}: {q['prompt']}")
+            out.append(f"- {q['quest']} step {q['step']}: {q['description']}")
 
     # Monsters (high priority — threat)
     if s["monsters"]:

@@ -1,0 +1,40 @@
+{
+  "_note": "Bracken Hollow quest batch: two cells (village (2,3) + rain-pond lair (2,2)), one quest spanning both. Cells re-classify existing husks; content follows world_theme.md style rules. Quest rows use the new integer-id schema (handoff doc locked design).",
+
+  "cells": [
+    {"x": 2, "y": 3, "region": "Windswept Plains", "terrain": "meadow with a rain pond, six farmsteads around a well-green", "cell_type": "residential", "layout": "graph LR\n  player enters --> W[Well Green]\n  W --> F[Farmstead Row]\n  W --> P[Rain Pond]", "zone_descriptions": {"Well Green": "The village heart: a stone well under an ash tree, trodden bare, with a low stone boundary ring.", "Farmstead Row": "Six longhouses with thatched roofs, byres and pen fences along the meadow edge.", "Rain Pond": "A rain-fed pond at the meadow's edge, alders around it and a sunken old mill-house in the water."}},
+    {"x": 2, "y": 2, "region": "Windswept Plains", "terrain": "the rain pond and its alder margins, sunken mill-house", "cell_type": "dungeon", "layout": "graph LR\n  player enters --> M[Pond Margin]\n  M --> S[Sunken Mill]", "zone_descriptions": {"Pond Margin": "Wet alder margins and reed beds around the pond; the ground gives underfoot.", "Sunken Mill": "The half-drowned mill-house standing in shallow water, timbers black with age, a dark gap under its floor."}
+    }
+  ],
+
+  "npcs": [
+    {"name": "Edda Tolliver", "is_player": 0, "known": 0, "race": "Humans", "x": 2, "y": 3, "location_in_cell": "Well Green", "description": "A broad-shouldered woman in her fifties in a wool skirt and mud-hemmed apron; grey hair pinned back with a knitting needle, hands red from the cold.", "personality": "Blunt and practical; keeps the village running and speaks like a woman who has already handled worse than a stranger's questions. Warms up slowly, respects directness.", "role": "village head", "is_hostile": 0, "fight_or_flight": 1, "idle_state": "leaning on the well ring, watching the farmstead row", "strength": 5, "wisdom": 4, "vitality": 6, "fortitude": 5, "arcana": 2, "agility": 4, "charisma": 6, "current_hp": 160, "current_mp": 120, "gold": 40, "attack_moves": "[{\"name\": \"hooked punch\", \"description\": \"A heavy hook with a callused knuckle.\", \"damage\": 6}]", "spells_known": "[]", "talking_style": "Clipped and plain, like a field report. Short sentences; no ornament. Asks questions straight and answers them straighter. One dry remark every third exchange, delivered flat."}
+  ],
+
+  "monsters": [
+    {"name": "Grull", "description": "A hunched mass of river silt, snapped roots, and mill-rag bound around a cage of old mill-wheel spokes; two dull coals of light burn where its eyes should be. It drags itself through the pond margins leaving a slick trail, and it has taken three sheep and a boy's goat in a month.", "cell": "2,2", "location_in_cell": "Sunken Mill", "max_hp": 120, "current_hp": 120, "attack_moves": "[{\"name\": \"silt lash\", \"description\": \"A wet arc of mud-heavy limbs sweeps in from the side.\", \"damage\": 9}, {\"name\": \"crushing grip\", \"description\": \"It folds the target in a embrace of silt and spoke-wood.\", \"damage\": 12}]", "drops": "[\"grull-heart ember\", \"mill-rag\"]", "agility": 3, "gold": 15}
+  ],
+
+  "crafting_materials": [
+    {"name": "grull-heart ember", "description": "A coal of compacted silt that stays warm for days, pulled from the dead Grull's core. Mages pay for the heat in it.", "value": 25, "effect": "faintly warm to the touch", "holder": "2,2", "stat_bonuses": "{}", "enchanted": 0},
+    {"name": "mill-rag", "description": "A strip of old mill-oil rag, stiff with grease and age. Good for wraps, wicks, and polishing blades.", "value": 3, "effect": null, "holder": "2,2", "stat_bonuses": "{}", "enchanted": 0}
+  ],
+
+  "weapons": [
+    {"name": "Redblade", "description": "A longsword a half-generation out of fashion, its edge re-tempered so often the blade is narrow as a paring knife. The grip wrap is stained deep red — the village's heirloom, carried out of every fight Bracken Hollow has ever had.", "value": 120, "attack_moves": "[{\"name\": \"red cut\", \"description\": \"A long, controlled cut from hip to ear.\", \"damage\": 10}, {\"name\": \"guard break\", \"description\": \"A short thrust that drives the target's weapon arm aside.\", \"damage\": 8}]", "holder": "Edda Tolliver", "enchantment_damage": null, "stat_bonuses": "{}", "enchanted": 0}
+  ],
+
+  "quests": [
+    {"name": "The Rain Pond Terror", "description": "Something in the rain pond east of the village has been taking Bracken Hollow's livestock for a month, and the village is done waiting. Edda Tolliver wants it killed — and she pays in the only thing Bracken Hollow has left worth paying with.", "source": "Edda Tolliver", "reward": "[{\"type\": \"weapon\", \"name\": \"Redblade\", \"qty\": 1}, {\"type\": \"prose\", \"text\": \"the village's gratitude, and a standing invitation to Bracken Hollow\"}]", "punishment": "[{\"type\": \"prose\", \"text\": \"Bracken Hollow writes you off as just another sword-merc — no aid, no lodging, no stories about you at their fires\"}]", "status": "available"}
+  ],
+
+  "quest_steps": [
+    {"quest_name": "The Rain Pond Terror", "step": 1, "is_final": 0, "description": "Speak with Edda Tolliver at the Well Green in Bracken Hollow about the thing taking the village's livestock.", "cell": "2,3", "reward": null, "punishment": null, "completed": 0},
+    {"quest_name": "The Rain Pond Terror", "step": 2, "is_final": 1, "description": "Kill Grull in the sunken mill at the rain pond, east of the village.", "cell": "2,2", "reward": null, "punishment": null, "completed": 0}
+  ],
+
+  "random_events": [
+    {"name": "The Tolling Bell", "description": "A cracked iron bell on the well-green post rings once by itself whenever stock comes too close to the pond path; the village calls it bad luck to answer it.", "cell": "2,3"},
+    {"name": "Silt Trail", "description": "A slick trail of dried silt runs from the pond margin toward the farmstead row, thick as a man's wrist.", "cell": "2,2"}
+  ]
+}

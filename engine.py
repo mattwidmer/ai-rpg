@@ -906,6 +906,58 @@ def building_entry(db, **args):
 # --- quests-------------------------------------------------------------
 
 
+def _pay_entries(db, entries, npc_row):
+    """Apply parsed reward/punishment entries to an NPC. Returns narrator lines."""
+    lines = []
+    gold = 0
+    for e in entries:
+        if not isinstance(e, dict):
+            continue
+        t = str(e.get("type", ""))
+        if t == "gold":
+            gold += int(e.get("amount") or 0)
+        elif t == "prose":
+            txt = str(e.get("text") or "").strip()
+            if txt:
+                lines.append(txt)
+        else:  # item / weapon / armor / spell / crafting_material
+            name = str(e.get("name") or "").strip()
+            table = {"item": "items", "weapon": "weapons", "armor": "armor",
+                     "spell": "spells", "crafting_material": "crafting_materials"}.get(t)
+            if table is None:
+                continue
+            qty = max(1, int(e.get("qty") or 1))
+            row = _get_row_by_name(db, table, name)
+            if row is None:
+                continue  # dangling reference — skip, never crash the payout
+            if t == "spell":
+                known = _get_json_list(npc_row, "spells_known")
+                if name not in known:
+                    known.append(name)
+                    db.execute("UPDATE npcs SET spells_known=? WHERE name=?",
+                               (json.dumps(known), npc_row["name"]))
+            elif t == "crafting_material":
+                # qty>1 of a named material = numbered duplicates ("Slime Core 2")
+                for i in range(qty):
+                    nm = name if i == 0 else f"{name} {i + 1}"
+                    if _get_row_by_name(db, table, nm) is None:
+                        desc = _get_field(row, "description")
+                        db.execute(f"INSERT INTO {table} (name, description, value, effect, holder, stat_bonuses, enchanted) "
+                                   f"VALUES (?,?,?,?,?,?,0)",
+                                   (nm, desc, _get_field(row, "value"), None,
+                                    npc_row["name"], "{}"))
+                _set_holder(db, table, name, npc_row["name"])
+            else:
+                _set_holder(db, table, name, npc_row["name"])
+            if table != "spells":
+                lines.append(f"{name}" + (f" x{qty}" if qty > 1 else ""))
+    if gold:
+        db.execute("UPDATE npcs SET gold=? WHERE name=?",
+                   ((_get_field(npc_row, "gold") or 0) + gold, npc_row["name"]))
+        lines.append(f"{gold} gold")
+    return lines
+
+
 def complete_quest_step(db, **args):
     quest_n = str(args.get("quest", "")).strip()
     try:
@@ -915,43 +967,66 @@ def complete_quest_step(db, **args):
     player = _get_row_by_name(db, "npcs", str(args.get("player", "")).strip())
     if player is None:
         return f"No player named '{args.get('player')}'."
-    # Verify quest exists
-    qcols = [d[0] for d in db.execute("SELECT * FROM quests WHERE name=?", (quest_n,)).description]
-    quest = dict(zip(qcols, db.execute("SELECT * FROM quests WHERE name=?", (quest_n,)).fetchone() or []))
-    if not quest:
+    quest = _get_row_by_name(db, "quests", quest_n)
+    if quest is None:
         return f"No quest named '{quest_n}'."
-    # Verify this step exists
-    scols = [d[0] for d in db.execute("SELECT * FROM quest_steps WHERE quest=? AND step=?", (quest_n, step_n)).description]
-    step_raw = db.execute("SELECT * FROM quest_steps WHERE quest=? AND step=?", (quest_n, step_n)).fetchone()
-    if step_raw is None:
+    qid = quest["id"]
+    step_row = db.execute("SELECT * FROM quest_steps WHERE quest_id=? AND step=?",
+                          (qid, step_n)).fetchone()
+    if step_row is None:
         return f"Quest '{quest_n}' has no step {step_n}."
-    step_row = dict(zip(scols, step_raw))
+    scols = [d[0] for d in db.execute("SELECT * FROM quest_steps LIMIT 1").description]
+    step_row = dict(zip(scols, step_row))
     # Check player is in the right cell
     pcell = f"{player['x']},{player['y']}"
-    if _get_field(step_row, "cell") != pcell:
+    if _get_field(step_row, "cell") and _get_field(step_row, "cell") != pcell:
         return f"Step {step_n} of '{quest_n}' takes place at {_get_field(step_row, 'cell')}, not {pcell}."
     # Check it's the next incomplete step (in order)
     if _get_field(step_row, "completed") == 1:
         return f"Step {step_n} of '{quest_n}' is already complete."
-    prev_raw = db.execute("SELECT * FROM quest_steps WHERE quest=? AND step=?", (quest_n, step_n - 1)).fetchone()
-    if prev_raw is not None:
-        prev = dict(zip(scols, prev_raw))
-        if _get_field(prev, "completed") != 1:
-            return f"Step {step_n} is locked — complete step {step_n - 1} first."
+    prev = db.execute("SELECT completed FROM quest_steps WHERE quest_id=? AND step=?",
+                      (qid, step_n - 1)).fetchone()
+    if prev is not None and prev[0] != 1:
+        return f"Step {step_n} is locked — complete step {step_n - 1} first."
     # Mark complete
-    db.execute("UPDATE quest_steps SET completed=1 WHERE quest=? AND step=?", (quest_n, step_n))
-    # Check if this was the final step
-    nxt_raw = db.execute("SELECT * FROM quest_steps WHERE quest=? AND step=?", (quest_n, step_n + 1)).fetchone()
-    if nxt_raw is None:
-        reward = _get_field(quest, "reward") or ""
-        gold_reward = _get_field(quest, "reward_gold") or 0
-        if gold_reward > 0:
-            new_gold = (_get_field(player, "gold") or 0) + gold_reward
-            db.execute("UPDATE npcs SET gold=? WHERE name=?", (new_gold, player["name"]))
-            return f"QUEST COMPLETE — '{quest_n}' is finished. Reward: {reward} (+{gold_reward} gold; now {new_gold})."
-        return f"QUEST COMPLETE — '{quest_n}' is finished. Reward: {reward}" if reward else f"QUEST COMPLETE — '{quest_n}' is finished."
-    nxt = dict(zip(scols, nxt_raw))
-    return f"STEP DONE — Step {step_n} of '{quest_n}' complete. Next: step {step_n + 1} at {_get_field(nxt, 'cell')}."
+    db.execute("UPDATE quest_steps SET completed=1 WHERE id=?", (step_row["id"],))
+    # First progress on a not-yet-taken quest -> the quest becomes active
+    if quest["status"] == "available":
+        db.execute("UPDATE quests SET status='active' WHERE id=?", (qid,))
+    lines = _pay_entries(db, _get_json_list(step_row, "reward"), player)
+    payout = f" Reward: {', '.join(lines)}." if lines else ""
+    # All steps complete (including the final one)? -> main reward, quest completed
+    unfinished = db.execute("SELECT COUNT(*) FROM quest_steps WHERE quest_id=? AND completed=0",
+                            (qid,)).fetchone()[0]
+    if unfinished == 0:
+        db.execute("UPDATE quests SET status='completed' WHERE id=?", (qid,))
+        player = _get_row_by_name(db, "npcs", player["name"])  # fresh gold/spells
+        main = _pay_entries(db, _get_json_list(quest, "reward"), player)
+        extra = f" The village gives: {', '.join(main)}." if main else ""
+        return (f"QUEST COMPLETE — '{quest_n}' is finished.{payout}"
+                f"{extra} Status: completed.")
+    nxt = db.execute("SELECT step, cell FROM quest_steps WHERE quest_id=? AND step=? AND completed=0 "
+                     "ORDER BY step LIMIT 1", (qid, step_n + 1)).fetchone()
+    next_bit = f" Next: step {nxt[0]} at {nxt[1]}." if nxt else ""
+    return f"STEP DONE — Step {step_n} of '{quest_n}' complete.{payout}{next_bit}"
+
+
+def fail_quest(db, **args):
+    """DM/engine-set quest failure: status -> 'failed', main punishment applies."""
+    quest_n = str(args.get("quest", "")).strip()
+    player = _get_row_by_name(db, "npcs", str(args.get("player", "")).strip())
+    if player is None:
+        return f"No player named '{args.get('player')}'."
+    quest = _get_row_by_name(db, "quests", quest_n)
+    if quest is None:
+        return f"No quest named '{quest_n}'."
+    if quest["status"] in ("completed", "failed"):
+        return f"'{quest_n}' is already {quest['status']}."
+    db.execute("UPDATE quests SET status='failed' WHERE id=?", (quest["id"],))
+    lines = _pay_entries(db, _get_json_list(quest, "punishment"), player)
+    extra = f" Consequence: {', '.join(lines)}." if lines else ""
+    return f"QUEST FAILED — '{quest_n}' has failed.{extra}"
+
 
 # --- debug CLI -------------------------------------------------------------------
 
@@ -979,6 +1054,7 @@ FUNCTIONS = {
     "advance_time": advance_time,
     "building_entry": building_entry,
     "complete_quest_step": complete_quest_step,
+    "fail_quest": fail_quest,
 }
 
 

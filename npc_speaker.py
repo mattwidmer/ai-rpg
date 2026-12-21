@@ -123,10 +123,12 @@ def speak_turn(db, snap, npc_name, player_input, *, use_reasoning=False):
     Raises ValueError for an unknown NPC name; LLM failures propagate like
     every other game call (the turn fails loudly, like the rest of the game).
     """
-    row = db.execute("SELECT * FROM npcs WHERE name = ?", (npc_name,)).fetchone()
+    cur = db.execute("SELECT * FROM npcs WHERE name = ?", (npc_name,))
+    row = cur.fetchone()
     if row is None:
         raise ValueError(f"no npc named '{npc_name}'")
-    row = dict(row)
+    if not isinstance(row, dict):
+        row = dict(zip([d[0] for d in cur.description], row))
     _validate(row)
     context = build_context(db, snap, row, player_input)
     reply = llm.generate(context, system=load_system_prompt(),
