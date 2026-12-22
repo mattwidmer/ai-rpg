@@ -117,6 +117,7 @@ def take_snapshot(db):
         "critters": _list_cell_rows(db, "critters", key),
         "plants": _list_cell_rows(db, "plants", key),
         "zone_descriptions": _parse_zone_descriptions(cell),
+        "puzzles": _list_cell_rows(db, "puzzles", key),
         "floor": [r for t in engine.HOLDABLE_TABLES
                   for r in _list_cell_rows(db, t, key)],
         "inventory": [r for t in engine.HOLDABLE_TABLES
@@ -241,6 +242,27 @@ def _build_cell_table_light(db, s):
         out.append("\n## Buildings")
         for b in s["buildings"]:
             out.append(f"- {b['name']} — {b.get('location_in_cell') or 'the cell'}")
+
+    # Puzzles — stationary mechanisms; the working attempts judge against
+    # these lines (the description carries the fiction, solved the bookkeeping)
+    if s.get("puzzles"):
+        out.append("\n## Puzzles")
+        for pz in s["puzzles"]:
+            try:
+                worked = json.loads(pz.get("progress") or "[]")
+            except (TypeError, ValueError):
+                worked = []
+            if pz.get("solved") == 1:
+                state = "solved"
+            elif worked:
+                state = "unsolved, worked so far: " + ", ".join(str(w) for w in worked)
+            else:
+                state = "unsolved"
+            out.append(f"- {pz['name']} ({state}) — {pz.get('description') or ''}")
+        out.append("A puzzle is worked by the player's own method — spells, items, "
+                   "climbing, tools, animals, force. When the player attempts one, "
+                   "the attempt is judged against what the description says the "
+                   "mechanism is and can withstand; the engine tracks what is solved.")
 
     # Item holders — who physically keeps items in this cell. Deterministic
     # DB truth: the SET2 quest fact-checks (retrieve/deliver/capture) need it,
@@ -430,7 +452,7 @@ def _extract_names(value):
 _NOTICE_PREFIXES = ("TAMED", "KILL", "QUEST COMPLETE", "STEP DONE", "REVEAL",
                     "HARVESTED", "EQUIPPED", "CONSUMED", "SOLD", "DROPPED",
                     "ENCHANTED", "CONFIRM REQUIRED", "CAN'T AFFORD", "HEALED",
-                    "Moved ")
+                    "SOLVED", "Moved ")
 
 
 def _extract_notice(result):
@@ -496,7 +518,7 @@ def resolve_name(db, kind, value):
         row = engine._get_row_by_name(db, "critters", value)
         return row is not None, row
     if kind == "any-entity":
-        for t in ("npcs", "monsters", "critters", "buildings"):
+        for t in ("npcs", "monsters", "critters", "buildings", "puzzles"):
             row = engine._get_row_by_name(db, t, value)
             if row is not None:
                 return True, row
@@ -531,12 +553,12 @@ FLED_ZONE = "the far side of the cell"
 # SET 1 — Scene Categorization
 # =============================================================================
 
-SET1_ENTITY_KEYS = ("npc", "critter", "plant", "combat", "building", "item")
+SET1_ENTITY_KEYS = ("npc", "critter", "plant", "combat", "building", "item", "puzzle")
 
 SET1_RULES = """## Routing contract
 Answer with ONLY a JSON object with exactly these keys:
-{"npc": [], "critter": [], "plant": [], "combat": [], "building": [], "item": [], "move": null, "time": false, "enchant": false, "cast": null, "quest": null, "zone": null}
-A "no" answer leaves its field empty: [] for a list, null for move/quest/zone/cast, false for time/enchant. Names are copied exactly from the scene — never invented. Each entity appears under exactly one key — the one whose scene section lists it. Several actions in one input are fine: list every entity under its own key. "zone" is a zone name from the scene's Zones list — never a place that is not listed there."""
+{"npc": [], "critter": [], "plant": [], "combat": [], "building": [], "item": [], "puzzle": [], "move": null, "time": false, "enchant": false, "cast": null, "quest": null, "zone": null}
+A "no" answer leaves its field empty: [] for a list, null for move/quest/zone/cast, false for time/enchant. Names are copied exactly from the scene — never invented. Each entity appears under exactly one key — the one whose scene section lists it. A stationary mechanism (a puzzle) is a "puzzle", never an item. Several actions in one input are fine: list every entity under its own key. "zone" is a zone name from the scene's Zones list — never a place that is not listed there."""
 
 # R1 worksheet: every routing decision is its own question, each mapped to the
 # JSON field it fills. The model works top to bottom and answers each from the
@@ -547,9 +569,10 @@ SET1_WORKSHEET = [
     ("CRITTER",  "is the player acting on a critter (touching, pushing, shooing, chasing, taming)? which?",                     '"critter"'),
     ("PLANT",    "is the player harvesting or interacting with a plant (picking, inspecting)? which?",                          '"plant"'),
     ("COMBAT",   "is the player attacking, or in combat? whom?",                                                                '"combat"'),
-    ("CAST",     "is the player casting a spell that is NOT an attack (healing, light, utility magic)? which spell? copy the exact name from the player's spells list; null when not casting or when the spell is an attack", '"cast": "<spell name>", else null'),
+    ("CAST",     "is the player casting a spell that is NOT an attack (healing, light, utility magic) at a PERSON or CREATURE? which spell? copy the exact name from the player's spells list; null when not casting, when the spell is an attack, or when the spell is aimed at a puzzle/mechanism (that is the PUZZLE question)", '"cast": "<spell name>", else null'),
     ("BUILDING", "is the player entering or leaving a building? which?",                                                        '"building"'),
     ("ITEM",     "is the player handling an item (pick up, drop, use, equip, unequip, examine)? which, and is it the target?",  '"item"'),
+    ("PUZZLE",   "is the player working a stationary mechanism/puzzle (pushing, twisting, pouring, spell-cast-at, item-in, climb, knock, lure, pry — anything aimed at a Puzzles entry rather than an item or an entity)? which?", '"puzzle"'),
     ("MOVE",     "is the player moving to another cell? which direction?",                                                      '"move": "N"/"S"/"E"/"W", else null'),
     ("ZONE",     "which zone of this cell is the player in? answer every turn: the zone they move to within the cell if the input does, else the zone marked PLAYER IS HERE in the scene; null only when the input is leaving the cell",  '"zone": "<zone name>", else null'),
     ("REST",     "is the player resting, waiting, or letting time pass?",                                                       '"time": true/false'),
@@ -624,7 +647,7 @@ def _canon_name(value, allowed):
 def _scene_name_set(snap):
     names = set()
     for group in ("npcs", "buildings", "monsters", "critters", "plants",
-                  "floor", "inventory"):
+                  "puzzles", "floor", "inventory"):
         names.update(r.get("name") for r in snap.get(group, ()) if r.get("name"))
     names.discard(snap["player"].get("name"))
     # items held by an NPC standing in this cell are part of the scene too —
@@ -786,6 +809,7 @@ SET2_CATEGORY_SCHEMA = {
     "item":     '{"actions": {"<exact item name>": "pick-up | drop | use | equip | unequip | take-from | give-to"}}',
     "item.from": "<when an action is take-from: the exact NPC name holding the item, or null>",
     "item.to":   "<when an action is give-to: the exact NPC name receiving the item, or null>",
+    "puzzle":    '{"solution": "<the player\'s method, one or two sentences — what they actually do and with what>", "creative": true | false, "why": "<when creative is true: one line why the method plausibly works in the fiction; else null>"}',
     "move":     '{"chasing": true | false, "chaser": "<exact name or null>", "chasee": "<exact name or null>"}',
     "time":     '{"duration": "a short phrase"}',
     "quest":    '{"done": true | false, "how": "a few words"}',
@@ -806,6 +830,7 @@ SET2_RULES = """Rules:
 - Include one key per fired category, using exactly the shapes above — no other keys.
 - Names copied exactly from the scene; never invent names.
 - item.actions: one entry per item the player's input acts on. "take-from" = the player takes an item off an NPC who is giving it up (a quest turn-in or a demanded hand-over); "give-to" = the player hands an item they carry to an NPC. Set item.from / item.to to the exact NPC name for those two actions.
+- puzzle: one entry per puzzle the player's input acts on. "solution" describes what the player actually does; "creative" is true when the input's method is not among the mechanism's apparent solutions — judge creatively: a method the player invented still counts when it plausibly works within the fiction (the mechanism's material, weight, height, and the tools and magic the player has). Set puzzle.why to one line explaining why. When in doubt whether the method could work, set creative=false. A method that advances only part of a multi-part mechanism is still a valid attempt — describe it in "solution" and let the Set 3 judge rule how far it got.
 - move.chasing: true only when the input has one entity chasing another.
 - quest.done: does the scene genuinely support the step being complete — right action, right place, right time? Judge by the step's stated task, never by the player's claim alone:
   * KILL/SLAY/DEFEAT: done=true ONLY when the target is dead or gone from the scene (a KILL notice, or the target absent). Wounding, driving off, or mid-fight is NOT done.
@@ -933,6 +958,16 @@ def _parse_set2(db, obj, active, snap):
         quest = section("quest")
         s2["quest.done"] = bool(quest.get("done"))
         s2["quest.how"] = str(quest.get("how") or "").strip()
+    if "puzzle" in active:
+        pz = section("puzzle")
+        sol = str(pz.get("solution") or "").strip()
+        creative = bool(pz.get("creative"))
+        why = str(pz.get("why") or "").strip() if not isinstance(pz.get("why"), bool) else ""
+        if not sol:
+            errors.append("'puzzle.solution' must describe what the player does")
+        s2["puzzle.solution"] = sol
+        s2["puzzle.creative"] = creative
+        s2["puzzle.why"] = why
     if "enchant" in active:
         ench = section("enchant")
         item = str(ench.get("item") or "").strip()
@@ -1017,6 +1052,20 @@ def build_set3_fields(pathway, db, snap, target):
              f"Is {target} in reach and safe to pick from where the player stands?")
     elif pathway == "CAST":
         value("cast.how", "How is the spell being cast? (a few words)")
+    elif pathway == "PUZZLE":
+        gate("puzzle.solved",
+             "Does this attempt solve the puzzle COMPLETELY — given the parts "
+             "the scene's Puzzles list already records as worked, does the "
+             "whole mechanism yield now? passed=true only when it does. Judge "
+             "the method against the mechanism's nature and the player's "
+             "means; a method not on the obvious list still passes when it "
+             "plausibly works in the fiction. A method that works only part "
+             "of it is NOT passed=true — answer passed=false and name the "
+             "part in puzzle.part.")
+        value("puzzle.part",
+              "Which part (pit, lock, mechanism) does this attempt advance, if "
+              "it does not solve the whole puzzle? A few words; null when it "
+              "solves everything or works nothing.")
     elif pathway == "MOVE":
         gate("move.blocked",
              "Is there a clear, in-fiction reason the player cannot move that way "
@@ -1089,6 +1138,8 @@ def _parse_set3(obj, fields):
                 r2[key] = "y" if val else "n"
             else:
                 errors.append(f"'{key}' must be an object with 'passed' and 'reason'")
+        elif val is None:
+            r2[key] = ""          # JSON null = no value; downstream reads empty
         elif isinstance(val, (str, int, float)):
             r2[key] = str(val).strip()
         else:
@@ -1117,7 +1168,7 @@ def _ambient_seed(db, snap):
 
 _ZONE_ENTITY_TABLES = (("npcs", "npc"), ("monsters", "monster"),
                        ("critters", "critter"), ("plants", "plant"),
-                       ("buildings", "building"))
+                       ("buildings", "building"), ("puzzles", "puzzle"))
 
 
 def _entity_full_line(db, table, label, row):
@@ -1141,6 +1192,8 @@ def _entity_full_line(db, table, label, row):
     elif table == "plants":
         tags.append("harvest ready" if row.get("harvest_ready")
                     else f"cooldown {row.get('current_cooldown') or 0}")
+    elif table == "puzzles":
+        tags.append("solved" if row.get("solved") == 1 else "unsolved")
     head = f"- {name} ({label}" + (f" — {', '.join(tags)})" if tags else ")")
     lines = [head]
     desc = str(row.get("description") or "").strip()
@@ -1350,6 +1403,7 @@ def run_turn(player_input, db):
     a["items"] = s1.get("item", "")          # executor checks both keys
     a["quest-step"] = s1.get("quest", "")
     a["cast"] = s1.get("cast", "")
+    a["puzzle"] = s1.get("puzzle", "")
 
     # NPC interaction → type from Set 2, names from validated Set 1
     if s1.get("npc"):
@@ -1415,6 +1469,8 @@ def run_turn(player_input, db):
         if _parse_affirmation(a.get(key)) is True:
             primary_pw = key.upper()
             break
+    if primary_pw is None and _parse_affirmation(a.get("puzzle")) is True:
+        primary_pw = "PUZZLE"
     if primary_pw is None and _parse_affirmation(a.get("attack")) is True:
         primary_pw = "COMBAT"
     if primary_pw is None and _parse_affirmation(a.get("cast")) is True:
@@ -1436,6 +1492,12 @@ def run_turn(player_input, db):
         r2["building.action"] = s2["building.action"]
     if s2.get("cast.target"):
         r2["cast.target"] = s2["cast.target"]
+    if s2.get("puzzle.solution"):
+        r2["puzzle.solution"] = s2["puzzle.solution"]
+        if s2.get("puzzle.creative"):
+            r2["puzzle.creative"] = "y"
+        if s2.get("puzzle.why"):
+            r2["puzzle.why"] = s2["puzzle.why"]
     if s2.get("item.actions"):
         r2["item.actions"] = s2["item.actions"]
         if s2.get("item.from"):
@@ -1469,8 +1531,25 @@ def run_turn(player_input, db):
         print(f"[question_tree] SET3 (npc_speaker): {r2['talk.response'][:120]!r}", file=sys.stderr)
     elif fields:
         s3_prompt, s3_fields = build_set3_prompt(db, snap, player_input, primary_pw, fields, focus)
-        r2.update(_call_stage_json(s3_prompt,
-                                   lambda obj: _parse_set3(obj, s3_fields), "Set 3"))
+
+        def _parse_with_required_gate(obj, fields, required):
+            r, err = _parse_set3(obj, fields)
+            missing = [k for k in required if not str(r.get(k, "")).strip()]
+            if missing and not err:
+                err = (f"the reply is missing the required question(s): "
+                       f"{', '.join(missing)} — answer every question, "
+                       f"including {missing[0]}")
+            return r, err
+
+        required = ["puzzle.solved"] if primary_pw == "PUZZLE" else []
+        if required:
+            r2.update(_call_stage_json(
+                s3_prompt,
+                lambda obj: _parse_with_required_gate(obj, s3_fields, required),
+                "Set 3"))
+        else:
+            r2.update(_call_stage_json(s3_prompt,
+                                       lambda obj: _parse_set3(obj, s3_fields), "Set 3"))
         print(f"[question_tree] SET3: {json.dumps(r2)}", file=sys.stderr)
 
     # route pathways from the answered questions
@@ -1523,6 +1602,17 @@ def run_turn(player_input, db):
         ch, ce = parse_chase_pair(a.get("chase"))
         if ch and ce:
             fired.append("CHASE")
+    if _parse_affirmation(a.get("puzzle")) is True:
+        names = [n for n in _extract_names(a.get("puzzle")) if n]
+        good = []
+        for n in names:
+            row = engine._get_row_by_name(db, "puzzles", n)
+            if row is None:
+                events.append(f"CLARIFY — '{n}' does not match any puzzle in this scene.")
+            else:
+                good.append(row["name"])
+        if good:
+            fired.append("PUZZLE")
     if _parse_affirmation(a.get("attack")) is True:
         names = _extract_names(a.get("attack"))
         if names:
@@ -1633,7 +1723,7 @@ def run_turn(player_input, db):
             fired.remove("CHASE")               # chasing the very thing being tamed
 
     # EXECUTE — deterministic tool activation in fixed order
-    PATHWAY_ORDER = ["TIME", "MOVE", "CHASE", "COMBAT", "CAST", "DE-ESCALATE", "THREATEN",
+    PATHWAY_ORDER = ["TIME", "MOVE", "CHASE", "COMBAT", "CAST", "PUZZLE", "DE-ESCALATE", "THREATEN",
                      "TALK", "TRADE", "BUILDING", "HARVEST", "TAME",
                      "INSPECT", "ENCHANT", "ITEM", "QUEST"]
     calls = []
@@ -1743,6 +1833,65 @@ def run_turn(player_input, db):
                                    "target": target or ""}})
             if v2("cast.how"):
                 events.append(f"engine -> the spell is cast: {v2('cast.how')}.")
+        elif pw == "PUZZLE":
+            # the player works a mechanism: the Set 3 judge answers whether
+            # the attempt solves it (fully or for this part); the engine keeps
+            # the bookkeeping — solved=1 flips here, never before
+            names = [n for n in _extract_names(v("puzzle")) if n]
+            if not names:
+                events.append("engine -> the attempt misses; nothing is worked.")
+                continue
+            # an already-solved mechanism: no new attempt, but a step still
+            # waiting on it completes — the solve is what the step needed
+            solved_row = engine._get_row_by_name(db, "puzzles", names[0])
+            if solved_row is not None and solved_row.get("solved") == 1:
+                st = engine.puzzle_step_for(db, names[0], snap["key"])
+                if st:
+                    events.append(f"engine -> {names[0]} is already solved; the step "
+                                  f"waiting on it completes now.")
+                    calls.append({"fn": engine.complete_quest_step,
+                                  "args": {"quest": st[0], "step": str(st[1]),
+                                           "player": p_name,
+                                           "player_words": str(player_input).strip()}})
+                else:
+                    events.append(f"engine -> {names[0]} stands solved; there is "
+                                  f"nothing left to work.")
+                continue
+            if pw != primary_pw and not str(v2("puzzle.solved")).strip():
+                events.append(f"engine -> the attempt never settles; {names[0]} is "
+                              f"not worked.")
+                continue
+            sol = v2("puzzle.solution")
+            why = v2("puzzle.why")
+            part = v2("puzzle.part")
+            ok, greason = _parse_gate_answer(v2("puzzle.solved"))
+            gate_reasons["puzzle.solved"] = greason
+            if ok is None:
+                events.append(f"engine -> the attempt at {names[0]} hangs undecided; "
+                              f"the mechanism neither yields nor refuses."
+                              + (f" {sol}" if sol else ""))
+                continue
+            verdict = "solved" if ok else ("partial" if part else "unsolved")
+            args = {"name": names[0], "verdict": verdict,
+                    "part": part or "", "how": sol or ""}
+            if ok is False and greason:
+                args["how"] = (sol + " — " + greason) if sol else greason
+            calls.append({"fn": engine.attempt_puzzle, "args": args})
+            if ok:
+                # a creative success gets the reasoning line into the events so
+                # the writer can narrate WHY it worked, not just that it did
+                if v2("puzzle.creative"):
+                    events.append(f"engine -> the method is creative but sound: "
+                                  f"{why or sol}")
+                # the puzzle's pass condition IS the step's pass condition:
+                # when the mechanism yields, the quest step built on it
+                # completes in the same beat (the judge already ruled)
+                st = engine.puzzle_step_for(db, names[0], snap["key"])
+                if st:
+                    calls.append({"fn": engine.complete_quest_step,
+                                  "args": {"quest": st[0], "step": str(st[1]),
+                                           "player": p_name,
+                                           "player_words": str(player_input).strip()}})
         elif pw == "DE-ESCALATE":
             who = _extract_names(v("de-escalate"))[0]
             if pw != primary_pw and not str(v2("deesc.stands-down")).strip():
@@ -2112,6 +2261,7 @@ def run_turn(player_input, db):
         detail_zones.add(pz)
     for key, tables in (("npc", ("npcs",)), ("critter", ("critters",)),
                         ("plant", ("plants",)), ("building", ("buildings",)),
+                        ("puzzle", ("puzzles",)),
                         ("combat", ("npcs", "monsters", "critters"))):
         for nm in _extract_names(s1.get(key, "")):
             for t in tables:

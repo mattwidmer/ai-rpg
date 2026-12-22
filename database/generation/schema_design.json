@@ -223,6 +223,15 @@
    "reward": "JSON array of typed minor-reward entries; NULL/[] if none (most steps have none)",
    "punishment": "JSON array of typed minor-punishment entries; NULL/[] if none",
    "completed": "0|1 \u2014 DM marks complete; triggers payout of this step's reward"
+  },
+  "puzzles": {
+   "_note": "stationary mechanisms the player can work \u2014 puzzles live outside the quest tables and a quest step can be built on one (a step whose description names the puzzle completes when the puzzle is solved)",
+   "name": "PRIMARY KEY \u2014 plain functional name: \"Stone Door Mechanism\", \"Three Pits\"",
+   "description": "what the mechanism looks like and how it works \u2014 the fiction the DM route judges attempts against; vague about the answer, concrete about the parts (material, weight, moving parts)",
+   "cell": "\"x,y\" \u2014 the cell the mechanism sits in",
+   "location_in_cell": "a zone name from the cell's layout \u2014 where in the cell it stands",
+   "solved": "0|1 \u2014 set to 1 by the engine when the DM route's judge rules an attempt solves it; nothing else writes it",
+   "progress": "JSON array of worked-so-far strings \u2014 partial progress persists across turns for multi-part mechanisms; [] = nothing worked yet"
   }
  }
 }

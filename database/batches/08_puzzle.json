@@ -1,0 +1,87 @@
+{
+ "_note": "Puzzle batch 08: the puzzle system's first working puzzle, designed on the quest system. A stationary mechanism (puzzles table) — three stone hollows in a fallen slab at the foot of the old tree in the sacred glade. Solutions are LLM-judged against the mechanism's description and spirit (creative methods count when plausible in the fiction); the engine owns the bookkeeping (solved flag, worked-so-far progress). A quest step built on the puzzle completes when the puzzle is solved. Bram the glade-keeper gives the quest; the talk step exercises the report check, the puzzle step exercises the solve-gate.",
+ "npcs": [
+  {
+   "name": "Bram",
+   "is_player": 0,
+   "known": 0,
+   "race": "Humans",
+   "x": 0,
+   "y": 0,
+   "location_in_cell": "Mossy Clearing",
+   "description": "A narrow old man in a moss-stained smock, bark-brown under the fingernails; he leans on a rake with the head snapped off.",
+   "personality": "Plain and unhurried. Talks to the glade like it owes him rent. Secretly proud of the slab and embarrassed about not knowing what it is.",
+   "role": "glade-keeper",
+   "is_hostile": 0,
+   "fight_or_flight": 0,
+   "idle_state": "Rakes moss off the slab with the broken rake, then stops and looks at it.",
+   "strength": 2,
+   "wisdom": 5,
+   "vitality": 3,
+   "fortitude": 3,
+   "arcana": 3,
+   "agility": 3,
+   "charisma": 3,
+   "current_hp": 130,
+   "current_mp": 130,
+   "gold": 40,
+   "attack_moves": "[{\"name\": \"punch\", \"description\": \"A straight, tired blow.\", \"damage\": 4}]",
+   "spells_known": "[]",
+   "equipped_weapon": null,
+   "armor_head": null,
+   "armor_chest": null,
+   "armor_shoulders": null,
+   "armor_arms": null,
+   "armor_hands": null,
+   "armor_legs": null,
+   "armor_feet": null,
+   "necklace": null,
+   "ring": null,
+   "bracelet": null,
+   "face": null,
+   "talking_style": "Slow, flat sentences. Answers a question with a smaller question. Never raises his voice; the glade is louder."
+  }
+ ],
+ "puzzles": [
+  {
+   "name": "Three Hollows",
+   "description": "Three shallow hollows are cut in a row into a fallen slab of grey stone at the foot of the oldest tree, each the size of a shield boss. The first holds a drift of cold ash and a few charred bits of bone. The second is floored with thick moss that stays damp even in dry weeks. The third is bare, split by fine fractal cracks that catch the light and hold it wrong.",
+   "cell": "0,0",
+   "location_in_cell": "Mossy Clearing",
+   "solved": 0,
+   "progress": "[]"
+  }
+ ],
+ "quests": [
+  {
+   "name": "The Slab at the Old Tree",
+   "description": "Bram the glade-keeper wants the fallen slab at the foot of the old tree opened — it has sat in his clearing longer than he has, and he is done not knowing what is under it.",
+   "source": "Bram",
+   "reward": "[{\"type\": \"gold\", \"amount\": 15}, {\"type\": \"prose\", \"text\": \"Bram's regard, and the use of his glade's stream and shade whenever he needs them\"}]",
+   "punishment": "[{\"type\": \"prose\", \"text\": \"Bram writes the glade off as a place strangers spoil\"}]",
+   "status": "available"
+  }
+ ],
+ "quest_steps": [
+  {
+   "quest_name": "The Slab at the Old Tree",
+   "step": 1,
+   "is_final": 0,
+   "description": "Speak with Bram at the Mossy Clearing in the sacred glade about the slab at the old tree.",
+   "cell": "0,0",
+   "reward": null,
+   "punishment": null,
+   "completed": 0
+  },
+  {
+   "quest_name": "The Slab at the Old Tree",
+   "step": 2,
+   "is_final": 1,
+   "description": "Work the Three Hollows puzzle at the old tree until the slab opens.",
+   "cell": "0,0",
+   "reward": null,
+   "punishment": null,
+   "completed": 0
+  }
+ ]
+}

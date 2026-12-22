@@ -153,6 +153,12 @@ def get_compact_cell_summary(db, x, y):
     # plant names only — cooldown timers are routing data, not scene material
     block("Plants", block_rows("plants"), lambda r: r["name"])
 
+    puzzles = block_rows("puzzles")
+    def fmt_puzzle(r):
+        state = "solved" if r.get("solved") == 1 else "unsolved"
+        return f"{r['name']} ({state}): {r.get('description') or ''}"
+    block("Puzzles", puzzles, fmt_puzzle)
+
     _qcur = db.execute(
         "SELECT q.name AS quest, s.step, s.description FROM quest_steps s "
         "JOIN quests q ON q.id = s.quest_id "

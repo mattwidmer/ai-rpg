@@ -372,6 +372,15 @@ def get_entry_info(db, **args):
 
 def inspect_entity(db, **args):
     name = str(args.get("name", "")).strip()
+    prow = _get_row_by_name(db, "puzzles", name)
+    if prow is not None:
+        bits = [f"{name} (puzzle)"]
+        for f in ("description", "location_in_cell"):
+            if prow.get(f):
+                bits.append(str(prow[f]))
+        bits.append("solved" if _get_field(prow, "solved") == 1
+                    else "unsolved — the mechanism is as yet untouched")
+        return "\n".join(bits)
     for t in ("critters", "plants", "buildings", "npcs", "monsters"):
         row = _get_row_by_name(db, t, name)
         if row is not None:
@@ -1028,6 +1037,107 @@ def _pay_entries(db, entries, npc_row):
     return lines
 
 
+# --- puzzles ------------------------------------------------------------------
+# A puzzle is a stationary mechanism in a cell (the puzzles table): a vaguely
+# described object the player works on. Solutions are LLM-judged — the DM
+# route (Set 1/2/3) judges the attempt against the puzzle's prose description
+# and its spirit (creative solutions count when they plausibly work in the
+# fiction); the engine owns the bookkeeping: what the puzzle is, whether it
+# is solved, and the fact that a step built on the puzzle cannot complete
+# before the puzzle itself is solved. No custody fields, no per-puzzle code.
+
+def puzzle_row(db, description, pcell):
+    """The puzzle a step description points at: a step mentioning 'puzzle'
+    whose prose names a puzzles-table row in this cell. Returns the row or
+    None (a step that is not a puzzle step)."""
+    text = str(description or "").lower()
+    if "puzzle" not in text:
+        return None
+    for (n,) in db.execute("SELECT name FROM puzzles WHERE cell=? ORDER BY name", (pcell,)):
+        if str(n).lower() in text:
+            row = _get_row_by_name(db, "puzzles", n)
+            if row is not None:
+                return row
+    return None
+
+
+def puzzle_step_for(db, pname, cell):
+    """The quest step built on a puzzle: the lowest incomplete step of an open
+    quest, in this cell, whose description names this puzzle. Returns
+    (quest_name, step) or None. Used to complete the step in the same beat as
+    the solve — the puzzle's pass condition is the step's pass condition."""
+    row = _get_row_by_name(db, "puzzles", pname)
+    if row is None:
+        return None
+    best = None
+    for r in db.execute(
+            "SELECT q.name AS qname, s.step, s.description FROM quest_steps s "
+            "JOIN quests q ON q.id = s.quest_id "
+            "WHERE s.cell=? AND s.completed=0 AND q.status NOT IN ('completed','failed') "
+            "ORDER BY s.step", (cell,)):
+        # only the quest's CURRENT (lowest incomplete) step counts — a locked
+        # later step must not be completed out of order
+        cur = db.execute("SELECT MIN(step) FROM quest_steps WHERE quest_id="
+                         "(SELECT id FROM quests WHERE name=?) AND completed=0",
+                         (r["qname"],)).fetchone()[0]
+        if cur != r["step"]:
+            continue
+        desc = str(r["description"] or "").lower()
+        if "puzzle" in desc and str(pname).lower() in desc:
+            if best is None or r["step"] < best[1]:
+                best = (r["qname"], r["step"])
+    return best
+
+
+def puzzle_solved(db, **args):
+    """Report a puzzle's solved state. A fact read, not a state change."""
+    row = _get_row_by_name(db, "puzzles", str(args.get("name", "")).strip())
+    if row is None:
+        return f"No puzzle named '{args.get('name')}'."
+    return (f"{row['name']} is {'solved' if _get_field(row, 'solved') == 1 else 'unsolved'}."
+            f" {_get_field(row, 'description', '')}")
+
+
+def attempt_puzzle(db, **args):
+    """Record a puzzle attempt. The judge's verdict (the DM route's Set 3)
+    arrives with the call; the engine checks the puzzle exists and is unsolved,
+    persists partial progress (the 'worked so far' list) across turns, and
+    flips solved=1 on a passed verdict — the step built on the puzzle follows
+    the mechanism, not the other way round."""
+    name = str(args.get("name", "")).strip()
+    row = _get_row_by_name(db, "puzzles", name)
+    if row is None:
+        return f"No puzzle named '{args.get('name')}'."
+    if _get_field(row, "solved") == 1:
+        return f"{name} is already solved — it stands as it is."
+    verdict = str(args.get("verdict", "")).strip().lower()
+    how = str(args.get("how", "")).strip()
+    part = str(args.get("part", "")).strip()
+    if verdict != "solved":
+        if verdict == "partial" and part:
+            try:
+                worked = json.loads(_get_field(row, "progress") or "[]")
+            except (TypeError, ValueError):
+                worked = []
+            if not isinstance(worked, list):
+                worked = []
+            if part not in worked:
+                worked.append(part)
+                db.execute("UPDATE puzzles SET progress=? WHERE name=?",
+                           (json.dumps(worked), name))
+            tail = f" {how}" if how else ""
+            return (f"ATTEMPT — {name} gives this way: {part} answers. "
+                    f"The rest of the mechanism holds."
+                    f"{tail} Worked so far: {', '.join(worked)}.")
+        tail = f" {how}" if how else ""
+        return (f"ATTEMPT — the player works {name}, but the mechanism does not yield."
+                f"{tail}")
+    db.execute("UPDATE puzzles SET solved=1 WHERE name=?", (name,))
+    tail = f" The player works it: {how}." if how else ""
+    return (f"SOLVED — {name} yields to the player's solution.{tail} "
+            f"The mechanism stands open.")
+
+
 # --- quest step fact-checks ------------------------------------------------
 # The DM judges prose; the engine checks facts. Each quest-step type has a
 # deterministic check against the DB; a step whose facts do not hold is
@@ -1165,6 +1275,10 @@ def _step_fact_check(db, description, pcell, player):
     the right hands, escort not present), or None when it checks out. Talk/
     report/explore steps have no DB-checkable fact and stay DM-judged."""
     text = str(description or "").lower()
+    if "puzzle" in text:
+        # a puzzle step's pass condition is the puzzle's solved flag — the
+        # puzzle gate judges the attempt; the generic verb checks stay out
+        return None
     for check in (
         lambda: (_check_kill(db, text, pcell)
                  if any(v in text for v in _KILL_VERBS)
@@ -1200,17 +1314,32 @@ def complete_quest_step(db, **args):
         return f"Quest '{quest_n}' has no step {step_n}."
     scols = [d[0] for d in db.execute("SELECT * FROM quest_steps LIMIT 1").description]
     step_row = dict(zip(scols, step_row))
-    # Check player is in the right cell
+    # Check player is in the right cell. A puzzle step is special: it is only
+    # completable when the player stands at the puzzle's own cell and the
+    # puzzle is solved — so the puzzle is located first, in the player's cell.
     pcell = f"{player['x']},{player['y']}"
-    if _get_field(step_row, "cell") and _get_field(step_row, "cell") != pcell:
-        return f"Step {step_n} of '{quest_n}' takes place at {_get_field(step_row, 'cell')}, not {pcell}."
+    puzzle = puzzle_row(db, step_row["description"], pcell)
+    if puzzle is None:
+        if "puzzle" in str(step_row["description"] or "").lower():
+            return (f"Step refused — the engine will not mark this step done: "
+                    f"this step is a puzzle step, but no puzzle it names is here "
+                    f"({pcell}).")
+        if _get_field(step_row, "cell") and _get_field(step_row, "cell") != pcell:
+            return f"Step {step_n} of '{quest_n}' takes place at {_get_field(step_row, 'cell')}, not {pcell}."
     # Fact-check: if the step's description names a kill/defeat, the engine
     # verifies it against the DB — the DM judges prose, the engine checks facts.
     # (Deterministic guard against marking a step done while the target lives.)
-    why = _step_fact_check(db, _get_field(step_row, "description") or "",
-                           pcell, player)
-    if why:
-        return why
+    if puzzle is None:
+        why = _step_fact_check(db, _get_field(step_row, "description") or "",
+                               pcell, player)
+        if why:
+            return why
+    # a puzzle step's pass condition is the puzzle's solved flag — the judge
+    # ruled on the attempt upstream; the engine refuses the step while the
+    # mechanism is unsolved (no done-early, same discipline as the kill check)
+    if puzzle is not None and _get_field(puzzle, "solved") != 1:
+        return (f"Step refused — the engine will not mark this step done: "
+                f"{puzzle['name']} is not solved yet.")
     # talk/report steps: the giver must be present and actually addressed
     text = str(_get_field(step_row, "description") or "").lower()
     giver = quest["source"]

@@ -268,3 +268,21 @@ CREATE TABLE quest_steps (
 CREATE UNIQUE INDEX ux_quest_steps_one_final
     ON quest_steps(quest_id)
     WHERE is_final = 1;
+
+-- puzzles — stationary mechanisms the player can work (a spire-top chest, a
+-- door with three pits, a locked mechanism). Keyed by name like every content
+-- table. Solutions are LLM-judged: the DM route (Set 1 PUZZLE question -> Set 3
+-- puzzle.solved/puzzle.part gate+value) judges the player's attempt against the
+-- mechanism's description and its spirit; the engine owns the bookkeeping —
+-- what is solved (solved 0|1) and the worked-so-far list (progress, a JSON
+-- array of strings for multi-part mechanisms). A quest step whose description
+-- names a puzzle completes when the puzzle is solved — the puzzle's pass
+-- condition is the step's pass condition.
+CREATE TABLE puzzles (
+    name            TEXT PRIMARY KEY,              -- plain functional name
+    description     TEXT NOT NULL,                 -- what it looks like and how it works — the fiction attempts are judged against
+    cell            TEXT NOT NULL,                 -- "x,y" — where the mechanism sits
+    location_in_cell TEXT,                         -- zone name from the cell's layout
+    solved          INTEGER NOT NULL DEFAULT 0,    -- 0|1 — engine-set when an attempt is judged to solve it
+    progress        TEXT DEFAULT '[]'              -- JSON array of worked-so-far strings; [] = nothing worked yet
+);
