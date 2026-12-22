@@ -452,7 +452,7 @@ def _extract_names(value):
 _NOTICE_PREFIXES = ("TAMED", "KILL", "QUEST COMPLETE", "STEP DONE", "REVEAL",
                     "HARVESTED", "EQUIPPED", "CONSUMED", "SOLD", "DROPPED",
                     "ENCHANTED", "CONFIRM REQUIRED", "CAN'T AFFORD", "HEALED",
-                    "SOLVED", "Moved ", "PET SET", "COMPANION SET")
+                    "SOLVED", "Moved ", "PET SET", "COMPANION SET", "AMBUSH")
 
 
 def _extract_notice(result):
@@ -1284,6 +1284,12 @@ def _build_writer_scene(db, snap, detail_zones=()):
 
 def build_write_prompt(db, snap, player_input, events, detail_zones=()):
     lines = [CORE_PROMPT.rstrip(), ""]
+    p_name = str((snap.get("player") or {}).get("name") or "").strip()
+    if p_name:
+        lines += [f"The player character is named {p_name}. Any engine line or "
+                  f"scene entry that uses this name means the player: render it "
+                  f"as \"you\"/\"your\" in the prose, never as a third person, "
+                  f"and never invent another character to be the one it happens to.\n"]
     if any("WORLD EDGE" in e for e in events):
         lines += ["IMPORTANT: a WORLD EDGE result is in the list below. The player's position did"
                   " NOT change this turn. Describe only the blocked edge of the mapped world, never"
@@ -2082,14 +2088,35 @@ def run_turn(player_input, db, extra_events=()):
                 if len(active) == 1:
                     snum = str(active[0])
                 elif not active:
-                    events.append(f"CLARIFY — '{qname}' has no open step in this cell; "
-                                  f"nothing is marked complete.")
+                    # the named quest has no open step here. It may simply be
+                    # done — or the model may have substituted a DIFFERENT
+                    # quest (same giver, same cell shape). Either way nothing
+                    # is marked: a step is never completed on a guess.
+                    named = db.execute("SELECT status FROM quests WHERE name=?",
+                                       (qname,)).fetchone()
+                    if named is not None and named[0] in ("completed", "failed"):
+                        events.append(f"engine -> '{qname}' is already "
+                                      f"{named[0]}; nothing is marked complete.")
+                    else:
+                        events.append(f"CLARIFY — '{qname}' has no open step in this cell; "
+                                      f"nothing is marked complete.")
                     continue
                 else:
                     events.append(f"CLARIFY — '{qname}' has several open steps here "
                                   f"({', '.join(str(a) for a in active)}); the player "
                                   f"must say which step they finished.")
                     continue
+            # the quest must be one of the cell's open quests — a name the
+            # scene does not list is a substitution, never a completion
+            listed = db.execute(
+                "SELECT 1 FROM quest_steps s JOIN quests q ON q.id=s.quest_id "
+                "WHERE q.name=? AND s.cell=? AND s.completed=0 "
+                "AND q.status NOT IN ('completed','failed') LIMIT 1",
+                (qname, snap["key"])).fetchone()
+            if listed is None:
+                events.append(f"engine -> '{qname}' is not an open quest step in this "
+                              f"cell; nothing is marked complete.")
+                continue
             ok, why = _parse_gate_answer(v2("quest.confirmed"))
             gate_reasons["quest.confirmed"] = why
             if ok is False:
@@ -2264,6 +2291,23 @@ def run_turn(player_input, db, extra_events=()):
                 print(f"[question_tree] attack {json.dumps(rargs)} -> {res[:120]}", file=sys.stderr)
             else:
                 events.append(f"engine -> {et_name} has no named moves; it does not attack.")
+
+    # HOSTILE INITIATIVE — a nearby monster or hostile npc may act on its own
+    # volition on a calm turn. Proximity-gated (same zone as the player), at
+    # most one strikes per turn, on a per-enemy cooldown. The strike is a real
+    # engine.attack; its result rides into the events for the writer to stage.
+    strike = engine.maybe_hostile_initiative(db, fired=fired, snap=snap)
+    if strike is not None:
+        res = strike["result"]
+        results.append(res)
+        notice = _extract_notice(res)
+        if notice:
+            notices.append(notice)
+        # the AMBUSH marker is the engine's cooldown record, not a player
+        # notice: run_turn.py strips it from the player view (like EVENT —)
+        notices.append(f"AMBUSH — {strike['name']} strikes")
+        events.append(f"attack {json.dumps({'attacker': strike['name'], 'target': p_name, 'move_name': strike['move']})} ->\n{res}")
+        print(f"[question_tree] initiative {strike['name']} -> {res[:120]}", file=sys.stderr)
 
     # RANDOM EVENT — the ambient roll on a finished turn. Calm turns only
     # (the engine checks the fired pathways); the fired event is one more

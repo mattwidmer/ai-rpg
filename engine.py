@@ -1209,6 +1209,95 @@ def maybe_random_event(db, **args):
     return random.choice(fresh)
 
 
+# --- hostile initiative ------------------------------------------------------
+# Monsters and hostile npcs act on their own volition — not only as
+# retaliation. The gate is PROXIMITY: a hostile only strikes when it stands in
+# the player's current zone (location_in_cell matches the player's). One on
+# the far side of the cell is a different zone and never acts. On a calm turn
+# (no combat/interaction pathway fired) each nearby hostile gets a chance to
+# strike; at most one does per turn, so a group never gangs the player. The
+# strike is a real engine.attack — damage, dodge, death, and loot are the
+# engine's, not the model's. A per-hostile cooldown keeps one enemy from
+# machine-gunning the player every turn they linger.
+
+HOSTILE_CHANCE_PCT = 25        # ~1 in 4 calm turns a nearby hostile acts
+HOSTILE_COOLDOWN_TURNS = 3     # after striking, it rests this many turns
+
+# pathways that mean the player is already engaging someone: on those turns
+# the fight is the player's to drive, so nothing adds a surprise blow on top
+_HOSTILE_CALM_ABSENE = _CALM_ABSENE
+
+
+def _hostile_cooldowns(db):
+    """{hostile name: turn-id} of its last initiative strike, from the
+    notices column of turn_history (the engine's own record)."""
+    out = {}
+    for r in db.execute("SELECT id, notices FROM turn_history ORDER BY id"):
+        if not r[1]:
+            continue
+        try:
+            notices = json.loads(r[1])
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(notices, list):
+            continue
+        for n in notices:
+            s = str(n)
+            if s.startswith("AMBUSH — "):
+                out[s.split(" — ", 1)[1].split(" strikes", 1)[0].strip()] = r[0]
+    return out
+
+
+def maybe_hostile_initiative(db, **args):
+    """Roll the nearby hostiles' volition for one finished turn. Returns a
+    strike dict {name, move, result} when one fires, else None. Proximity is
+    the gate: only a hostile in the player's current zone can act. The caller
+    folds the strike into the events/notices so the writer narrates it."""
+    fired = list(args.get("fired") or [])
+    if any(pw in _HOSTILE_CALM_ABSENE for pw in fired):
+        return None                       # a busy turn is already a fight
+    snap = args.get("snap")
+    if not snap:
+        return None
+    pz = str((snap.get("player") or {}).get("location_in_cell") or "").strip().lower()
+    p_name = str((snap.get("player") or {}).get("name") or "").strip()
+    if not pz or not p_name:
+        return None
+    # every hostile in the player's cell AND zone: monsters, and hostile npcs
+    candidates = []
+    for m in snap.get("monsters") or []:
+        loc = str(m.get("location_in_cell") or "").strip().lower()
+        if loc == pz and (m.get("current_hp") or 0) > 0:
+            candidates.append(m["name"])
+    for n in snap.get("npcs") or []:
+        if n.get("is_player") or not n.get("is_hostile"):
+            continue
+        loc = str(n.get("location_in_cell") or "").strip().lower()
+        if loc == pz and (n.get("current_hp") or 0) > 0:
+            candidates.append(n["name"])
+    if not candidates:
+        return None
+    last = _hostile_cooldowns(db)
+    cur_turn = db.execute("SELECT COALESCE(MAX(id), 0) FROM turn_history").fetchone()[0]
+    # a hostile that has never struck (absent from last) is always fresh;
+    # one that has must rest HOSTILE_COOLDOWN_TURNS turns before acting again
+    fresh = [c for c in candidates
+             if c not in last
+             or cur_turn - int(last[c]) >= HOSTILE_COOLDOWN_TURNS]
+    if not fresh:
+        return None                       # every nearby hostile is resting
+    striker = random.choice(fresh)
+    if random.randint(1, 100) > HOSTILE_CHANCE_PCT:
+        return None
+    srow = _get_row_by_name(db, "monsters", striker) or _get_row_by_name(db, "npcs", striker)
+    moves = [m.get("name") for m in _combatant_moves(db, striker, srow) if m.get("name")]
+    if not moves:
+        return None                       # no named moves: it cannot strike
+    move = random.choice(moves)
+    result = attack(db, attacker=striker, target=p_name, move_name=move)
+    return {"name": striker, "move": move, "result": result}
+
+
 # --- puzzles ------------------------------------------------------------------
 # A puzzle is a stationary mechanism in a cell (the puzzles table): a vaguely
 # described object the player works on. Solutions are LLM-judged — the DM

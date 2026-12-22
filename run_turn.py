@@ -54,9 +54,11 @@ def run_turn(player_input, db, extra_events=(), log_input=None):
                                                 extra_events=extra_events)
     with db:
         _log_turn(db, log_input or player_input, narration, notices)
-    # the EVENT marker is the engine's cooldown record, not a player notice:
-    # it is logged above (turn_history) and stripped from what the player sees
-    player_notices = [n for n in notices if not str(n).startswith("EVENT — ")]
+    # the EVENT and AMBUSH markers are the engine's cooldown records, not
+    # player notices: they are logged above (turn_history) and stripped from
+    # what the player sees
+    player_notices = [n for n in notices
+                      if not str(n).startswith(("EVENT — ", "AMBUSH — "))]
     return narration, player_notices
 
 
