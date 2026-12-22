@@ -429,7 +429,8 @@ def _extract_names(value):
 # narration material, not notices.
 _NOTICE_PREFIXES = ("TAMED", "KILL", "QUEST COMPLETE", "STEP DONE", "REVEAL",
                     "HARVESTED", "EQUIPPED", "CONSUMED", "SOLD", "DROPPED",
-                    "ENCHANTED", "CONFIRM REQUIRED", "CAN'T AFFORD", "Moved ")
+                    "ENCHANTED", "CONFIRM REQUIRED", "CAN'T AFFORD", "HEALED",
+                    "Moved ")
 
 
 def _extract_notice(result):
@@ -534,8 +535,8 @@ SET1_ENTITY_KEYS = ("npc", "critter", "plant", "combat", "building", "item")
 
 SET1_RULES = """## Routing contract
 Answer with ONLY a JSON object with exactly these keys:
-{"npc": [], "critter": [], "plant": [], "combat": [], "building": [], "item": [], "move": null, "time": false, "enchant": false, "quest": null, "zone": null}
-A "no" answer leaves its field empty: [] for a list, null for move/quest/zone, false for time/enchant. Names are copied exactly from the scene — never invented. Each entity appears under exactly one key — the one whose scene section lists it. Several actions in one input are fine: list every entity under its own key. "zone" is a zone name from the scene's Zones list — never a place that is not listed there."""
+{"npc": [], "critter": [], "plant": [], "combat": [], "building": [], "item": [], "move": null, "time": false, "enchant": false, "cast": null, "quest": null, "zone": null}
+A "no" answer leaves its field empty: [] for a list, null for move/quest/zone/cast, false for time/enchant. Names are copied exactly from the scene — never invented. Each entity appears under exactly one key — the one whose scene section lists it. Several actions in one input are fine: list every entity under its own key. "zone" is a zone name from the scene's Zones list — never a place that is not listed there."""
 
 # R1 worksheet: every routing decision is its own question, each mapped to the
 # JSON field it fills. The model works top to bottom and answers each from the
@@ -546,6 +547,7 @@ SET1_WORKSHEET = [
     ("CRITTER",  "is the player acting on a critter (touching, pushing, shooing, chasing, taming)? which?",                     '"critter"'),
     ("PLANT",    "is the player harvesting or interacting with a plant (picking, inspecting)? which?",                          '"plant"'),
     ("COMBAT",   "is the player attacking, or in combat? whom?",                                                                '"combat"'),
+    ("CAST",     "is the player casting a spell that is NOT an attack (healing, light, utility magic)? which spell? copy the exact name from the player's spells list; null when not casting or when the spell is an attack", '"cast": "<spell name>", else null'),
     ("BUILDING", "is the player entering or leaving a building? which?",                                                        '"building"'),
     ("ITEM",     "is the player handling an item (pick up, drop, use, equip, unequip, examine)? which, and is it the target?",  '"item"'),
     ("MOVE",     "is the player moving to another cell? which direction?",                                                      '"move": "N"/"S"/"E"/"W", else null'),
@@ -643,7 +645,7 @@ def db_names_for_holder(snap, table, holder):
 
 
 def _normalize_set1(obj):
-    """Set 1 JSON -> (names_by_key, move, resting, enchanting, quest, zone, errors).
+    """Set 1 JSON -> (names_by_key, move, resting, enchanting, quest, zone, casting, errors).
 
     Shape-checks every key; unknown entity names are the CALLER's job (it has
     the scene). Errors describe what to fix, for the retry message."""
@@ -668,6 +670,11 @@ def _normalize_set1(obj):
             move = None
     resting = bool(obj.get("time"))
     enchanting = bool(obj.get("enchant"))
+    casting = obj.get("cast")
+    if casting is not None:
+        casting = str(casting).strip() or None
+        if casting is None and "cast" in obj and obj["cast"] not in (None, "", "null"):
+            errors.append("'cast' must be a spell name string or null")
     quest = obj.get("quest")
     if quest is not None:
         if not isinstance(quest, dict) or not str(quest.get("name") or "").strip():
@@ -682,7 +689,7 @@ def _normalize_set1(obj):
     zone = obj.get("zone")
     if zone is not None:
         zone = str(zone).strip() or None
-    return names, move, resting, enchanting, quest, zone, errors
+    return names, move, resting, enchanting, quest, zone, casting, errors
 
 
 def _run_set1(db, snap, player_input):
@@ -702,7 +709,7 @@ def _run_set1(db, snap, player_input):
         obj, err = _extract_json(reply_text)
         if obj is None:
             return None, err
-        names, move, resting, enchanting, quest, zone, errors = _normalize_set1(obj)
+        names, move, resting, enchanting, quest, zone, casting, errors = _normalize_set1(obj)
         unknown = []
         for key in SET1_ENTITY_KEYS:
             good = []
@@ -728,11 +735,11 @@ def _run_set1(db, snap, player_input):
                 else:
                     zone = canon
         empty = (not any(names.values()) and not move and not resting
-                 and not enchanting and not quest and not zone)
+                 and not enchanting and not casting and not quest and not zone)
         if empty and any(nm.lower() in low_input for nm in allowed):
             errors.append("every answer is empty, but the input names an entity "
                           "from the scene — re-read the scene and the input")
-        return (names, move, resting, enchanting, quest, zone), ("; ".join(errors) if errors else None)
+        return (names, move, resting, enchanting, quest, zone, casting), ("; ".join(errors) if errors else None)
 
     result, err = None, None
     for attempt_number in range(2):
@@ -750,13 +757,14 @@ def _run_set1(db, snap, player_input):
     if result is None:
         raise StageFailed("Set 1 unparseable after retry")
 
-    names, move, resting, enchanting, quest, zone = result
+    names, move, resting, enchanting, quest, zone, casting = result
     s1 = {}
     for key in SET1_ENTITY_KEYS:
         s1[key] = "y;" + ";".join(names[key]) if names[key] else ""
     s1["move"] = f"y;{move}" if move else ""
     s1["time"] = "y" if resting else ""
     s1["enchant"] = "y" if enchanting else ""
+    s1["cast"] = f"y;{casting}" if casting else ""
     s1["quest"] = f"y;{quest['name']};{quest['step']}" if quest else ""
     s1["zone"] = zone or ""
     print(f"[question_tree] SET1: {json.dumps(s1)}", file=sys.stderr)
@@ -773,6 +781,7 @@ SET2_CATEGORY_SCHEMA = {
     "critter":  '{"action": "tame | inspect"}',
     "plant":    '{"action": "harvest | inspect"}',
     "combat":   '{"move": "the exact attack move or spell name the player would use, or \\"first\\""}',
+    "cast":     '{"target": "<exact name of the person or creature the spell affects, or null when it affects the caster or nothing in particular>"}',
     "building": '{"action": "enter | leave"}',
     "item":     '{"actions": {"<exact item name>": "pick-up | drop | use | equip | unequip | take-from | give-to"}}',
     "item.from": "<when an action is take-from: the exact NPC name holding the item, or null>",
@@ -813,7 +822,7 @@ def build_set2_prompt(db, snap, player_input, s1):
     """Set 2: one JSON category object per category that fired in Set 1.
     Returns (prompt, active_categories) or (None, []) on narration turns."""
     active = [key for key in SET1_ENTITY_KEYS if s1.get(key)]
-    for key in ("move", "time", "quest", "enchant"):
+    for key in ("move", "time", "quest", "enchant", "cast"):
         if s1.get(key):
             active.append(key)
     if not active:
@@ -866,6 +875,8 @@ def _parse_set2(db, obj, active, snap):
         s2["plant.action"] = str(section("plant").get("action") or "").strip().lower()
     if "combat" in active:
         s2["combat.move"] = str(section("combat").get("move") or "").strip()
+    if "cast" in active:
+        s2["cast.target"] = str(section("cast").get("target") or "").strip()
     if "building" in active:
         s2["building.action"] = str(section("building").get("action") or "").strip().lower()
     if "item" in active:
@@ -1004,6 +1015,8 @@ def build_set3_fields(pathway, db, snap, target):
     elif pathway == "HARVEST":
         gate("harvest.reach",
              f"Is {target} in reach and safe to pick from where the player stands?")
+    elif pathway == "CAST":
+        value("cast.how", "How is the spell being cast? (a few words)")
     elif pathway == "MOVE":
         gate("move.blocked",
              "Is there a clear, in-fiction reason the player cannot move that way "
@@ -1336,6 +1349,7 @@ def run_turn(player_input, db):
     a["item"] = s1.get("item", "")
     a["items"] = s1.get("item", "")          # executor checks both keys
     a["quest-step"] = s1.get("quest", "")
+    a["cast"] = s1.get("cast", "")
 
     # NPC interaction → type from Set 2, names from validated Set 1
     if s1.get("npc"):
@@ -1403,6 +1417,8 @@ def run_turn(player_input, db):
             break
     if primary_pw is None and _parse_affirmation(a.get("attack")) is True:
         primary_pw = "COMBAT"
+    if primary_pw is None and _parse_affirmation(a.get("cast")) is True:
+        primary_pw = "CAST"
     if primary_pw is None and _parse_affirmation(a.get("harvest")) is True:
         primary_pw = "HARVEST"
     if primary_pw is None and _parse_affirmation(a.get("tame")) is True:
@@ -1418,6 +1434,8 @@ def run_turn(player_input, db):
         r2["time.duration"] = s2["time.duration"]
     if s2.get("building.action"):
         r2["building.action"] = s2["building.action"]
+    if s2.get("cast.target"):
+        r2["cast.target"] = s2["cast.target"]
     if s2.get("item.actions"):
         r2["item.actions"] = s2["item.actions"]
         if s2.get("item.from"):
@@ -1481,6 +1499,19 @@ def run_turn(player_input, db):
         return who
 
     # per-nature routing (R1 y + validated names + R2 details)
+    if _parse_affirmation(a.get("cast")) is True:
+        spell_names = _extract_names(a.get("cast"))
+        spell = spell_names[0] if spell_names else ""
+        known_spells = [str(s) for s in
+                        json.loads(snap["player"].get("spells_known") or "[]")]
+        canon = _canon_name(spell, known_spells)
+        if canon is None:
+            events.append(f"CLARIFY — '{spell or '?'}' is not one of "
+                          f"{snap['player']['name']}'s known spells "
+                          f"({', '.join(known_spells) or 'none'}); nothing is cast.")
+        else:
+            a["cast"] = f"y;{canon}"
+            fired.append("CAST")
     if _parse_affirmation(a.get("time")) is True:
         fired.append("TIME")
     if _parse_affirmation(a.get("move")) is True:
@@ -1494,6 +1525,21 @@ def run_turn(player_input, db):
             fired.append("CHASE")
     if _parse_affirmation(a.get("attack")) is True:
         names = _extract_names(a.get("attack"))
+        if names:
+            tgt = names[0].strip()
+            # the move/spell must be a real move or spell of the caster — a
+            # named-but-unknown "attack" is a failed cast, not a free swing
+            mv = str(a.get("attack.move") or "").strip()
+            known_moves = [m.get("name") for m in engine._combatant_moves(db, p_name)]
+            known_spells = [str(s) for s in
+                            json.loads(snap["player"].get("spells_known") or "[]")]
+            if mv and mv.lower() != "first" and mv not in known_moves \
+                    and not any(mv.lower() == s.lower() for s in known_spells):
+                events.append(f"CLARIFY — '{mv}' is not one of "
+                              f"{p_name}'s moves or known spells "
+                              f"({', '.join(known_moves + known_spells) or 'none'}); "
+                              f"the blow is not struck.")
+                names = []
         if names:
             tgt = names[0].strip()
             row_npc = engine._get_row_by_name(db, "npcs", tgt)
@@ -1587,7 +1633,7 @@ def run_turn(player_input, db):
             fired.remove("CHASE")               # chasing the very thing being tamed
 
     # EXECUTE — deterministic tool activation in fixed order
-    PATHWAY_ORDER = ["TIME", "MOVE", "CHASE", "COMBAT", "DE-ESCALATE", "THREATEN",
+    PATHWAY_ORDER = ["TIME", "MOVE", "CHASE", "COMBAT", "CAST", "DE-ESCALATE", "THREATEN",
                      "TALK", "TRADE", "BUILDING", "HARVEST", "TAME",
                      "INSPECT", "ENCHANT", "ITEM", "QUEST"]
     calls = []
@@ -1643,6 +1689,18 @@ def run_turn(player_input, db):
                 # unspecified / "first" -> the player's first named attack move
                 pmoves = [m.get("name") for m in engine._combatant_moves(db, p_name)]
                 move_or_spell = pmoves[0] if pmoves else ""
+            else:
+                # a named move that is neither a real move nor a known spell
+                # is refused here too — the fired-block check is the first
+                # line, this is the second (Set 3 can rewrite attack.move)
+                pmoves = [m.get("name") for m in engine._combatant_moves(db, p_name)]
+                known_spells = [str(s) for s in
+                                json.loads(snap["player"].get("spells_known") or "[]")]
+                if move_or_spell not in pmoves and \
+                        not any(move_or_spell.lower() == s.lower() for s in known_spells):
+                    events.append(f"engine -> the named move '{move_or_spell}' is not "
+                                  f"{p_name}'s to use; the blow is not struck.")
+                    continue
             ok, why = _parse_gate_answer(v2("attack.landed"))
             gate_reasons["attack.landed"] = why
             # RETALIATION: the model rules whether the enemy strikes back this
@@ -1671,6 +1729,20 @@ def run_turn(player_input, db):
                         calls.append({"fn": engine.cast_spell, "args": {"caster": p_name,
                                                                      "spell_name": move_or_spell,
                                                                      "target": tgt}})
+        elif pw == "CAST":
+            # a spell cast that is not an attack: the engine resolves the spell
+            # against the caster's known list and applies its effect (heal, or
+            # the CAST description for pure-utility magic)
+            spell_names = _extract_names(v("cast"))
+            if not spell_names:
+                events.append("engine -> the spell dies on the caster's lips; nothing happens.")
+                continue
+            target = str(v2("cast.target") or "").strip()
+            calls.append({"fn": engine.cast_spell,
+                          "args": {"caster": p_name, "spell_name": spell_names[0],
+                                   "target": target or ""}})
+            if v2("cast.how"):
+                events.append(f"engine -> the spell is cast: {v2('cast.how')}.")
         elif pw == "DE-ESCALATE":
             who = _extract_names(v("de-escalate"))[0]
             if pw != primary_pw and not str(v2("deesc.stands-down")).strip():

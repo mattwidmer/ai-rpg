@@ -1,5 +1,5 @@
 {
- "_note": "Spell batch 07: the starter spell list. Tiers per schema_design: attack spells Spark(8/4) -> Ruin Ray(85/90); utility Mend/Levitate/Light/Quagmire have NULL damage. Player Matthias learns Spark + Mend as a starter kit (magic is a common trade skill in this world). Enchant (pre-existing) corrected to damage NULL per schema (utility spell). Player starter kit: Spark + Mend.",
+ "_note": "Spell batch 07: the starter spell list. Tiers per schema_design: attack spells Spark(8/4) -> Ruin Ray(85/90); utility Mend/Levitate/Light/Quagmire have NULL damage. Player Matthias learns Spark + Mend as a starter kit (magic is a common trade skill in this world). Enchant (pre-existing) corrected to damage NULL per schema (utility spell). Player starter kit: Spark + Mend. Mend gains heal=30 (HP restored on cast, capped at max). Runtime: spells gained a heal column and a CAST pathway (non-attack casts route through Set 1/2/3 like COMBAT); unknown spell names are refused instead of defaulting to a physical blow.",
  "spells": [
   {
    "name": "Spark",
@@ -41,7 +41,8 @@
    "name": "Mend",
    "description": "Warm light gathers in the caster's cupped hands and settles over the wound like the last of a hearth's glow. Bruises fade, cuts close, aching eases. The light sinks in and is gone; the mended flesh looks only slightly flushed.",
    "damage": null,
-   "mp_cost": 12
+   "mp_cost": 12,
+   "heal": 30
   },
   {
    "name": "Levitate",

@@ -696,6 +696,31 @@ def cast_spell(db, **args):
     if mp < cost:
         return f"Not enough MP — {caster['name']} has {mp}, the spell costs {cost}."
     db.execute("UPDATE npcs SET current_mp=? WHERE name=?", (mp - cost, caster["name"]))
+    heal = _get_field(spell, "heal")
+    if heal:
+        # a heal spell restores HP to its target (the caster by default, or the
+        # named target when one is given) — capped at the target's effective max
+        tname = str(args.get("target", "")).strip()
+        ttable, trow = "npcs", caster
+        if tname and tname != caster["name"]:
+            ttable, trow = _find_combatant(db, tname)
+            if trow is None:
+                db.execute("UPDATE npcs SET current_mp=? WHERE name=?", (mp, caster["name"]))
+                return f"No valid target named '{tname}' — MP refunded."
+        tcur = _get_field(trow, "current_hp") or 0
+        tmax = (_get_effective_max_hp(db, trow) if ttable == "npcs"
+                else _base_max_hp(trow))
+        new_hp = min(tcur + int(heal), tmax)
+        if new_hp < tcur:
+            new_hp = tcur              # a heal never lowers HP (odd state guard)
+        healed = new_hp - tcur
+        if healed > 0:
+            db.execute(f"UPDATE {ttable} SET current_hp=? WHERE name=?",
+                       (new_hp, trow["name"]))
+        return (f"HEALED — {caster['name']} casts {spell_name}, "
+                f"{trow['name']} recovers {healed} HP "
+                f"({new_hp}/{tmax}, MP now {mp - cost}). "
+                f"{_get_field(spell, 'description', '')}")
     if _get_field(spell, "damage") is None:
         return (f"CAST — {caster['name']} casts {spell_name} (MP now {mp - cost}). "
                 f"{_get_field(spell, 'description', '')}")

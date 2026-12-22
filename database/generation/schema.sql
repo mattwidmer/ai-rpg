@@ -144,6 +144,7 @@ CREATE TABLE spells (
     name         TEXT PRIMARY KEY,      -- "Magic Arrow", "Levitate"
     description  TEXT,                  -- 1) what it looks like when cast, 2) how it looks as it exists, 3) how it fades out or settles in; notes on target materials/entities
     damage       INTEGER,              -- attack spells only: 1-100 (most 1-15, competent 16-40, expert 40-80, legendary 80+); NULL for utility spells
+    heal         INTEGER,              -- heal spells only: HP restored on cast (capped at the target's max); NULL for everything else
     mp_cost      INTEGER               -- deducted from current_mp to cast; most 0-20, mid 20-60, expert 60-100, legendary 100+
 );
 
