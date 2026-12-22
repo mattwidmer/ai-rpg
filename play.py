@@ -132,14 +132,15 @@ def _player_name(db):
     return p["name"] if p else ""
 
 
-def _narrate_swap(db, result):
+def _narrate_swap(db, result, cmd_text):
     """One DM turn for a companion swap. The engine result (PET SET /
     COMPANION SET — ...) is the fact of the change, handed to the writer as
     this turn's event; it stages the swap — the outgoing one leaves, the
     incoming one arrives — and changes nothing itself. The input names no
-    critter or npc: a named target would route the turn to TAME/TALK."""
+    critter or npc: a named target would route the turn to TAME/TALK. The
+    turn is still recorded as the command the player typed."""
     return run_turn("(Scene direction: narrate the companion change below.)",
-                    db, extra_events=[result])
+                    db, extra_events=[result], log_input=cmd_text)
 
 
 def handle_pet(db, cmd):
@@ -160,7 +161,7 @@ def handle_pet(db, cmd):
     # incoming one shows up. The engine result is the fact of the swap —
     # the writer stages it, never decides it.
     try:
-        narration, notices = _narrate_swap(db, result)
+        narration, notices = _narrate_swap(db, result, cmd)
         print(narration)
         for n in notices:
             print(f"[{n}]")
@@ -185,7 +186,7 @@ def handle_companion(db, cmd):
     if arg.lower() in ("none", "off"):
         return
     try:
-        narration, notices = _narrate_swap(db, result)
+        narration, notices = _narrate_swap(db, result, cmd)
         print(narration)
         for n in notices:
             print(f"[{n}]")

@@ -39,18 +39,21 @@ def _log_turn(db, player_input, narration, notices):
                 json.dumps(notices) if notices else None))
 
 
-def run_turn(player_input, db, extra_events=()):
+def run_turn(player_input, db, extra_events=(), log_input=None):
     """Run one DM turn to completion. Returns (narration, notices).
 
     `notices` is the list of player-facing state-change lines (tamed, slain,
     quest step done) the engine reported this turn.
 
     `db` is an open sqlite3 connection (the caller owns it).
-    `extra_events` are caller-resolved facts for the writer to stage."""
+    `extra_events` are caller-resolved facts for the writer to stage.
+    `log_input` overrides what the turn is recorded as in turn_history —
+    used when the routed input is a neutral scene direction but the player
+    really typed a command (e.g. a companion swap)."""
     narration, notices = question_tree.run_turn(player_input, db,
                                                 extra_events=extra_events)
     with db:
-        _log_turn(db, player_input, narration, notices)
+        _log_turn(db, log_input or player_input, narration, notices)
     # the EVENT marker is the engine's cooldown record, not a player notice:
     # it is logged above (turn_history) and stripped from what the player sees
     player_notices = [n for n in notices if not str(n).startswith("EVENT — ")]

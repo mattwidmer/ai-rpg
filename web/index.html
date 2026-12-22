@@ -48,7 +48,16 @@
   @keyframes spinx { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
   @keyframes spinp { 0%, 49% { opacity: 0; } 50%, 100% { opacity: 1; } }
   #loadlabel { white-space: nowrap; }
-  #inputrow { display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--panel); }
+  #inputrow { display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--panel); position: relative; }
+  #suggest { position: absolute; bottom: 100%; left: 20px; right: 70px; display: none;
+             background: #171512; border: 1px solid var(--accent); border-radius: 4px 4px 0 0;
+             max-height: 220px; overflow-y: auto; box-shadow: 0 -4px 14px #000a; }
+  #suggest.open { display: block; }
+  #suggest .sg { padding: 7px 12px; cursor: pointer; font-size: 14px;
+                 border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+  #suggest .sg:last-child { border-bottom: 0; }
+  #suggest .sg.sel, #suggest .sg:hover { background: #2e2a24; }
+  #suggest .sg .tag { color: var(--dim); font-size: 12px; }
   #action { flex: 1; background: #171512; color: var(--ink); border: 1px solid var(--line);
             border-radius: 4px; padding: 9px 12px; font: 15px Georgia, serif; }
   #action:focus { outline: none; border-color: var(--accent); }
@@ -97,6 +106,7 @@
     <span id="loadlabel">Thinking...</span>
   </div>
   <div id="inputrow">
+    <div id="suggest"></div>
     <input id="action" type="text" placeholder="What do you do?" autocomplete="off">
     <button id="send">Act</button>
   </div>
@@ -373,6 +383,7 @@ async function send() {
   const text = inp.value.trim();
   if (!text) return;
   inp.value = "";
+  hideSuggest();
   btn.disabled = true;
   document.getElementById("transcript").innerHTML +=
     `<div class="turn you">You: ${esc(text)}</div>
@@ -389,6 +400,12 @@ async function send() {
     document.getElementById("wait")?.remove();
     if (!r.ok) throw new Error(data.detail || r.statusText);
     state = data.state;
+    // command answers that are not DM turns (lists, refusals, stand-downs)
+    // print as system lines; narrated swaps arrive as narration + notices
+    if (data.line && !data.narration) {
+      document.getElementById("transcript").innerHTML +=
+        `<div class="turn sys">${esc(data.line)}</div>`;
+    }
     renderAll();
   } catch (e) {
     document.getElementById("wait")?.remove();
@@ -402,6 +419,55 @@ async function send() {
   }
 }
 
+// --- command suggestions --------------------------------------------------
+// While typing, matching commands and companion names are offered above the
+// input; Enter/arrow keys walk the list. The choices come from /state
+// (companions) — never invented by the page.
+const CMDS = ["pet", "companion"];
+let sgItems = [], sgSel = -1;
+
+function companionChoices() {
+  const c = (state && state.companions) || { pets: [], npcs: [] };
+  const out = [];
+  for (const p of c.pets) out.push({ text: "pet " + p.name, tag: p.active ? "traveling" : "pet" });
+  out.push({ text: "pet", tag: "list pets" });
+  for (const n of c.npcs) out.push({ text: "companion " + n.name, tag: n.active ? "traveling" : "companion" });
+  out.push({ text: "companion none", tag: "stand down" });
+  out.push({ text: "companion", tag: "list companions" });
+  return out;
+}
+
+function refreshSuggest() {
+  const inp = document.getElementById("action");
+  const v = inp.value.trim().toLowerCase();
+  const pool = [...CMDS.map(c => ({ text: c, tag: "" })), ...companionChoices()];
+  sgItems = v ? pool.filter(o => o.text.toLowerCase().includes(v)) : pool;
+  sgSel = sgItems.length ? 0 : -1;
+  drawSuggest();
+}
+
+function drawSuggest() {
+  const box = document.getElementById("suggest");
+  if (!sgItems.length) { box.classList.remove("open"); box.innerHTML = ""; return; }
+  box.innerHTML = sgItems.map((o, i) =>
+    `<div class="sg${i === sgSel ? " sel" : ""}" data-i="${i}">` +
+    `<span>${esc(o.text)}</span>` +
+    (o.tag ? `<span class="tag">${esc(o.tag)}</span>` : "") + `</div>`).join("");
+  box.classList.add("open");
+}
+
+function hideSuggest() {
+  document.getElementById("suggest").classList.remove("open");
+  sgItems = []; sgSel = -1;
+}
+
+function pickSuggest(i) {
+  const inp = document.getElementById("action");
+  inp.value = sgItems[i].text;
+  hideSuggest();
+  inp.focus();
+}
+
 function scrollDown() {
   const t = document.getElementById("transcript");
   t.scrollTop = t.scrollHeight;
@@ -409,7 +475,30 @@ function scrollDown() {
 
 document.getElementById("send").addEventListener("click", send);
 document.getElementById("action").addEventListener("keydown", e => {
-  if (e.key === "Enter") send();
+  const open = document.getElementById("suggest").classList.contains("open");
+  if (open && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+    e.preventDefault();
+    sgSel = (sgSel + (e.key === "ArrowDown" ? 1 : -1) + sgItems.length) % sgItems.length;
+    drawSuggest();
+    return;
+  }
+  if (e.key === "Tab" && sgItems.length) {
+    e.preventDefault();
+    pickSuggest(Math.max(sgSel, 0));
+    return;
+  }
+  if (e.key === "Enter") {
+    send();          // the dropdown is for clicking/Tab/arrows; Enter always sends
+    return;
+  }
+  if (e.key === "Escape") { hideSuggest(); return; }
+});
+document.getElementById("action").addEventListener("input", refreshSuggest);
+document.getElementById("action").addEventListener("focus", refreshSuggest);
+document.getElementById("action").addEventListener("blur", () => setTimeout(hideSuggest, 150));
+document.getElementById("suggest").addEventListener("mousedown", e => {
+  const g = e.target.closest(".sg");
+  if (g) { e.preventDefault(); pickSuggest(+g.dataset.i); }   // before blur hides it
 });
 document.getElementById("viewtoggle").addEventListener("click", () => {
   view = view === "zoom" ? "full" : "zoom";

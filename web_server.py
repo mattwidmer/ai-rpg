@@ -9,9 +9,11 @@ Serves web/index.html plus a tiny JSON API on top of the existing engine:
   POST /action      -> one DM turn (run_turn), returns narration + fresh state
 
 The DB (database/world.db) is the save file — same as the CLI game.
+V5_DB=<path> overrides it (used for testing on copies).
 """
 
 import json
+import os
 import sqlite3
 import sys
 import threading
@@ -30,7 +32,7 @@ from run_turn import run_turn
 import question_tree
 from question_tree import StageFailed
 
-DB_PATH = HERE / "database" / "world.db"
+DB_PATH = Path(os.environ.get("V5_DB") or (HERE / "database" / "world.db"))
 WEB_DIR = HERE / "web"
 TURN_LOCK = threading.Lock()
 
@@ -124,6 +126,13 @@ def build_state(db, include_all_cells=False):
             c.pop("region", None)  # unvisited: landscape only, nothing revealed
         cells.append(c)
 
+    # companion choices for the input's suggestion list: unlocked pets and
+    # travel-ready NPCs, with whoever travels now marked active
+    pets = [{"name": r["name"], "active": r["active"]} for r in db.execute(
+        "SELECT name, active FROM critters WHERE tamed=1 ORDER BY name")]
+    npc_comps = [{"name": r["name"], "active": r["active"]} for r in db.execute(
+        "SELECT name, active FROM npcs WHERE is_player=0 AND is_hostile=0 ORDER BY name")]
+
     turns = [dict(t) for t in db.execute(
         "SELECT ts, x, y, player_input, narration, notices FROM turn_history "
         "ORDER BY id DESC LIMIT 30").fetchall()][::-1]
@@ -156,6 +165,7 @@ def build_state(db, include_all_cells=False):
             "effects": effects,
         },
         "cell_summary": context.get_compact_cell_summary(db, x, y),
+        "companions": {"pets": pets, "npcs": npc_comps},
         "cells": cells,
         "turns": turns,
     }
@@ -163,6 +173,34 @@ def build_state(db, include_all_cells=False):
 
 class Action(BaseModel):
     text: str
+
+
+def _player_name(db):
+    r = db.execute("SELECT name FROM npcs WHERE is_player=1").fetchone()
+    return r["name"] if r else ""
+
+
+def _do_command(db, text):
+    """pet/companion commands — same semantics as the CLI (play.py). Returns
+    (line, extra_events, log_input): line is printed, extra_events handed to
+    the writer for a narrated swap, log_input recorded as the turn's input."""
+    parts = text.split(None, 1)
+    cmd, arg = parts[0], (parts[1] if len(parts) > 1 else "")
+    if cmd == "pet":
+        if not arg:
+            return engine.list_companions(db, player=_player_name(db)), None, None
+        result = engine.set_active_pet(db, name=arg, player=_player_name(db))
+        return result, [result], text
+    # companion
+    if not arg:
+        return engine.list_companions(db, player=_player_name(db)), None, None
+    if arg.lower() in ("none", "off"):
+        result = engine.set_active_companion(db, name="none", player=_player_name(db))
+        return result, None, text          # stand-down: no DM turn, no narration
+    result = engine.set_active_companion(db, name=arg, player=_player_name(db))
+    if not result.startswith("COMPANION SET"):
+        return result, None, None          # refusal: just the line
+    return result, [result], text
 
 
 @app.get("/")
@@ -204,6 +242,28 @@ def action(a: Action):
     with TURN_LOCK:
         db = connect()
         try:
+            cmd, arg = (text.lower().split(None, 1) + [""])[:2]
+            if cmd in ("pet", "companion"):
+                line, extra, log_input = _do_command(db, text)
+                resp = {"narration": None, "line": line, "state": build_state(db)}
+                if extra:
+                    # narrated swap: the engine fact is staged as the turn's
+                    # event; the DM turn is recorded as the command typed
+                    question_tree.stage_hook = _stage_reporter
+                    _stage_reporter("Reading your words...")
+                    try:
+                        narration, notices = run_turn(
+                            "(Scene direction: narrate the companion change below.)",
+                            db, extra_events=extra, log_input=log_input)
+                    except StageFailed as e:
+                        raise HTTPException(400, str(e))
+                    finally:
+                        question_tree.stage_hook = None
+                        _stage_reporter("Thinking...")
+                    resp["narration"] = narration
+                    resp["notices"] = [n for n in notices
+                                       if not str(n).startswith("EVENT — ")]
+                return resp
             question_tree.stage_hook = _stage_reporter
             _stage_reporter("Reading your words...")
             try:

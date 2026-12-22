@@ -35,7 +35,8 @@ DIR_DELTA = {"N": (0, 1), "S": (0, -1), "E": (1, 0), "W": (-1, 0)}
 # --- helpers -----------------------------------------------------------------
 
 def _get_row_by_name(db, table, name):
-    cur = db.execute(f"SELECT * FROM {table} WHERE name=?", (name,))
+    # NOCASE: player input is typed freely; names match whatever case they use
+    cur = db.execute(f"SELECT * FROM {table} WHERE name=? COLLATE NOCASE", (name,))
     cols = [d[0] for d in cur.description]
     r = cur.fetchone()
     return dict(zip(cols, r)) if r else None
@@ -838,6 +839,7 @@ def set_active_pet(db, **args):
     db.execute("UPDATE critters SET active=0 WHERE tamed=1")
     db.execute("UPDATE critters SET active=1, cell=?, location_in_cell=? WHERE name=?",
                (f"{px},{py}", pz, crit["name"]))
+    db.commit()
     line = f"PET SET — {crit['name']} is at {player['name']}'s side now."
     if old_name:
         line += f" {old_name} stays behind."
@@ -858,6 +860,7 @@ def set_active_companion(db, **args):
         if current_name is None:
             return "No companion is traveling."
         db.execute("UPDATE npcs SET active=0 WHERE name=?", (current_name,))
+        db.commit()
         return f"COMPANION SET — {current_name} is stood down."
     npc = _get_row_by_name(db, "npcs", want)
     if npc is None:
@@ -873,6 +876,7 @@ def set_active_companion(db, **args):
     db.execute("UPDATE npcs SET active=0 WHERE is_player=0")
     db.execute("UPDATE npcs SET active=1, x=?, y=?, location_in_cell=?, known=1 WHERE name=?",
                (px, py, pz, want))
+    db.commit()
     line = f"COMPANION SET — {want} is at {player['name']}'s side now."
     if current_name:
         line += f" {current_name} stays behind."
