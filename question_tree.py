@@ -1801,12 +1801,23 @@ def run_turn(player_input, db):
                     continue
                 calls.append({"fn": engine.harvest, "args": {"plant_name": n, "collector": p_name}})
         elif pw == "TAME":
+            # "stays wild" is a claim about DB state: it is only true of a
+            # critter that is not yet tamed. An already-tamed companion
+            # following the player must never be told it stays wild.
+            _tame_named = [c for c in _extract_names(v("tame")) if c]
+            _all_tamed = bool(_tame_named) and all(
+                (engine._get_row_by_name(db, "critters", c) or {}).get("tamed") == 1
+                for c in _tame_named)
             if pw != primary_pw and not str(v2("tame.reqs")).strip():
+                if _all_tamed:
+                    continue
                 events.append(f"engine -> the taming attempt hangs in the air; {_extract_names(v('tame'))[0] if _extract_names(v('tame')) else 'the critter'} stays wild.")
                 continue
             ok, why = _parse_gate_answer(v2("tame.reqs"))
             gate_reasons["tame.reqs"] = why
             if ok is False:
+                if _all_tamed:
+                    continue
                 events.append(f"engine -> the taming requirements are not met; the critter stays wild."
                               + (f" Model's reason: {why}." if why else ""))
                 continue
