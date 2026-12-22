@@ -14,7 +14,8 @@ document covers critter design.
 | `location_in_cell` | A zone name from the cell's layout — never an exact pin. |
 | `tameable` | 0\|1 — can this critter be tamed at all? |
 | `tame_requirements` | Prose — what food or technique, found in the cell, is needed to tame it. NULL if not tameable. This is the DM's judging material for the TAME pathway; the Set 3 gate reads it. |
-| `tamed` | 0\|1 — set to 1 when claimed as a companion. Generation writes 0 (or 1 for a critter that starts claimed — rare). |
+| `tamed` | 0\|1 — set to 1 when claimed as a companion. This is the UNLOCK record: a tamed critter stays unlocked forever. Generation writes 0 (or 1 for a critter that starts claimed — rare). |
+| `active` | 0\|1 — 1 = this pet travels with the player NOW. Only one pet is active at a time; the player switches with `/pet`. Taming sets it to 1 (the new pet is the one that follows). Generation writes 0. |
 
 ## Design rules
 
@@ -29,9 +30,10 @@ document covers critter design.
 - **Behavior is the description's job.** "A russet fox kit with one white
   tail-tip; it barks at Pebble from behind its front paws" tells the writer
   how to stage it. "Friendly" tells nothing.
-- **Tamed critters follow the player.** A tamed companion moves cells with the
-  player automatically. Its `location_in_cell` becomes the player's zone on
-  taming — generation does not need to pre-place it precisely.
+- **The ACTIVE pet follows the player.** A tamed critter with `active=1` moves
+  cells with the player automatically; its `location_in_cell` becomes the
+  player's zone on taming. Tamed-but-inactive pets stay where they are — they
+  are unlocked, not lost. Generation writes `active=0`; play sets it.
 - **Wild is the default.** `tamed=0` at generation unless the critter is
   deliberately a claimed animal (a pack-beast, a barn cat).
 
@@ -43,7 +45,12 @@ document covers critter design.
 - The TAME pathway's Set 3 gate (`tame.reqs`) asks whether the player has what
   the requirements ask for — the judge reads `tame_requirements` from the
   scene.
-- Tamed status is permanent; there is no release mechanic.
+- Tamed status is permanent; there is no release mechanic. Switching the
+  active pet (`/pet`) is not a release — the resting pet keeps its row and
+  its home cell, and can be called back at any time.
+- **One pet travels at a time.** The player may unlock as many pets as he
+  tames, but only one is `active`. Design tameable critters as individually
+  worth unlocking — the reward is the choice, not a single upgrade.
 
 ## Common mistakes
 
@@ -53,3 +60,5 @@ document covers critter design.
   monster.
 - **tamed=1 at generation without reason** — a tamed critter starts as a
   companion with no quest to earn it.
+- **active=1 at generation** — only play sets the traveling pet; generation
+  leaves every critter at home.

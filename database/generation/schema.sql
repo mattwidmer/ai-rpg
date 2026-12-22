@@ -73,7 +73,8 @@ CREATE TABLE npcs (
     necklace         TEXT,               -- → items.name | NULL
     ring             TEXT,
     bracelet         TEXT,
-    face             TEXT
+    face             TEXT,
+    active           INTEGER NOT NULL DEFAULT 0   -- 0|1 — 1 = this NPC companion travels with the player now; only one is active at a time (/companion switches)
 );
 
 -- items — made/usable things: tools, treasure, jewelry, clothing. Enchanting writes onto the item row itself (stat_bonuses + enchanted); the pre-enchantment row is preserved in item_backups.
@@ -216,7 +217,8 @@ CREATE TABLE critters (
     location_in_cell TEXT,              -- a zone name from the cell's layout
     tameable     INTEGER NOT NULL DEFAULT 0,   -- 0|1 — 0 = display animal, 1 = companion-tier
     tame_requirements TEXT,             -- prose — what food or technique is needed to tame it (NULL if not tameable)
-    tamed        INTEGER NOT NULL DEFAULT 0   -- 0|1 — set to 1 when claimed as a companion
+    tamed        INTEGER NOT NULL DEFAULT 0,  -- 0|1 — set to 1 when claimed as a companion (the unlock record)
+    active       INTEGER NOT NULL DEFAULT 0   -- 0|1 — 1 = this pet travels with the player now; only one pet is active at a time (/pet switches)
 );
 
 -- attack moves are not a table: every combatant and weapon carries its moves as embedded JSON on its own row (see attack_moves.md)

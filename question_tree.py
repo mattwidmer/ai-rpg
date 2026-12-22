@@ -452,7 +452,7 @@ def _extract_names(value):
 _NOTICE_PREFIXES = ("TAMED", "KILL", "QUEST COMPLETE", "STEP DONE", "REVEAL",
                     "HARVESTED", "EQUIPPED", "CONSUMED", "SOLD", "DROPPED",
                     "ENCHANTED", "CONFIRM REQUIRED", "CAN'T AFFORD", "HEALED",
-                    "SOLVED", "Moved ")
+                    "SOLVED", "Moved ", "PET SET", "COMPANION SET")
 
 
 def _extract_notice(result):
@@ -1368,8 +1368,12 @@ def _call_stage_json(prompt, parse_fn, stage):
     raise StageFailed(f"{stage} unparseable after retry: {err}")
 
 
-def run_turn(player_input, db):
-    """Run the 3-set DM turn. Returns narration text. Raises StageFailed."""
+def run_turn(player_input, db, extra_events=()):
+    """Run the 3-set DM turn. Returns narration text. Raises StageFailed.
+
+    `extra_events` are plain-text facts the caller already resolved (a
+    companion swap, say) that the writer must stage but not decide — they
+    are appended to this turn's events before the WRITE stage."""
     snap = take_snapshot(db)
     p_name = snap["player"]["name"]
 
@@ -2276,6 +2280,10 @@ def run_turn(player_input, db):
         # the cooldown source); run_turn.py strips it from the player view
         notices.append(f"EVENT — {ambient_event['name']}")
         print(f"[question_tree] random event: {ambient_event['name']}", file=sys.stderr)
+
+    # caller-resolved facts (companion swaps) ride into the same events list
+    for ee in extra_events:
+        events.append(str(ee))
 
     # WRITE — the narrator. Re-read the world after execution: a move changed
     # the player's cell and zone, and the writer describes what IS, not what was.

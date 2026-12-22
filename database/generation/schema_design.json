@@ -61,7 +61,8 @@
    "necklace": "\u2192 items.name | NULL",
    "ring": "\u2192 items.name | NULL",
    "bracelet": "\u2192 items.name | NULL",
-   "face": "\u2192 items.name | NULL"
+   "face": "\u2192 items.name | NULL",
+   "active": "0|1 \u2014 1 = this NPC companion travels with the player now; only one is active at a time (/companion switches)"
   },
   "items": {
    "_note": "made/usable things: tools, treasure, jewelry, clothing. Generated unenchanted \u2014 enchanting writes onto the row in play; the pre-enchantment row is preserved in item_backups.",
@@ -180,7 +181,8 @@
    "location_in_cell": "a zone name from the cell's layout, never an exact pin",
    "tameable": "0|1",
    "tame_requirements": "prose \u2014 what food or technique, found in the cell, is needed to tame it (NULL if not tameable)",
-   "tamed": "0|1 \u2014 set to 1 when claimed as a companion"
+   "tamed": "0|1 \u2014 set to 1 when claimed as a companion (the unlock record)",
+   "active": "0|1 \u2014 1 = this pet travels with the player now; only one pet is active at a time (/pet switches)"
   },
   "plants": {
    "_note": "growing things; stay in their cell; the world's gathering system",

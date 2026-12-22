@@ -127,6 +127,73 @@ def show_stats(db):
     print()
 
 
+def _player_name(db):
+    p = get_player(db)
+    return p["name"] if p else ""
+
+
+def _narrate_swap(db, result):
+    """One DM turn for a companion swap. The engine result (PET SET /
+    COMPANION SET — ...) is the fact of the change, handed to the writer as
+    this turn's event; it stages the swap — the outgoing one leaves, the
+    incoming one arrives — and changes nothing itself. The input names no
+    critter or npc: a named target would route the turn to TAME/TALK."""
+    return run_turn("(Scene direction: narrate the companion change below.)",
+                    db, extra_events=[result])
+
+
+def handle_pet(db, cmd):
+    """/pet — list unlocked pets; /pet <name> switches the traveling one.
+    The DM narrates the swap as a DM turn (the old pet leaves, the new one
+    arrives) so the change is part of the story, not a menu line."""
+    arg = cmd[3:].strip() if cmd.startswith("pet ") else ""
+    if not arg:
+        print()
+        print(engine.list_companions(db, player=_player_name(db)))
+        print()
+        return
+    result = engine.set_active_pet(db, name=arg, player=_player_name(db))
+    print()
+    print(f"  {result}")
+    print()
+    # one DM turn so the swap is narrated: the outgoing pet leaves, the
+    # incoming one shows up. The engine result is the fact of the swap —
+    # the writer stages it, never decides it.
+    try:
+        narration, notices = _narrate_swap(db, result)
+        print(narration)
+        for n in notices:
+            print(f"[{n}]")
+    except Exception as e:
+        print(f"  [the swap happened, but the DM could not narrate it: {e}]")
+    print()
+
+
+def handle_companion(db, cmd):
+    """/companion — list companions; /companion <name> switches; /companion
+    none stands the current one down. Narrated as a DM turn like /pet."""
+    arg = cmd[len("companion"):].strip() if cmd.startswith("companion") else ""
+    if not arg:
+        print()
+        print(engine.list_companions(db, player=_player_name(db)))
+        print()
+        return
+    result = engine.set_active_companion(db, name=arg, player=_player_name(db))
+    print()
+    print(f"  {result}")
+    print()
+    if arg.lower() in ("none", "off"):
+        return
+    try:
+        narration, notices = _narrate_swap(db, result)
+        print(narration)
+        for n in notices:
+            print(f"[{n}]")
+    except Exception as e:
+        print(f"  [the swap happened, but the DM could not narrate it: {e}]")
+    print()
+
+
 def show_help():
     print()
     print("  COMMANDS:")
@@ -136,6 +203,8 @@ def show_help():
     print("  │  stats          — show your character stats         │")
     print("  │  look           — describe the current cell         │")
     print("  │  inv            — show what you're carrying         │")
+    print("  │  pet [name]     — list pets / switch active pet     │")
+    print("  │  companion [name] — list / switch NPC companion     │")
     print("  │  quit           — save and exit                     │")
     print("  └─────────────────────────────────────────────────────┘")
     print()
@@ -247,6 +316,8 @@ def main():
             continue
 
         cmd = inp.lower().strip()
+        if cmd.startswith("/"):
+            cmd = cmd[1:].strip()   # "/pet Pebble" behaves like "pet Pebble"
 
         if cmd in ("quit", "exit", "q"):
             print("  Session saved. Goodbye.")
@@ -262,6 +333,12 @@ def main():
             continue
         elif cmd == "inv" or cmd == "inventory":
             show_inventory(db)
+            continue
+        elif cmd == "pet" or cmd.startswith("pet "):
+            handle_pet(db, cmd)
+            continue
+        elif cmd == "companion" or cmd.startswith("companion "):
+            handle_companion(db, cmd)
             continue
 
         # DM turn

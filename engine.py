@@ -424,11 +424,15 @@ def move_player(db, **args):
     new_zone = entry_zone(cell["layout"])
     db.execute("UPDATE npcs SET x=?, y=?, location_in_cell=? WHERE name=?",
                (nx, ny, new_zone, player["name"]))
-    # tamed companions follow the player between cells
-    for (cn,) in db.execute("SELECT name FROM critters WHERE tamed=1 AND cell=?",
+    # the active pet follows the player between cells (one at a time)
+    for (cn,) in db.execute("SELECT name FROM critters WHERE active=1 AND cell=?",
                             (f"{x},{y}",)):
         db.execute("UPDATE critters SET cell=?, location_in_cell=? WHERE name=?",
                    (f"{nx},{ny}", new_zone, cn))
+    # the active NPC companion follows between cells too
+    for (nn,) in db.execute("SELECT name FROM npcs WHERE active=1 AND is_player=0"):
+        db.execute("UPDATE npcs SET x=?, y=?, location_in_cell=? WHERE name=?",
+                   (nx, ny, new_zone, nn))
     # Escort follow: only the NPC(s) the player is actively escorting move
     # with them. An escort target is any NPC named in an incomplete escort
     # step (a step whose description carries an escort verb). This is what
@@ -515,10 +519,10 @@ def relocate_npc(db, **args):
     if not location:
         return "No location given."
     db.execute("UPDATE npcs SET location_in_cell=? WHERE name=?", (location, name))
-    # tamed companions follow the player within the cell too
+    # the active pet follows the player within the cell too
     prow = db.execute("SELECT x, y FROM npcs WHERE is_player=1").fetchone()
     if prow is not None and _get_field(row, "x") == prow[0] and _get_field(row, "y") == prow[1]:
-        for (cn,) in db.execute("SELECT name FROM critters WHERE tamed=1"):
+        for (cn,) in db.execute("SELECT name FROM critters WHERE active=1"):
             db.execute("UPDATE critters SET location_in_cell=? WHERE name=?", (location, cn))
     return f"RELOCATED — {name} moves to {location}, staying in the cell."
 
@@ -773,13 +777,106 @@ def tame_critter(db, **args):
     npc = _get_row_by_name(db, "npcs", tamer)
     if npc is None:
         return f"No npc named '{tamer}'."
-    db.execute("UPDATE critters SET tamed=1 WHERE name=?", (crit_n,))
+    # taming unlocks the critter AND makes it the active pet: the player just
+    # earned it, so it is the one that follows now (the old pet rests at home)
+    db.execute("UPDATE critters SET tamed=1, active=0 WHERE tamed=1")
+    db.execute("UPDATE critters SET tamed=1, active=1 WHERE name=?", (crit_n,))
     # a tamed companion starts its life with its tamer
     pz = _get_field(npc, "location_in_cell")
     if pz:
         db.execute("UPDATE critters SET location_in_cell=? WHERE name=?", (pz, crit_n))
     req = _get_field(crit, "tame_requirements")
     return f"TAMED — {crit_n} follows {tamer} now." + (f" (Requirements were: {req})" if req else "")
+
+
+def list_companions(db, **args):
+    """The player's unlocked companions and which one travels now. Used by
+    the /pet and /companion commands; plain text, one line per animal."""
+    p = _get_row_by_name(db, "npcs", str(args.get("player", "")).strip())
+    if p is None:
+        return "No player found."
+    lines = []
+    pets = [dict(zip([d[0] for d in db.execute("SELECT * FROM critters").description], r))
+            for r in db.execute("SELECT * FROM critters WHERE tamed=1 ORDER BY name")]
+    if not pets:
+        lines.append("Pets: none tamed yet.")
+    else:
+        lines.append("Pets:")
+        for c in pets:
+            mark = "*" if c.get("active") else " "
+            lines.append(f"  {mark} {c['name']}")
+    comps = [dict(zip([d[0] for d in db.execute("SELECT * FROM npcs").description], r))
+             for r in db.execute("SELECT * FROM npcs WHERE is_player=0 AND active=1 ORDER BY name")]
+    if comps:
+        lines.append("Companions:")
+        for n in comps:
+            lines.append(f"  * {n['name']}")
+    else:
+        lines.append("Companions: none traveling.")
+    return "\n".join(lines)
+
+
+def set_active_pet(db, **args):
+    """/pet <name> — switch which tamed pet travels with the player. The
+    outgoing pet stays where it stands (it does not vanish); the incoming one
+    starts in the player's cell. Returns the swap for the narrator."""
+    want = str(args.get("name", "")).strip()
+    crit = _get_row_by_name(db, "critters", want)
+    if crit is None:
+        return f"No critter named '{want}'."
+    if _get_field(crit, "tamed") != 1:
+        return f"'{want}' has not been tamed yet."
+    player = _get_row_by_name(db, "npcs", str(args.get("player", "")).strip())
+    if player is None:
+        return "No player found."
+    cur = db.execute("SELECT name FROM critters WHERE tamed=1 AND active=1").fetchone()
+    old_name = cur[0] if cur else None
+    if old_name == crit["name"]:
+        return f"{crit['name']} is already at {player['name']}'s side."
+    px, py = _get_field(player, "x"), _get_field(player, "y")
+    pz = _get_field(player, "location_in_cell")
+    db.execute("UPDATE critters SET active=0 WHERE tamed=1")
+    db.execute("UPDATE critters SET active=1, cell=?, location_in_cell=? WHERE name=?",
+               (f"{px},{py}", pz, crit["name"]))
+    line = f"PET SET — {crit['name']} is at {player['name']}'s side now."
+    if old_name:
+        line += f" {old_name} stays behind."
+    return line
+
+
+def set_active_companion(db, **args):
+    """/companion <name> — switch which NPC companion travels with the player.
+    'none' stands the current one down. The companion starts in the player's
+    cell; the outgoing one stays where it stands."""
+    want = str(args.get("name", "")).strip()
+    player = _get_row_by_name(db, "npcs", str(args.get("player", "")).strip())
+    if player is None:
+        return "No player found."
+    current = db.execute("SELECT name FROM npcs WHERE is_player=0 AND active=1").fetchone()
+    current_name = current[0] if current else None
+    if want.lower() in ("none", "off", ""):
+        if current_name is None:
+            return "No companion is traveling."
+        db.execute("UPDATE npcs SET active=0 WHERE name=?", (current_name,))
+        return f"COMPANION SET — {current_name} is stood down."
+    npc = _get_row_by_name(db, "npcs", want)
+    if npc is None:
+        return f"No npc named '{want}'."
+    if npc.get("is_player"):
+        return "The player is not a companion."
+    if npc.get("is_hostile"):
+        return f"'{want}' is hostile; it will not travel with anyone."
+    if current_name == want:
+        return f"{want} is already at {player['name']}'s side."
+    px, py = _get_field(player, "x"), _get_field(player, "y")
+    pz = _get_field(player, "location_in_cell")
+    db.execute("UPDATE npcs SET active=0 WHERE is_player=0")
+    db.execute("UPDATE npcs SET active=1, x=?, y=?, location_in_cell=?, known=1 WHERE name=?",
+               (px, py, pz, want))
+    line = f"COMPANION SET — {want} is at {player['name']}'s side now."
+    if current_name:
+        line += f" {current_name} stays behind."
+    return line
 
 
 def _get_agility(db, name):
@@ -1497,6 +1594,9 @@ FUNCTIONS = {
     "enchant_item": enchant_item,
     "cast_spell": cast_spell,
     "tame_critter": tame_critter,
+    "list_companions": list_companions,
+    "set_active_pet": set_active_pet,
+    "set_active_companion": set_active_companion,
     "resolve_chase": resolve_chase,
     "move_item": move_item,
     "trade": trade,
