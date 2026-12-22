@@ -1,0 +1,110 @@
+{
+  "_note": "Batch 09 \u2014 random_events: ambient cell flavor with lasting-but-inconsequential traces. Engine rolls on calm turns (8% per calm turn, 12-turn per-event cooldown); the writer weaves the fired event into narration. No rows change; aftermath lives in the story.",
+  "random_events": [
+    {
+      "name": "Shelf Tremor",
+      "description": "A wagon rumbles past the knoll and the shelves in the Hillhouse General Store give a single shudder; three jars of pickled eggs walk to the edge and stop there, trembling. Maren steadies them with the heel of her hand and mutters about the road.",
+      "cell": "-1,0"
+    },
+    {
+      "name": "Ink's Descent",
+      "description": "Ink the black cat decides, without warning, to come down from the top shelf. It crosses the counter in one long stride, sits in the middle of the floor as if it had always meant to, and grooms itself while Maren pretends not to look.",
+      "cell": "-1,0"
+    },
+    {
+      "name": "Sage Dust",
+      "description": "A gust through the open door takes the drying Hill Sage from its rack and scatters gray leaves across the store floor. Maren sweeps them into a pan without sighing; the smell of smoke and sun hangs in the air a while longer.",
+      "cell": "-1,0"
+    },
+    {
+      "name": "Tandem Bounce",
+      "description": "Dewdrop and Puddle bounce in tandem across the moss, wobble, and collide in a soft blue splat that leaves two damp round marks side by side. They separate, recover, and resume bobbing as if nothing happened.",
+      "cell": "0,-1"
+    },
+    {
+      "name": "Shoulder Visitor",
+      "description": "A field wren lands on the player's shoulder, claws pressing through the tunic, and tilts its head to study him with one bright eye. It holds for a heartbeat, then darts back into the saplings with a chattering call.",
+      "cell": "0,-1"
+    },
+    {
+      "name": "Moss Ripple",
+      "description": "The Glowcap Moss ripples in a slow wave from the center of the glade outward, as if something under it turned over. The pale caps brighten for a moment and then settle back to their usual faint glow.",
+      "cell": "0,-1"
+    },
+    {
+      "name": "Thistle Drift",
+      "description": "A warm gust lifts the Dreamthistle seeds all at once; they drift across the glade like slow violet snow and settle on Bram's shoulders, the slab, and the player's sleeves before dissolving into the light.",
+      "cell": "0,0"
+    },
+    {
+      "name": "Bee Spiral",
+      "description": "The Sun-Bees form a loose spiral around the Glowblossom, each one trailing its thin thread of pale light, then break apart and wander off toward the old trees. The glade looks a little dimmer without them.",
+      "cell": "0,0"
+    },
+    {
+      "name": "Faun's Crossing",
+      "description": "The Glade Faun steps out from behind the oldest tree and crosses the stream without a sound, pauses midwater to regard the player with eyes like warm coals, then is gone between the trunks before anyone can call out.",
+      "cell": "0,0"
+    },
+    {
+      "name": "Kit and Cub",
+      "description": "Sorrel the fox kit takes off after a beetle with all four paws off the ground, veers through the clover, and comes back muddy and pleased with itself. Pebble watches from the cellar stone and does not deign to react.",
+      "cell": "0,1"
+    },
+    {
+      "name": "Beetle Rise",
+      "description": "A low hum rolls across the meadow as the clover beetles rise all at once; the sound fades as quickly as it came, and the Cloverbloom petals close one by one behind it.",
+      "cell": "0,1"
+    },
+    {
+      "name": "Kit's Chase",
+      "description": "Pebble the badger cub squares off at Sorrel's barking until the fox kit decides the argument is not worth having and trots off with its tail up. Pebble grudgingly resumes digging at the cellar stone.",
+      "cell": "0,1"
+    },
+    {
+      "name": "Empty Hook",
+      "description": "A trout leaps clean out of the current in front of Pell's line, hangs in the air a moment, and is gone. Pell reels in an empty hook and mutters about unfair fish.",
+      "cell": "1,0"
+    },
+    {
+      "name": "Crayfish Parade",
+      "description": "Biscuit plunges into the shallows, comes up with a dead river crayfish clamped in his jaw, and parades it up the bank dripping. He drops it at the player's boots and looks up, wagging, as if this explains everything.",
+      "cell": "1,0"
+    },
+    {
+      "name": "Heron's Patience",
+      "description": "The River Heron strikes at nothing \u2014 a quick jab at the water that comes up with only a mouthful of weed \u2014 and stands statue-still again as if it had meant to do that. A faint ripple spreads out from where the fish was.",
+      "cell": "1,0"
+    },
+    {
+      "name": "Canvas Whippoorwill",
+      "description": "A hard gust takes the corner of Curran's canvas bolt and whips it like a flag across the square; she pins it back with a thumb and a word about the carrier's contract. The post it was squared against wears a new pale stripe.",
+      "cell": "-1,-1"
+    },
+    {
+      "name": "Drag Marks",
+      "description": "A slick trail of dried silt runs from the pond margin toward the farmstead row, thick as a man's wrist, with drag marks down its center. Nobody mentions it; everybody steps around it.",
+      "cell": "2,2"
+    },
+    {
+      "name": "Mill-Rag Wind",
+      "description": "Something long and ragged snags in the reeds at the pond's edge \u2014 a strip of old mill-rag on a broken stake \u2014 and snaps and flaps until the wind changes and frees it. The stake is left leaning at a crooked angle.",
+      "cell": "2,2"
+    },
+    {
+      "name": "Bell at Nothing",
+      "description": "A cracked iron bell on the well-green post rings once by itself whenever stock comes too close to the pond path; the village calls it bad luck to answer it. Today the bell rings at nothing at all, and Edda glances up at it twice.",
+      "cell": "2,3"
+    },
+    {
+      "name": "Knitting Interruption",
+      "description": "A goose takes a stand in the middle of the well-green and honks at anyone who passes; Edda's knitting forgotten, she shooes it off with a slipper and a grunt. The geese regroup on the pond path as if nothing happened.",
+      "cell": "2,3"
+    },
+    {
+      "name": "Husk Drag",
+      "description": "From inside the old tunnel comes the sound of something heavy being dragged over stone, slow and deliberate, then a click of many limbs settling. The husks by the mouth have been rearranged while nobody was looking.",
+      "cell": "1,-1"
+    }
+  ]
+}

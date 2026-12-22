@@ -49,7 +49,10 @@ def run_turn(player_input, db):
     narration, notices = question_tree.run_turn(player_input, db)
     with db:
         _log_turn(db, player_input, narration, notices)
-    return narration, notices
+    # the EVENT marker is the engine's cooldown record, not a player notice:
+    # it is logged above (turn_history) and stripped from what the player sees
+    player_notices = [n for n in notices if not str(n).startswith("EVENT — ")]
+    return narration, player_notices
 
 
 if __name__ == "__main__":

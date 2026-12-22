@@ -1037,6 +1037,72 @@ def _pay_entries(db, entries, npc_row):
     return lines
 
 
+# --- random events ----------------------------------------------------------------
+# Mundane everyday flavor (the random_events table): a small scene the engine
+# rolls on calm turns and the writer weaves into the narration. The roll is
+# deterministic odds — a calm turn (no combat, no staged speech, no move) has
+# a 1-in-12 chance to fire one of the cell's events, with a per-cell cooldown
+# so the same event never repeats back-to-back. Events change nothing in the
+# DB: they are narration beats whose aftermath lives in the story (the writer
+# plays the traces forward in later turns). No custody fields, no per-event
+# code — the table is the whole system.
+
+EVENT_CHANCE_PCT = 8          # ~1 in 12 calm turns (stakeholder: rare)
+EVENT_COOLDOWN_TURNS = 12     # a fired event rests this many turns
+
+_CALM_ABSENE = ("COMBAT", "CAST", "PUZZLE", "TALK", "TRADE", "THREATEN",
+                "DE-ESCALATE", "TAME", "BUILDING", "HARVEST", "ENCHANT",
+                "INSPECT", "ITEM", "QUEST", "MOVE", "CHASE")
+
+
+def _events_last_fired(db):
+    """{(cell, event name): turn-id} of the last firing of each event, from
+    the notices column of turn_history (the engine's own record). Keyed by
+    cell too: the same event name in two cells cools down separately."""
+    out = {}
+    for r in db.execute("SELECT id, x, y, notices FROM turn_history ORDER BY id"):
+        if not r[3]:
+            continue
+        try:
+            notices = json.loads(r[3])
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(notices, list):
+            continue
+        cell = f"{r[1]},{r[2]}"
+        for n in notices:
+            s = str(n)
+            if s.startswith("EVENT — "):
+                out[(cell, s.split(" — ", 1)[1].split(":", 1)[0].strip())] = r[0]
+    return out
+
+
+def maybe_random_event(db, **args):
+    """Roll the cell's ambient-event chance for one finished turn. Returns
+    the event row dict when one fires, else None. The roll happens BEFORE
+    the writer runs; the caller folds the fired event into the events list
+    so the narrator weaves it in."""
+    fired = list(args.get("fired") or [])
+    if any(pw in _CALM_ABSENE for pw in fired):
+        return None                      # a busy turn gets no ambient beat
+    cell = str(args.get("cell") or "").strip()
+    if not cell:
+        return None
+    rows = [dict(zip([d[0] for d in db.execute("SELECT * FROM random_events").description], r))
+            for r in db.execute("SELECT * FROM random_events WHERE cell=? ORDER BY name", (cell,))]
+    if not rows:
+        return None
+    last = _events_last_fired(db)
+    cur_turn = db.execute("SELECT COALESCE(MAX(id), 0) FROM turn_history").fetchone()[0]
+    fresh = [r for r in rows
+             if cur_turn - int(last.get((cell, r["name"]), 0)) >= EVENT_COOLDOWN_TURNS]
+    if not fresh:
+        return None                      # every event here is still resting
+    if random.randint(1, 100) > EVENT_CHANCE_PCT:
+        return None
+    return random.choice(fresh)
+
+
 # --- puzzles ------------------------------------------------------------------
 # A puzzle is a stationary mechanism in a cell (the puzzles table): a vaguely
 # described object the player works on. Solutions are LLM-judged — the DM

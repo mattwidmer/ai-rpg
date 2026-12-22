@@ -2252,6 +2252,22 @@ def run_turn(player_input, db):
             else:
                 events.append(f"engine -> {et_name} has no named moves; it does not attack.")
 
+    # RANDOM EVENT — the ambient roll on a finished turn. Calm turns only
+    # (the engine checks the fired pathways); the fired event is one more
+    # event for the writer to weave in, never a notice and never a state
+    # change of its own.
+    ambient_event = engine.maybe_random_event(db, cell=snap["key"], fired=fired)
+    if ambient_event is not None:
+        events.append(f"RANDOM EVENT — {ambient_event['name']}: "
+                      f"{ambient_event['description']}\nWeave this into the "
+                      f"narration as part of the scene. It leaves no record in "
+                      f"the world's rows — its traces live in the story; play "
+                      f"any aftermath in later turns as the fiction allows.")
+        # the marker goes into the turn's notices (the engine's own record,
+        # the cooldown source); run_turn.py strips it from the player view
+        notices.append(f"EVENT — {ambient_event['name']}")
+        print(f"[question_tree] random event: {ambient_event['name']}", file=sys.stderr)
+
     # WRITE — the narrator. Re-read the world after execution: a move changed
     # the player's cell and zone, and the writer describes what IS, not what was.
     snap = take_snapshot(db)
