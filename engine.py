@@ -958,8 +958,13 @@ def advance_time(db, **args):
         return "turns must be a number."
     if turns < 1:
         return "turns must be at least 1."
+    # only the plants in the player's cell are reported: a cooldown list from
+    # elsewhere in the world is routing data the writer must never see, and
+    # naming distant plants in the prose is how they leak into the scene
+    px, py = db.execute("SELECT x, y FROM npcs WHERE is_player=1").fetchone()
+    key = f"{px},{py}"
     ready_now = []
-    cur = db.execute("SELECT name, current_cooldown FROM plants WHERE current_cooldown > 0")
+    cur = db.execute("SELECT name, current_cooldown FROM plants WHERE cell=? AND current_cooldown > 0", (key,))
     for name, cd in cur.fetchall():
         new_cd = max(0, cd - turns)
         db.execute("UPDATE plants SET current_cooldown=?, harvest_ready=? WHERE name=?",

@@ -1227,7 +1227,10 @@ def _build_writer_scene(db, snap, detail_zones=()):
     cell = snap["cell"]
     zones = engine.zone_names(cell.get("layout"))
     if not zones:
-        return context.get_compact_cell_summary(db, snap["x"], snap["y"])
+        # no zone chart: the flat summary is all there is — say so, so the
+        # writer knows the list is complete and nothing may be added to it
+        return (context.get_compact_cell_summary(db, snap["x"], snap["y"])
+                + "\n(That is the whole cell. Nothing else is here.)")
     descs = snap.get("zone_descriptions") or {}
     pz = str((snap.get("player") or {}).get("location_in_cell") or "").strip()
     detail = {z.lower() for z in detail_zones}
@@ -1294,12 +1297,18 @@ def build_write_prompt(db, snap, player_input, events, detail_zones=()):
                   "stall closes); they may not be restated unchanged."]
     for e in events:
         lines += [e, ""]
-    prev = db.execute("SELECT player_input, narration FROM turn_history ORDER BY id DESC LIMIT 1").fetchone()
+    prev = db.execute("SELECT player_input, narration, x, y FROM turn_history ORDER BY id DESC LIMIT 1").fetchone()
     if prev:
         # verbatim, so the writer plays off the established wording and
-        # never restates what was already narrated
-        lines += ["=== PREVIOUS TURN (verbatim — shown so you do NOT repeat it; write fresh sentences, "
-                  "reusing none of these verbatim) ===", f"PLAYER: {prev[0]}", f"DM: {prev[1] or ''}", ""]
+        # never restates what was already narrated. The cell coordinates ride
+        # along: when they differ from the current cell, the writer can SEE
+        # that the scene changed instead of guessing from the prose.
+        same = f"{prev[2]},{prev[3]}" == snap["key"]
+        head = ("=== PREVIOUS TURN (verbatim — a wording reference only; never repeat it) ==="
+                if same else
+                f"=== PREVIOUS TURN (verbatim — the player was in cell ({prev[2]},{prev[3]}), "
+                f"NOT here; its people and scenery are gone. Wording reference only.) ===")
+        lines += [head, f"PLAYER: {prev[0]}", f"DM: {prev[1] or ''}", ""]
     lines.append(context.render_chunk(db, "player"))
     lines.append("")
     lines.append("=== SCENE — THE CELL'S ZONES ===")
