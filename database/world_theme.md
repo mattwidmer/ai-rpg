@@ -26,7 +26,7 @@ generations ago"), not a mythic one.
 
 ## PLAYER ROLE
 
-The player (Matthias) is an **outsider** arriving in the region. Discovery is
+The player is an **outsider** arriving in the region (his name is whatever the player row says). Discovery is
 the core loop. Most NPCs have not seen him before. He is not legendary, not
 expected, not prophesied. People react to him as a stranger: curiosity,
 suspicion, indifference — depending on the region's attitude toward outsiders.

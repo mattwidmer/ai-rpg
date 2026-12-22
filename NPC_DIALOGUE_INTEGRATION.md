@@ -71,7 +71,7 @@ needs the talking_style spec:
 > behaviors. "Clipped and dry. A deadpan joke in every third exchange,
 > delivered flat." Not "she is funny."
 
-The player row (Matthias) is intentionally NULL — npc_speaker warns on
+The player row is intentionally NULL — npc_speaker warns on
 stderr but still generates (the turn leans on personality).
 
 ### 6. Timing is game-side

@@ -527,7 +527,7 @@ def resolve_name(db, kind, value):
 
 
 def parse_chase_pair(value):
-    """'y;Matthias - Gutter Cat' -> ('Matthias', 'Gutter Cat')."""
+    """'y;Pell - Gutter Cat' -> ('Pell', 'Gutter Cat') — any two entity names."""
     v = str(value or "").strip()
     parts = [p.strip() for p in re.split(r"[\n;]", v)]
     if parts and parts[0].lower() in ("y", "n", "yes", "no", "1", "0"):

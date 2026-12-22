@@ -1,5 +1,5 @@
 {
- "_note": "Spell batch 07: the starter spell list. Tiers per schema_design: attack spells Spark(8/4) -> Ruin Ray(85/90); utility Mend/Levitate/Light/Quagmire have NULL damage. Player Matthias learns Spark + Mend as a starter kit (magic is a common trade skill in this world). Enchant (pre-existing) corrected to damage NULL per schema (utility spell). Player starter kit: Spark + Mend. Mend gains heal=30 (HP restored on cast, capped at max). Runtime: spells gained a heal column and a CAST pathway (non-attack casts route through Set 1/2/3 like COMBAT); unknown spell names are refused instead of defaulting to a physical blow.",
+ "_note": "Spell batch 07: the starter spell list. Tiers per schema_design: attack spells Spark(8/4) -> Ruin Ray(85/90); utility Mend/Levitate/Light/Quagmire have NULL damage. The player learns Spark + Mend as a starter kit (magic is a common trade skill in this world). Enchant (pre-existing) corrected to damage NULL per schema (utility spell). Player starter kit: Spark + Mend. Mend gains heal=30 (HP restored on cast, capped at max). Runtime: spells gained a heal column and a CAST pathway (non-attack casts route through Set 1/2/3 like COMBAT); unknown spell names are refused instead of defaulting to a physical blow.",
  "spells": [
   {
    "name": "Spark",
@@ -64,7 +64,7 @@
   }
  ],
  "player_kit": {
-  "name": "Matthias",
+  "_note": "applies to the player row (npcs.is_player=1), whatever its name",
   "spells_known": [
    "Spark",
    "Mend"
