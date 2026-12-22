@@ -1,0 +1,72 @@
+{
+ "_note": "Spell batch 07: the starter spell list. Tiers per schema_design: attack spells Spark(8/4) -> Ruin Ray(85/90); utility Mend/Levitate/Light/Quagmire have NULL damage. Player Matthias learns Spark + Mend as a starter kit (magic is a common trade skill in this world). Enchant (pre-existing) corrected to damage NULL per schema (utility spell). Player starter kit: Spark + Mend.",
+ "spells": [
+  {
+   "name": "Spark",
+   "description": "A snap of white light jumps from the caster's fingertips and lands with a sharp crack. The spark hangs in the air for a heartbeat, hissing, before it gutters out. A common parlor trick turned weapon \u2014 farmers use it to light stoves, hedge-mages use it to start fires.",
+   "damage": 8,
+   "mp_cost": 4
+  },
+  {
+   "name": "Frost Lash",
+   "description": "A strip of blue-white cold peels off the caster's hand and whips toward the target. Where it strikes, frost blooms outward in jagged spokes, and the air around the wound goes brittle and aching. The frost creeps, then melts into dark, spreading stains.",
+   "damage": 16,
+   "mp_cost": 10
+  },
+  {
+   "name": "Ember Burst",
+   "description": "The caster claps a handful of cinders into the air and they hang, spinning, before blooming into a tight burst of orange flame. The burst leaves a smell of scorched hair and hot metal. Embers drift down and go out on their own within seconds.",
+   "damage": 28,
+   "mp_cost": 20
+  },
+  {
+   "name": "Stone Spear",
+   "description": "A shard of stone tears loose from whatever surface the caster stands on and rockets forward, trailing grit. It buries itself in the target and cracks apart, leaving dust. The fragments settle and are indistinguishable from road dust within a minute.",
+   "damage": 42,
+   "mp_cost": 35
+  },
+  {
+   "name": "Wind Cutter",
+   "description": "The air in a thin, rotating blade folds in on itself with a sound like a snapping sheet. It passes clean and fast, and only afterward does the target feel the cut. The spinning blade unravels into ordinary wind a few paces past the caster.",
+   "damage": 58,
+   "mp_cost": 50
+  },
+  {
+   "name": "Ruin Ray",
+   "description": "A narrow line of pale, colorless force resolves above the caster's palm and fires with a sound like a slammed door. Where it hits, materials go dull and grey \u2014 metal pits, stone powders, wood checks and cracks. The light fades within seconds, and the damage it leaves is permanent.",
+   "damage": 85,
+   "mp_cost": 100
+  },
+  {
+   "name": "Mend",
+   "description": "Warm light gathers in the caster's cupped hands and settles over the wound like the last of a hearth's glow. Bruises fade, cuts close, aching eases. The light sinks in and is gone; the mended flesh looks only slightly flushed.",
+   "damage": null,
+   "mp_cost": 12
+  },
+  {
+   "name": "Levitate",
+   "description": "The target lifts a handspan off the ground, weightless, hanging as if suspended by a thread. It drifts gently with any breeze and comes down as slowly as it rose. Nothing marks the spot where it hovered.",
+   "damage": null,
+   "mp_cost": 8
+  },
+  {
+   "name": "Light",
+   "description": "A sphere of soft, steady light kindles above the caster's open palm, about the size of an apple. It casts no shadows directly beneath it and moves with the caster's hand. It dims and winks out when the caster wills it or after an hour.",
+   "damage": null,
+   "mp_cost": 2
+  },
+  {
+   "name": "Quagmire",
+   "description": "The ground at the target's feet softens and darkens as if soaked, though no water is there. The target's feet sink to the ankle and drag with every step, boots pulling loose with wet, sucking sounds. The mud stiffens again hours later, leaving only boot-shaped cracks.",
+   "damage": null,
+   "mp_cost": 15
+  }
+ ],
+ "player_kit": {
+  "name": "Matthias",
+  "spells_known": [
+   "Spark",
+   "Mend"
+  ]
+ }
+}
