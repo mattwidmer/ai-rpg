@@ -37,7 +37,7 @@ NPC design.
 | `equipped_weapon` | → `weapons.name` \| NULL. |
 | `armor_head/chest/shoulders/arms/hands/legs/feet` | → `armor.name` \| NULL — the seven armor slots. |
 | `necklace`, `ring`, `bracelet`, `face` | → `items.name` \| NULL — the four jewelry slots. |
-| `active` | 0\|1 — 1 = this NPC travels with the player NOW (one at a time; the player switches with `/companion`). Generation writes 0; only play sets it. |
+| `active` | 0\|1 — 1 = this NPC travels with the player NOW (one at a time; the player switches with `/companion`). Generation writes 0; only play sets it. An active NPC is the one the player can order about — attack, spell, fetch, hand over, hold, stay, follow. A companion worth ordering needs a real kit: `attack_moves` (or an `equipped_weapon` with moves), `spells_known`, and stats that matter in a fight. |
 
 ## Design rules
 

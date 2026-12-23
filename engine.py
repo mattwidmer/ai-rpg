@@ -883,6 +883,31 @@ def set_active_companion(db, **args):
     return line
 
 
+def companion_stay(db, **args):
+    """Stay here for now — the companion holds its position. The engine's
+    only state change is the scene line the writer stages; nothing moves."""
+    name = str(args.get("companion", "")).strip()
+    row = _get_row_by_name(db, "npcs", name)
+    if row is None:
+        return f"No npc named '{name}'."
+    loc = _get_field(row, "location_in_cell") or "this spot"
+    return f"COMMAND — {name} stays here for now, at {loc}."
+
+
+def companion_follow(db, **args):
+    """Follow me — the companion falls in beside the player in this cell.
+    It keeps following between cells while active; this is the in-cell step."""
+    name = str(args.get("companion", "")).strip()
+    row = _get_row_by_name(db, "npcs", name)
+    if row is None:
+        return f"No npc named '{name}'."
+    player = db.execute("SELECT location_in_cell FROM npcs WHERE is_player=1").fetchone()
+    pz = (player[0] if player else None) or "the player's side"
+    db.execute("UPDATE npcs SET location_in_cell=? WHERE name=?", (pz, name))
+    db.commit()
+    return f"COMMAND — {name} falls in beside the player at {pz}."
+
+
 def _get_agility(db, name):
     """Chase speed for any entity: npcs use effective agility (base +
     equipment enchantments + speed bonuses); monsters use their basal
@@ -1156,9 +1181,9 @@ def _pay_entries(db, entries, npc_row):
 EVENT_CHANCE_PCT = 8          # ~1 in 12 calm turns (stakeholder: rare)
 EVENT_COOLDOWN_TURNS = 12     # a fired event rests this many turns
 
-_CALM_ABSENE = ("COMBAT", "CAST", "PUZZLE", "TALK", "TRADE", "THREATEN",
-                "DE-ESCALATE", "TAME", "BUILDING", "HARVEST", "ENCHANT",
-                "INSPECT", "ITEM", "QUEST", "MOVE", "CHASE")
+_CALM_ABSENE = ("COMBAT", "COMMAND", "CAST", "PUZZLE", "TALK", "TRADE",
+                "THREATEN", "DE-ESCALATE", "TAME", "BUILDING", "HARVEST",
+                "ENCHANT", "INSPECT", "ITEM", "QUEST", "MOVE", "CHASE")
 
 
 def _events_last_fired(db):
@@ -1690,6 +1715,8 @@ FUNCTIONS = {
     "list_companions": list_companions,
     "set_active_pet": set_active_pet,
     "set_active_companion": set_active_companion,
+    "companion_stay": companion_stay,
+    "companion_follow": companion_follow,
     "resolve_chase": resolve_chase,
     "move_item": move_item,
     "trade": trade,

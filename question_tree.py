@@ -215,10 +215,11 @@ def _build_cell_table_light(db, s):
             role = "hostile" if n.get("is_hostile") else (n.get("role") or "npc")
             loc = n.get('location_in_cell') or 'the cell'
             named = n.get("known") or str(n.get("name") or "").strip().lower() in quest_named
-            if named:
-                out.append(f"- {n['name']} ({role}) — {loc}")
-            else:
-                out.append(f"- An unknown {role} — {loc}")
+            with_player = n.get("active") == 1 and not n.get("is_hostile")
+            who = f"{n['name']} ({role})" if named else f"An unknown {role}"
+            if with_player:
+                who += " — traveling with the player; takes his orders"
+            out.append(f"- {who} — {loc}")
 
     # Critters
     if s["critters"]:
@@ -452,7 +453,8 @@ def _extract_names(value):
 _NOTICE_PREFIXES = ("TAMED", "KILL", "QUEST COMPLETE", "STEP DONE", "REVEAL",
                     "HARVESTED", "EQUIPPED", "CONSUMED", "SOLD", "DROPPED",
                     "ENCHANTED", "CONFIRM REQUIRED", "CAN'T AFFORD", "HEALED",
-                    "SOLVED", "Moved ", "PET SET", "COMPANION SET", "AMBUSH")
+                    "SOLVED", "Moved ", "PET SET", "COMPANION SET", "AMBUSH",
+                    "COMMAND")
 
 
 def _extract_notice(result):
@@ -557,8 +559,9 @@ SET1_ENTITY_KEYS = ("npc", "critter", "plant", "combat", "building", "item", "pu
 
 SET1_RULES = """## Routing contract
 Answer with ONLY a JSON object with exactly these keys:
-{"npc": [], "critter": [], "plant": [], "combat": [], "building": [], "item": [], "puzzle": [], "move": null, "time": false, "enchant": false, "cast": null, "quest": null, "zone": null}
-A "no" answer leaves its field empty: [] for a list, null for move/quest/zone/cast, false for time/enchant. Names are copied exactly from the scene — never invented. Each entity appears under exactly one key — the one whose scene section lists it. A stationary mechanism (a puzzle) is a "puzzle", never an item. Several actions in one input are fine: list every entity under its own key. "zone" is a zone name from the scene's Zones list — never a place that is not listed there."""
+{"npc": [], "critter": [], "plant": [], "combat": [], "building": [], "item": [], "puzzle": [], "move": null, "time": false, "enchant": false, "cast": null, "quest": null, "zone": null, "command": null}
+A "no" answer leaves its field empty: [] for a list, null for move/quest/zone/cast/command, false for time/enchant. An order to the companion is never the player's own attack: when the COMMAND question fires, combat stays empty. Names are copied exactly from the scene — never invented. Each entity appears under exactly one key — the one whose scene section lists it. A stationary mechanism (a puzzle) is a "puzzle", never an item. Several actions in one input are fine: list every entity under its own key. "zone" is a zone name from the scene's Zones list — never a place that is not listed there.
+"command" is the player issuing an order to one of the NPC companions marked with him in the scene (an attack, a spell, fetching or holding an item, to stay or follow); the order is never aimed at an ordinary NPC. "what" carries the order exactly as the player said it. When the input is an order to the companion, the companion is the actor of that order — it is NOT also an npc the player interacts with; leave the npc list empty for that same person."""
 
 # R1 worksheet: every routing decision is its own question, each mapped to the
 # JSON field it fills. The model works top to bottom and answers each from the
@@ -568,7 +571,8 @@ SET1_WORKSHEET = [
     ("NPC",      "is the player acting on an NPC (talking, trading, threatening, inspecting)? who?",                            '"npc"'),
     ("CRITTER",  "is the player acting on a critter (touching, pushing, shooing, chasing, taming)? which?",                     '"critter"'),
     ("PLANT",    "is the player harvesting or interacting with a plant (picking, inspecting)? which?",                          '"plant"'),
-    ("COMBAT",   "is the player attacking, or in combat? whom?",                                                                '"combat"'),
+    ("COMBAT",   "is the player attacking, or in combat? whom? (an order the PLAYER gives the companion is the COMMAND question's, not this one — this is only the player's own blow)", '"combat"'),
+    ("COMMAND",  "is the player issuing an ORDER to an NPC companion — an attack or spell they cast, fetching or holding an item, staying or following? only a companion marked as traveling with the player takes orders — an order aimed at an ordinary npc (talking to them, trading, threatening) is NOT a command; answer null for command and let the NPC question carry it. Copy the order exactly as the player said it — never rewrite or add to it.", '"command": {"who": "<companion name>", "what": "<the order, verbatim>"} else null'),
     ("CAST",     "is the player casting a spell that is NOT an attack (healing, light, utility magic) at a PERSON or CREATURE? which spell? copy the exact name from the player's spells list; null when not casting, when the spell is an attack, or when the spell is aimed at a puzzle/mechanism (that is the PUZZLE question)", '"cast": "<spell name>", else null'),
     ("BUILDING", "is the player entering or leaving a building? which?",                                                        '"building"'),
     ("ITEM",     "is the player handling an item (pick up, drop, use, equip, unequip, examine)? which, and is it the target?",  '"item"'),
@@ -712,7 +716,15 @@ def _normalize_set1(obj):
     zone = obj.get("zone")
     if zone is not None:
         zone = str(zone).strip() or None
-    return names, move, resting, enchanting, quest, zone, casting, errors
+    command = obj.get("command")
+    if command is not None:
+        if not isinstance(command, dict) or not str(command.get("who") or "").strip():
+            errors.append("'command' must be null or {\"who\": \"<companion name>\", \"what\": \"<the order>\"}")
+            command = None
+        else:
+            command = {"who": str(command["who"]).strip(),
+                       "what": str(command.get("what") or "").strip()}
+    return names, move, resting, enchanting, quest, zone, casting, command, errors
 
 
 def _run_set1(db, snap, player_input):
@@ -732,7 +744,7 @@ def _run_set1(db, snap, player_input):
         obj, err = _extract_json(reply_text)
         if obj is None:
             return None, err
-        names, move, resting, enchanting, quest, zone, casting, errors = _normalize_set1(obj)
+        names, move, resting, enchanting, quest, zone, casting, command, errors = _normalize_set1(obj)
         unknown = []
         for key in SET1_ENTITY_KEYS:
             good = []
@@ -757,12 +769,21 @@ def _run_set1(db, snap, player_input):
                     zone = None
                 else:
                     zone = canon
+        if command is not None:
+            canon = _canon_name(command["who"], allowed)
+            if canon is None:
+                errors.append("unknown companion: " + command["who"]
+                              + " — use only names listed in the scene, or null")
+                command = None
+            else:
+                command["who"] = canon
         empty = (not any(names.values()) and not move and not resting
-                 and not enchanting and not casting and not quest and not zone)
+                 and not enchanting and not casting and not quest and not zone
+                 and command is None)
         if empty and any(nm.lower() in low_input for nm in allowed):
             errors.append("every answer is empty, but the input names an entity "
                           "from the scene — re-read the scene and the input")
-        return (names, move, resting, enchanting, quest, zone, casting), ("; ".join(errors) if errors else None)
+        return (names, move, resting, enchanting, quest, zone, casting, command), ("; ".join(errors) if errors else None)
 
     result, err = None, None
     for attempt_number in range(2):
@@ -780,7 +801,7 @@ def _run_set1(db, snap, player_input):
     if result is None:
         raise StageFailed("Set 1 unparseable after retry")
 
-    names, move, resting, enchanting, quest, zone, casting = result
+    names, move, resting, enchanting, quest, zone, casting, command = result
     s1 = {}
     for key in SET1_ENTITY_KEYS:
         s1[key] = "y;" + ";".join(names[key]) if names[key] else ""
@@ -790,6 +811,8 @@ def _run_set1(db, snap, player_input):
     s1["cast"] = f"y;{casting}" if casting else ""
     s1["quest"] = f"y;{quest['name']};{quest['step']}" if quest else ""
     s1["zone"] = zone or ""
+    s1["command"] = ({"who": command["who"], "what": command["what"]}
+                     if command else None)
     print(f"[question_tree] SET1: {json.dumps(s1)}", file=sys.stderr)
     return s1
 
@@ -802,6 +825,7 @@ def _run_set1(db, snap, player_input):
 SET2_CATEGORY_SCHEMA = {
     "npc":      '{"action": "talk | trade | threaten | de-escalate | inspect"}',
     "critter":  '{"action": "tame | inspect"}',
+    "command":  '{"kind": "combat | spell | fetch | hand | hold | stay | follow | unclear", "target": "<exact name of the person or creature the order is aimed at, or null>", "move": "<exact attack move or attack spell name the companion would use, or null>", "spell": "<exact known spell name, or null>", "item": "<exact item name, or null>"}',
     "plant":    '{"action": "harvest | inspect"}',
     "combat":   '{"move": "the exact attack move or spell name the player would use, or \\"first\\""}',
     "cast":     '{"target": "<exact name of the person or creature the spell affects, or null when it affects the caster or nothing in particular>"}',
@@ -826,11 +850,24 @@ ENCHANT_GUIDELINES = """Enchantment guidelines (for the "enchant" category):
 - stat-bonuses: an object mapping stat names to integers, chosen to fit the item's kind: weapons suit strength or agility; armor suits fortitude, vitality, damage_reduction, or spell_damage_reduction (spell absorption); tools and trinkets suit their use (arcana for a casting focus, charisma for a showpiece). Keep each value modest — usually 1 to 3.
 - overwrite: true only when the item is already enchanted AND the player has explicitly confirmed overwriting the old enchantment. Otherwise false."""
 
+COMMAND_GUIDELINES = """Command guidelines (for the "command" category — the player orders the npc companion marked as traveling with him):
+- The command names WHO takes the order. Orders aimed at anyone else — an ordinary npc, a pet, a monster — are not commands.
+- kind is what the companion does next:
+  * "combat": the companion attacks. Fill target with the exact enemy name; fill move with the exact attack move or attack spell the companion would use, copied from its scene entry — null to let it pick its own.
+  * "spell": the companion casts a known spell. Fill spell with the exact spell name and target with the exact person or creature it affects (null when it affects the companion itself or nothing in particular).
+  * "fetch": the companion goes and takes a specific item into their keeping. Fill item with the exact item name.
+  * "hand": the companion hands the player a specific item they already hold. Fill item with the exact item name.
+  * "hold": the companion takes or carries a specific item from the player. Fill item with the exact item name.
+  * "stay" / "follow": positioning only — the companion waits where it stands or falls in behind the player. No other fields.
+  * "unclear": the input does not amount to one clear order. Leave the other fields empty.
+- The companion only acts on what it could plausibly do: it must be able to see or reach the target, the item, or the spell. An order that names something out of reach still gets the kind — the Set 3 judge rules whether the companion can carry it out."""
+
 SET2_RULES = """Rules:
 - Include one key per fired category, using exactly the shapes above — no other keys.
 - Names copied exactly from the scene; never invent names.
 - item.actions: one entry per item the player's input acts on. "take-from" = the player takes an item off an NPC who is giving it up (a quest turn-in or a demanded hand-over); "give-to" = the player hands an item they carry to an NPC. Set item.from / item.to to the exact NPC name for those two actions.
 - puzzle: one entry per puzzle the player's input acts on. "solution" describes what the player actually does; "creative" is true when the input's method is not among the mechanism's apparent solutions — judge creatively: a method the player invented still counts when it plausibly works within the fiction (the mechanism's material, weight, height, and the tools and magic the player has). Set puzzle.why to one line explaining why. When in doubt whether the method could work, set creative=false. A method that advances only part of a multi-part mechanism is still a valid attempt — describe it in "solution" and let the Set 3 judge rule how far it got.
+- command: the player gives one order to the npc companion marked as traveling with him. kind is what the companion does: "combat" (attack a target with moves or attack spells), "spell" (cast a known spell), "fetch" (go take a specific item into their keeping), "hand" (hand the player a specific item they hold), "hold" (take or carry a specific item from the player), "stay" (wait here), "follow" (fall in behind the player), "unclear" (no order can be told from the input). Fill the subfields the kind needs and null the rest: target = the exact name of the person or creature the order is aimed at (combat, spell); move = the exact attack move or attack spell name the companion would use (combat); spell = the exact known spell name (spell); item = the exact item name (fetch, hand, hold).
 - move.chasing: true only when the input has one entity chasing another.
 - quest.done: does the scene genuinely support the step being complete — right action, right place, right time? Judge by the step's stated task, never by the player's claim alone:
   * KILL/SLAY/DEFEAT: done=true ONLY when the target is dead or gone from the scene (a KILL notice, or the target absent). Wounding, driving off, or mid-fight is NOT done.
@@ -847,7 +884,7 @@ def build_set2_prompt(db, snap, player_input, s1):
     """Set 2: one JSON category object per category that fired in Set 1.
     Returns (prompt, active_categories) or (None, []) on narration turns."""
     active = [key for key in SET1_ENTITY_KEYS if s1.get(key)]
-    for key in ("move", "time", "quest", "enchant", "cast"):
+    for key in ("move", "time", "quest", "enchant", "cast", "command"):
         if s1.get(key):
             active.append(key)
     if not active:
@@ -864,6 +901,8 @@ def build_set2_prompt(db, snap, player_input, s1):
     lines += ["", SET2_RULES, ""]
     if "enchant" in active:
         lines += [ENCHANT_GUIDELINES, ""]
+    if "command" in active:
+        lines += [COMMAND_GUIDELINES, ""]
     lines += ["## Scene",
               _build_cell_table_light(db, snap), "",
               "## Player",
@@ -902,6 +941,17 @@ def _parse_set2(db, obj, active, snap):
         s2["combat.move"] = str(section("combat").get("move") or "").strip()
     if "cast" in active:
         s2["cast.target"] = str(section("cast").get("target") or "").strip()
+    if "command" in active:
+        cmd = section("command")
+        kind = str(cmd.get("kind") or "").strip().lower()
+        if kind not in ("combat", "spell", "fetch", "hand", "hold", "stay",
+                        "follow", "unclear"):
+            kind = "unclear"
+        s2["command.kind"] = kind
+        s2["command.target"] = str(cmd.get("target") or "").strip()
+        s2["command.move"] = str(cmd.get("move") or "").strip()
+        s2["command.spell"] = str(cmd.get("spell") or "").strip()
+        s2["command.item"] = str(cmd.get("item") or "").strip()
     if "building" in active:
         s2["building.action"] = str(section("building").get("action") or "").strip().lower()
     if "item" in active:
@@ -1087,6 +1137,28 @@ def build_set3_fields(pathway, db, snap, target):
                   f"(exact name from: {', '.join(emoves) or 'none'}; if none fits: first)")
         if row is not None:
             gate("enemy.counter", f"Does {target} get a counter-attack this turn?")
+    elif pathway == "COMMAND":
+        kind = str(target or "").strip().lower()
+        if kind in ("combat", "spell"):
+            gate("command.reach",
+                 "Can the companion actually reach the target and carry the "
+                 "order out from where they stand? passed=false when the target "
+                 "is out of reach, behind the companion, or otherwise beyond "
+                 "them this turn.")
+        elif kind == "fetch":
+            gate("command.fetch",
+                 "Can the companion reach the item and take it into their "
+                 "keeping from where they stand? passed=false when the item is "
+                 "held or worn by someone, out of reach, or not in this cell.")
+        elif kind == "hold":
+            gate("command.hold",
+                 "Is the item in the player's keeping right now, so the "
+                 "companion can take it? passed=false when the player does not "
+                 "have it.")
+        elif kind == "hand":
+            gate("command.hand",
+                 "Does the companion already hold the item, so they can hand "
+                 "it over? passed=false when they do not.")
     elif pathway == "BUILDING":
         gate("building.open", f"Is {target} open and accessible right now?")
     elif pathway == "INSPECT":
@@ -1125,6 +1197,11 @@ def _parse_set3(obj, fields):
     _parse_gate_answer and every executor branch stay unchanged."""
     r2 = {}
     errors = []
+    if (len(fields) == 1 and not any(k in obj for k, _kind, _q in fields)
+            and isinstance(obj, dict) and "passed" in obj):
+        # the single-gate collapse: the model answered the one question
+        # without nesting it under its key
+        obj = {fields[0][0]: obj}
     for key, kind, _question in fields:
         if key not in obj:
             continue
@@ -1177,6 +1254,8 @@ def _entity_full_line(db, table, label, row):
     tags = []
     if table == "npcs":
         tags.append("hostile" if row.get("is_hostile") else (row.get("role") or "npc"))
+        if row.get("active") == 1 and not row.get("is_hostile"):
+            tags.append("travels with the player")
         if row.get("current_hp") is not None:
             tags.append(f"hp {row.get('current_hp')}/{row.get('max_hp')}")
     elif table == "monsters":
@@ -1403,6 +1482,17 @@ def run_turn(player_input, db, extra_events=()):
               file=sys.stderr)
         s1["move"] = ""
 
+    # A command owns its item for this turn: the player is not handling it,
+    # so the item category must not fire alongside it. The order's words are
+    # all Set 1 has of the item name — scan them for the tagged items.
+    _cmd = s1.get("command")
+    if _cmd and s1.get("item"):
+        _what = str(_cmd.get("what") or "").lower()
+        _kept = [n for n in _extract_names(s1["item"])
+                 if n.strip().lower() not in _what]
+        if len(_kept) != len(_extract_names(s1["item"])):
+            s1["item"] = "y;" + ";".join(_kept) if _kept else ""
+
     # === SET 2 — Per-Category Routing ===
     s2_prompt, s2_active = build_set2_prompt(db, snap, player_input, s1)
     s2 = {}
@@ -1450,6 +1540,21 @@ def run_turn(player_input, db, extra_events=()):
         else:
             a["inspect"] = "y;" + s1["plant"][2:]
 
+    # Command → the companion order: Set 1 names the companion and the order,
+    # Set 2 shapes what it is; the executor runs it
+    if s1.get("command"):
+        a["command"] = s1["command"]
+        if s2.get("command.kind"):
+            a["command.kind"] = s2["command.kind"]
+        if s2.get("command.target"):
+            a["command.target"] = s2["command.target"]
+        if s2.get("command.move"):
+            a["command.move"] = s2["command.move"]
+        if s2.get("command.spell"):
+            a["command.spell"] = s2["command.spell"]
+        if s2.get("command.item"):
+            a["command.item"] = s2["command.item"]
+
     # Combat → targets from Set 1, move/spell from Set 2
     if s1.get("combat"):
         a["attack"] = "y;" + s1["combat"][2:]
@@ -1492,6 +1597,8 @@ def run_turn(player_input, db, extra_events=()):
         primary_pw = "PUZZLE"
     if primary_pw is None and _parse_affirmation(a.get("attack")) is True:
         primary_pw = "COMBAT"
+    if primary_pw is None and isinstance(a.get("command"), dict):
+        primary_pw = "COMMAND"
     if primary_pw is None and _parse_affirmation(a.get("cast")) is True:
         primary_pw = "CAST"
     if primary_pw is None and _parse_affirmation(a.get("harvest")) is True:
@@ -1540,6 +1647,8 @@ def run_turn(player_input, db, extra_events=()):
             target = names[0]
         if primary_pw in ("TALK", "TRADE", "THREATEN", "DE-ESCALATE"):
             focus = names
+    if primary_pw == "COMMAND":
+        target = str(a.get("command.kind") or "").strip().lower()
 
     fields = build_set3_fields(primary_pw, db, snap, target) if primary_pw else []
 
@@ -1632,6 +1741,36 @@ def run_turn(player_input, db, extra_events=()):
                 good.append(row["name"])
         if good:
             fired.append("PUZZLE")
+    if isinstance(a.get("command"), dict):
+        kind = str(a.get("command.kind") or "unclear").strip().lower()
+        if kind == "unclear":
+            events.append("CLARIFY — the companion's order is unclear; nothing "
+                          "happens.")
+        else:
+            a["command.kind"] = kind
+            fired.append("COMMAND")
+            # the companion is the actor of the order, not an npc the player
+            # interacts with: a same-name npc entry is the same beat, not a
+            # second one — drop it from the fired set
+            cname = str(a["command"].get("who") or "").strip().lower()
+            if cname and s1.get("npc"):
+                kept = [n for n in _extract_names(a.get("npc", ""))
+                        if n.strip().lower() != cname]
+                if len(kept) != len(_extract_names(a.get("npc", ""))):
+                    a["npc"] = "y;" + ";".join(kept) if kept else ""
+                    for k in ("talk", "trade", "threaten", "de-escalate", "inspect"):
+                        names = _extract_names(a.get(k, ""))
+                        if any(n.strip().lower() == cname for n in names):
+                            a[k] = ""
+            # an item named in the order belongs to the companion's beat, not
+            # the player's own hands: drop it from the item entry
+            item_name = str(a.get("command.item") or "").strip().lower()
+            if item_name and s1.get("item"):
+                kept = [n for n in _extract_names(a.get("items", ""))
+                        if n.strip().lower() != item_name]
+                if len(kept) != len(_extract_names(a.get("items", ""))):
+                    a["items"] = "y;" + ";".join(kept) if kept else ""
+                    a["item"] = a["items"]
     if _parse_affirmation(a.get("attack")) is True:
         names = _extract_names(a.get("attack"))
         if names:
@@ -1742,7 +1881,7 @@ def run_turn(player_input, db, extra_events=()):
             fired.remove("CHASE")               # chasing the very thing being tamed
 
     # EXECUTE — deterministic tool activation in fixed order
-    PATHWAY_ORDER = ["TIME", "MOVE", "CHASE", "COMBAT", "CAST", "PUZZLE", "DE-ESCALATE", "THREATEN",
+    PATHWAY_ORDER = ["TIME", "MOVE", "CHASE", "COMBAT", "COMMAND", "CAST", "PUZZLE", "DE-ESCALATE", "THREATEN",
                      "TALK", "TRADE", "BUILDING", "HARVEST", "TAME",
                      "INSPECT", "ENCHANT", "ITEM", "QUEST"]
     calls = []
@@ -1838,6 +1977,116 @@ def run_turn(player_input, db, extra_events=()):
                         calls.append({"fn": engine.cast_spell, "args": {"caster": p_name,
                                                                      "spell_name": move_or_spell,
                                                                      "target": tgt}})
+        elif pw == "COMMAND":
+            # the player orders their NPC companion. The engine owns the state
+            # (blows, casts, custody, position); the writer narrates the order,
+            # the companion's manner, and what came back.
+            cmd = a.get("command") or {}
+            cname = str(cmd.get("who") or "").strip()
+            kind = str(a.get("command.kind") or "unclear").strip().lower()
+            crow = engine._get_row_by_name(db, "npcs", cname)
+            if crow is None or crow.get("active") != 1 or crow.get("is_hostile"):
+                events.append(f"engine -> {cname or 'the companion'} does not "
+                              f"take orders; nothing happens.")
+                continue
+            if kind == "stay":
+                calls.append({"fn": engine.companion_stay,
+                              "args": {"companion": cname}})
+                continue
+            if kind == "follow":
+                calls.append({"fn": engine.companion_follow,
+                              "args": {"companion": cname}})
+                continue
+            # combat / spell orders resolve against the companion's own kit
+            if kind in ("combat", "spell"):
+                ok, why = _parse_gate_answer(v2("command.reach"))
+                if ok is False:
+                    events.append(f"engine -> the companion cannot reach the "
+                                  f"target this turn."
+                                  + (f" Model's reason: {why}." if why else ""))
+                    continue
+                tgt = str(a.get("command.target") or "").strip()
+                trow = (engine._get_row_by_name(db, "monsters", tgt)
+                        or engine._get_row_by_name(db, "npcs", tgt))
+                if trow is None:
+                    events.append(f"CLARIFY — '{tgt or '?'}' is not anything "
+                                  f"attackable in this scene; the order is not "
+                                  f"carried out.")
+                    continue
+                cmoves = [m.get("name") for m in engine._combatant_moves(db, cname, crow)
+                          if m.get("name")]
+                cspells = [str(s) for s in engine._get_json_list(crow, "spells_known") if s]
+                if kind == "combat":
+                    pick = str(a.get("command.move") or "").strip()
+                    if not pick or pick.lower() == "first":
+                        pick = cmoves[0] if cmoves else ""
+                    if pick and pick not in cmoves:
+                        events.append(f"CLARIFY — '{pick}' is not one of "
+                                      f"{cname}'s attack moves "
+                                      f"({', '.join(cmoves) or 'none'}); the "
+                                      f"blow is not struck.")
+                        continue
+                    if not pick:
+                        events.append(f"engine -> {cname} has no attack moves; "
+                                      f"the order is not carried out.")
+                        continue
+                    calls.append({"fn": engine.attack,
+                                  "args": {"attacker": cname, "target": trow["name"],
+                                           "move_name": pick}})
+                else:
+                    pick = str(a.get("command.spell") or "").strip()
+                    canon = _canon_name(pick, cspells) if pick else None
+                    if pick and canon is None:
+                        events.append(f"CLARIFY — '{pick}' is not one of "
+                                      f"{cname}'s known spells "
+                                      f"({', '.join(cspells) or 'none'}); nothing "
+                                      f"is cast.")
+                        continue
+                    calls.append({"fn": engine.cast_spell,
+                                  "args": {"caster": cname, "spell_name": canon or "",
+                                           "target": trow["name"]}})
+                continue
+            # fetch / hand / hold orders resolve against the item rows
+            iname = str(a.get("command.item") or "").strip()
+            itable, irow = (engine._find_item(db, iname) if iname else (None, None))
+            if irow is None:
+                events.append(f"CLARIFY — '{iname or '?'}' does not match any "
+                              f"item in this scene; the order is not carried out.")
+                continue
+            holder = str(irow.get("holder") or "")
+            if kind == "fetch":
+                ok, why = _parse_gate_answer(v2("command.fetch"))
+                if ok is not True:
+                    events.append(f"engine -> the companion cannot take "
+                                  f"{irow['name']} "
+                                  f"(held by '{holder}')."
+                                  + (f" Model's reason: {why}." if why else ""))
+                    continue
+                calls.append({"fn": engine.move_item,
+                              "args": {"item": irow["name"], "from": holder,
+                                       "to": cname}})
+            elif kind == "hold":
+                ok, why = _parse_gate_answer(v2("command.hold"))
+                if ok is not True:
+                    events.append(f"engine -> {cname} cannot take "
+                                  f"{irow['name']} "
+                                  f"(held by '{holder}')."
+                                  + (f" Model's reason: {why}." if why else ""))
+                    continue
+                calls.append({"fn": engine.move_item,
+                              "args": {"item": irow["name"], "from": holder,
+                                       "to": cname}})
+            elif kind == "hand":
+                ok, why = _parse_gate_answer(v2("command.hand"))
+                if ok is not True:
+                    events.append(f"engine -> {cname} does not hold "
+                                  f"{irow['name']} "
+                                  f"(held by '{holder}')."
+                                  + (f" Model's reason: {why}." if why else ""))
+                    continue
+                calls.append({"fn": engine.move_item,
+                              "args": {"item": irow["name"], "from": holder,
+                                       "to": p_name}})
         elif pw == "CAST":
             # a spell cast that is not an attack: the engine resolves the spell
             # against the caster's known list and applies its effect (heal, or

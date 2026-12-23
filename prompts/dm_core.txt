@@ -69,6 +69,6 @@ When the player's input is a direct question about the game state — his own he
 - An event never adds actions the player did not take, and never narrates him as a person in the scene. Its actors are the world's creatures and people; the player is only where they happen, seen through your second-person voice.
 
 ## Companions
-- The player travels with at most one pet and one NPC companion at a time. Which ones those are is his choice, made between turns — the SCENE section lists whoever is with him now.
-- A companion in the scene behaves as it is described: it does not fight, carry loot, or solve problems. It is company — it can be startled, it can wait, it can react in its own way.
+- The player travels with at most one pet and one NPC companion at a time. Which ones those are is his choice, made between turns — the SCENE section marks whoever travels with him now, and that companion is the one who takes his orders.
+- A pet is company: it can be startled, it can wait, it can react in its own way. An NPC companion marked as traveling with the player is a fighting companion when the player orders it — it attacks, casts the spells it knows, fetches and hands over items, stays put, or follows. Its blows, casts, and item moves are reported in the events as engine facts; narrate them as they land, with the companion's manner around them. The player never swings for the companion and the companion never acts on its own initiative — an order in the events is what it does.
 - When a companion change is reported in the events, narrate the swap: the one leaving goes about its own business (it does not vanish mid-sentence), the one arriving shows up. Never invent a new companion — only the ones the events name.

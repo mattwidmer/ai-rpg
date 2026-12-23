@@ -1,0 +1,47 @@
+{
+ "_note": "Companion batch 10: the player's first NPC companion \u2014 an elf scout with a bow and two attack spells. Added as an unclaimed NPC (active=0); the player claims him with /companion. Plain functional name per world_theme. Kit mirrors the player's starter tier: shortbow moves + Spark/Frost Lash.",
+ "npcs": [
+  {
+   "name": "Elenya",
+   "is_player": 0,
+   "known": 1,
+   "race": "Elves",
+   "x": 0,
+   "y": 0,
+   "location_in_cell": "Mossy Clearing",
+   "description": "A tall elf in layered leaf-green, hair long and uncut, a short bow across his back and a quiver at his hip. He stands easy, the way people do when they have spent a long life outdoors.",
+   "personality": "Quiet and polite, slow to speak and slower to anger. He measures a person once and then remembers what he decided. Direct about danger; does not pretend a fight will be pleasant.",
+   "role": "scout",
+   "is_hostile": 0,
+   "fight_or_flight": 1,
+   "idle_state": "checking the bowstring with a thumb, scanning the treeline",
+   "strength": 4,
+   "wisdom": 5,
+   "vitality": 4,
+   "fortitude": 4,
+   "arcana": 4,
+   "agility": 6,
+   "charisma": 4,
+   "current_hp": 140,
+   "current_mp": 140,
+   "gold": 20,
+   "attack_moves": "[{\"name\": \"loose shot\", \"description\": \"A flat, fast arrow loosed from hip height.\", \"damage\": 9}]",
+   "spells_known": "[\"Spark\", \"Frost Lash\"]",
+   "equipped_weapon": "Short Bow",
+   "talking_style": "Low and even. Short sentences, no ornament. Answers a question with the answer, not a story. A silence from him is a verdict.",
+   "active": 0
+  }
+ ],
+ "weapons": [
+  {
+   "name": "Short Bow",
+   "description": "A self bow of layered yew, short enough to carry under an arm, its grip wrapped in undyed leather worn smooth.",
+   "value": 60,
+   "attack_moves": "[{\"name\": \"aimed shot\", \"description\": \"A slow-drawn shot placed at a weak point.\", \"damage\": 10}]",
+   "holder": "Elenya",
+   "enchantment_damage": null,
+   "stat_bonuses": "{}",
+   "enchanted": 0
+  }
+ ]
+}
