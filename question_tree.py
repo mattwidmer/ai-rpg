@@ -217,6 +217,8 @@ def _build_cell_table_light(db, s):
             named = n.get("known") or str(n.get("name") or "").strip().lower() in quest_named
             with_player = n.get("active") == 1 and not n.get("is_hostile")
             who = f"{n['name']} ({role})" if named else f"An unknown {role}"
+            if n.get("sex"):
+                who += f", {n['sex']}"
             if with_player:
                 who += " — traveling with the player; takes his orders"
             out.append(f"- {who} — {loc}")
@@ -1254,6 +1256,8 @@ def _entity_full_line(db, table, label, row):
     tags = []
     if table == "npcs":
         tags.append("hostile" if row.get("is_hostile") else (row.get("role") or "npc"))
+        if row.get("sex"):
+            tags.append(str(row["sex"]))
         if row.get("active") == 1 and not row.get("is_hostile"):
             tags.append("travels with the player")
         if row.get("current_hp") is not None:

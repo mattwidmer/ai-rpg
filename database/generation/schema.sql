@@ -40,6 +40,7 @@ CREATE TABLE npcs (
     is_player        INTEGER NOT NULL DEFAULT 0,  -- 0|1 — 1 marks the player's row; drives discovery, border handling, defeat
     known            INTEGER NOT NULL DEFAULT 0,  -- 0|1 — 0 = name hidden from player until first interaction
     race             TEXT NOT NULL,      -- → npc_races.name
+    sex              TEXT,               -- male | female — the pronoun the prose uses; the description must match it
     x                INTEGER,            -- current position (moving things carry their own)
     y                INTEGER,
     location_in_cell TEXT,               -- in-cell position prose — a zone or group, never an exact pin

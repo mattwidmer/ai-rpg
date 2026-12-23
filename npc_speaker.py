@@ -37,7 +37,7 @@ def load_system_prompt():
 def _npc_block(row):
     """SPEAKING NPC section: the identity every word must pass through."""
     lines = []
-    for field in ("name", "race", "role", "description", "personality", "talking_style"):
+    for field in ("name", "race", "sex", "role", "description", "personality", "talking_style"):
         value = str(row.get(field) or "").strip()
         if value:
             lines.append(f"{field}: {value}")

@@ -28,6 +28,7 @@
    "is_player": "0|1 \u2014 1 marks the player's row; drives discovery, border handling, defeat",
    "known": "0|1 \u2014 0 = name hidden from player until first interaction; starter-cell NPCs start at 1",
    "race": "\u2192 npc_races.name",
+   "sex": "male | female \u2014 the pronoun the prose uses; the description must match it",
    "x": "int, current position (moving things carry their own)",
    "y": "int, current position",
    "location_in_cell": "a zone name from the cell's layout \u2014 NEVER an action, posture, or activity",

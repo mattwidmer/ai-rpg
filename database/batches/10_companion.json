@@ -6,6 +6,7 @@
    "is_player": 0,
    "known": 1,
    "race": "Elves",
+   "sex": "male",
    "x": 0,
    "y": 0,
    "location_in_cell": "Mossy Clearing",
