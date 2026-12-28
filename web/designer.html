@@ -238,13 +238,17 @@ function renderMap(){
   let svg = `<svg id="worldmap" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
   svg += `<rect x="-2000" y="-2000" width="4000" height="4000" fill="#141210" data-bg="1"/>`;
   svg += `<rect x="0" y="0" width="${W}" height="${H}" fill="#1a1713"/>`;
-  for(const c of cells.values()){
+  // Always draw the full 45x45 grid: rows that don't exist yet are
+  // unplanned placeholders, so every square is clickable to create it.
+  for(let y = YTOP; y >= -22; y--) for(let x = -22; x <= 22; x++){
+    const c = cells.get(x + "," + y) || {x, y, region: "", terrain: "", cell_type: ""};
+    const type = c.cell_type || "(unplanned)";
     const fill = COLORS[c.cell_type] || "#38352f";
-    const dim = hiddenTypes.has(c.cell_type) || (filterRegion() && c.region !== filterRegion())
+    const dim = hiddenTypes.has(type) || (filterRegion() && c.region !== filterRegion())
               || (filterType() && c.cell_type !== filterType());
-    svg += `<rect class="cellrect${dim ? " dimmed" : ""}${selected && selected.x===c.x && selected.y===c.y ? " sel" : ""}"
-      x="${px(c.x)}" y="${py(c.y)}" width="${CELL-1}" height="${CELL-1}" fill="${fill}"
-      data-x="${c.x}" data-y="${c.y}" data-bg="0"><title>${esc(c.x)},${esc(c.y)} — ${esc(c.cell_type || "unplanned")}${c.terrain ? " · " + esc(c.terrain) : ""}</title></rect>`;
+    svg += `<rect class="cellrect${dim ? " dimmed" : ""}${selected && selected.x===x && selected.y===y ? " sel" : ""}"
+      x="${px(x)}" y="${py(y)}" width="${CELL-1}" height="${CELL-1}" fill="${fill}"
+      data-x="${x}" data-y="${y}" data-bg="0"><title>${esc(x)},${esc(y)} — ${esc(type)}${c.terrain ? " · " + esc(c.terrain) : ""}</title></rect>`;
   }
   for(const xv of [-8, 7]) svg += `<line x1="${px(xv)+CELL}" y1="0" x2="${px(xv)+CELL}" y2="${H}" stroke="#e8e2d6" stroke-width="3" opacity="0.45"/>`;
   for(const yv of [8, -8]) svg += `<line x1="0" y1="${py(yv)+CELL}" x2="${W}" y2="${py(yv)+CELL}" stroke="#e8e2d6" stroke-width="3" opacity="0.45"/>`;
@@ -335,7 +339,7 @@ function bindPan(){
   svg.addEventListener("gesturestart", e => e.preventDefault()); // Safari page-pinch
 }
 function renderLegend(){
-  const counts = {};
+  const counts = {"(unplanned)": 2025 - cells.size};
   for(const c of cells.values()) counts[c.cell_type || "(unplanned)"] = (counts[c.cell_type || "(unplanned)"] || 0) + 1;
   const types = [...new Set([...Object.keys(COLORS), ...Object.keys(counts)])].sort();
   $("legend").innerHTML = types.map(t =>
@@ -587,7 +591,7 @@ async function boot(){
       ft.insertAdjacentHTML("beforeend", `<option>${esc(t)}</option>`));
     fr.onchange = renderMap; ft.onchange = renderMap;
     renderMap();
-    $("maphud").textContent = `${cells.size} cells · drag to pan · pinch or scroll to zoom · tap a cell to edit`;
+    $("maphud").textContent = `${cells.size} of 2025 cells planned · drag to pan · pinch or scroll to zoom · tap a cell to edit`;
     const m = location.hash.match(/^#(-?\d+),(-?\d+)$/);
     requestAnimationFrame(() => {
       fitMap();
