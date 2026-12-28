@@ -391,7 +391,7 @@ function selectCell(x, y){
   const zones = parsed.zones.map(n => ({name:n, description: zd[n] || ""}));
   const state = {x, y, region: c.region || "", terrain: c.terrain || "", cell_type: c.cell_type || "",
                  zones, entry: parsed.entry, edges: parsed.edges, blocked: parsed.blocked,
-                 events: [], notes: "", design_name: ""};
+                 events: c.events || [], notes: c.notes || "", design_name: ""};
   renderEditor(state);
 }
 function syncFromDOM(s){

@@ -74,9 +74,35 @@ def _cell_row(db, x, y):
     return dict(r) if r else None
 
 
+def _spec_extras():
+    """Map (x, y) -> (notes, events) from saved design spec files.
+
+    Notes and events live only in the spec JSON (the cells table has no
+    column for them), so merge them back in on load or they look lost
+    when a cell is reopened. Default-named specs win over custom names."""
+    extras = {}
+    if DESIGN_DIR.is_dir():
+        for path in sorted(DESIGN_DIR.glob("*.json")):
+            try:
+                spec = json.loads(path.read_text())
+                cell = spec.get("cell") or {}
+                key = (cell.get("x"), cell.get("y"))
+                if key[0] is None or key[1] is None:
+                    continue
+                notes = (spec.get("notes") or {}).get("notes") or ""
+                events = spec.get("events") or []
+                if path.name == f"cell_{key[0]}_{key[1]}.json":
+                    extras[key] = (notes, events)
+                elif key not in extras:
+                    extras[key] = (notes, events)
+            except (OSError, json.JSONDecodeError):
+                continue
+    return extras
+
+
 @app.get("/api/cells")
 def cells():
-    """Every cell row for the map."""
+    """Every cell row for the map, with spec-file notes/events merged in."""
     db = connect()
     try:
         rows = [dict(r) for r in db.execute(
@@ -84,6 +110,11 @@ def cells():
             "layout, zone_descriptions FROM cells ORDER BY y, x")]
     finally:
         db.close()
+    extras = _spec_extras()
+    for r in rows:
+        notes, events = extras.get((r["x"], r["y"]), ("", []))
+        r["notes"] = notes
+        r["events"] = events
     return {"cells": rows}
 
 
