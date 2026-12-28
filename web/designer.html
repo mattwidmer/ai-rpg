@@ -521,8 +521,14 @@ async function saveCell(s){
   try{
     const r = await fetch("/api/cell", {method:"POST", headers:{"Content-Type":"application/json"},
                                         body: JSON.stringify(payload)});
-    const data = await r.json();
-    if(!r.ok) throw new Error(data.detail || "Save failed");
+    const text = await r.text();
+    let data = {};
+    try{ data = JSON.parse(text); }catch(_){ /* non-JSON error page */ }
+    if(!r.ok){
+      const detail = Array.isArray(data.detail) ? data.detail.map(d => d.msg || d).join("; ")
+                   : (data.detail || `HTTP ${r.status}`);
+      throw new Error(detail);
+    }
     cells.set(s.x + "," + s.y, data.cell);
     renderMap();
     setStatus(`Saved ${s.x},${s.y} → ${data.spec}` + (data.warnings?.length ? ` · ⚠ ${data.warnings.join("; ")}` : ""), "ok");

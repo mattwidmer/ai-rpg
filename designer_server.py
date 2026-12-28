@@ -201,11 +201,18 @@ def save_cell(spec: CellSpec):
                 old_names = set()
             new_names = {z.name.strip() for z in spec.zones}
             if old_names != new_names:
-                for tbl in ("npcs", "critters", "monsters", "plants"):
-                    n = db.execute(
-                        f"SELECT COUNT(*) FROM {tbl} WHERE x=? AND y=? "
-                        "AND location_in_cell IS NOT NULL", (spec.x, spec.y)
-                    ).fetchone()[0]
+                # only npcs carry x,y; the rest carry cell ("x,y")
+                pos = {"npcs": "x=? AND y=?", "plants": "cell=?",
+                       "critters": "cell=?", "monsters": "cell=?"}
+                for tbl, where in pos.items():
+                    try:
+                        params = (spec.x, spec.y) if "x=?" in where else (f"{spec.x},{spec.y}",)
+                        n = db.execute(
+                            f"SELECT COUNT(*) FROM {tbl} WHERE {where} "
+                            "AND location_in_cell IS NOT NULL", params
+                        ).fetchone()[0]
+                    except sqlite3.Error:
+                        continue  # a warning check must never block a save
                     if n:
                         warned_zones.append(
                             f"{n} {tbl[:-1] if tbl != 'monsters' else 'monster'} rows "
