@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cell Designer — AI RPG V5</title>
+<style>
+  :root{
+    --bg:#1c1a17; --panel:#262320; --panel2:#2e2a25; --ink:#e8e2d6; --dim:#9a917f;
+    --line:#3a352e; --accent:#c9a227; --accent2:#e0b93a; --danger:#c65b4a;
+    --ok:#7fb069; --radius:8px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Georgia,serif;
+       display:flex;flex-direction:column;overflow:hidden}
+  /* ---------- header ---------- */
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 16px;
+         background:var(--panel);border-bottom:1px solid var(--line);z-index:5}
+  header h1{font-size:18px;margin:0;color:var(--accent);letter-spacing:.06em;white-space:nowrap}
+  header .sub{color:var(--dim);font-size:13px;white-space:nowrap}
+  header .spacer{flex:1}
+  .toolbar{display:flex;flex-direction:row;gap:8px;align-items:center;flex-wrap:nowrap;flex-shrink:0}
+  .toolbar select{width:180px}
+  button{font:14px Georgia,serif;background:#171512;color:var(--ink);
+         border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+  button:hover{border-color:var(--accent);color:var(--accent2)}
+  button.primary{background:#4a3f14;border-color:var(--accent);color:var(--accent2);font-weight:bold}
+  button.primary:hover{background:#5c4e1a}
+  button.danger:hover{border-color:var(--danger);color:#e88a7a}
+  button:disabled{opacity:.45;cursor:default}
+  input,select,textarea{font:14px Georgia,serif;background:#171512;color:var(--ink);
+         border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  .coordbox{display:flex;gap:6px;align-items:center}
+  .coordbox input{width:92px}
+  /* ---------- layout ---------- */
+  main{flex:1;display:flex;min-height:0}
+  #mapcol{flex:1;display:flex;flex-direction:column;min-width:320px;position:relative}
+  #mapwrap{flex:1;position:relative;overflow:hidden;background:#141210;cursor:grab}
+  #mapwrap.dragging{cursor:grabbing}
+  #mapwrap svg{position:absolute;left:0;top:0;display:block;overflow:visible}
+  #mapwrap svg text{user-select:none;pointer-events:none}
+  .cellrect{stroke:#141210;stroke-width:1;cursor:pointer}
+  .cellrect:hover{stroke:var(--accent2);stroke-width:2}
+  .cellrect.dimmed{opacity:.22}
+  .cellrect.sel{stroke:var(--accent2);stroke-width:3}
+  #maphud{position:absolute;left:12px;bottom:12px;background:rgba(20,18,15,.88);
+          border:1px solid var(--line);border-radius:6px;padding:6px 10px;
+          font-size:13px;color:var(--dim);pointer-events:none;z-index:3}
+  #maphud b{color:var(--ink)}
+  #zoomctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:3}
+  #zoomctl button{width:36px;height:36px;padding:0;font-size:18px;line-height:1}
+  #legend{padding:10px 14px;border-top:1px solid var(--line);background:var(--panel);
+          display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;max-height:118px;overflow:auto}
+  #legend .li{display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+  #legend .sw{width:14px;height:14px;border-radius:3px;border:1px solid #0008}
+  #legend .li.off{opacity:.4;text-decoration:line-through}
+  /* ---------- editor ---------- */
+  #editor{width:440px;min-width:340px;background:var(--panel);border-left:1px solid var(--line);
+          overflow-y:auto;padding:16px;z-index:2}
+  #editor h2{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
+             margin:20px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+  #editor h2:first-child{margin-top:0}
+  .empty{color:var(--dim);font-style:italic;padding:20px 4px}
+  label{display:block;font-size:13px;color:var(--dim);margin:12px 0 4px}
+  label:first-of-type{margin-top:0}
+  input[type=text],select,textarea{width:100%}
+  textarea{resize:vertical;min-height:56px}
+  .row2{display:flex;gap:10px}.row2>*{flex:1}
+  .hint{font-size:12.5px;color:var(--dim);margin-top:4px}
+  .coords{font-size:20px;color:var(--accent2);letter-spacing:.04em}
+  .coords small{color:var(--dim);font-size:13px;letter-spacing:0}
+  .zone{border:1px solid var(--line);border-radius:var(--radius);padding:10px;margin-bottom:10px;background:var(--panel2)}
+  .zone .ztop{display:flex;gap:8px;align-items:center}
+  .zone .zname{flex:1;font-weight:bold}
+  .zone .entrytag{font-size:11px;color:var(--accent2);border:1px solid var(--accent);
+                  border-radius:10px;padding:1px 8px;white-space:nowrap}
+  .zone textarea{min-height:44px;margin-top:8px}
+  .zone .zbtns{display:flex;gap:6px;margin-top:8px}
+  .zone .zbtns button{padding:4px 9px;font-size:12.5px}
+  .edge{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13.5px}
+  .edge .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .edge .seg button{border:none;border-radius:0;padding:5px 10px;background:#171512}
+  .edge .seg button.on{background:#4a3f14;color:var(--accent2)}
+  .edge .seg button.on.blocked{background:#4a1f16;color:#e88a7a}
+  .events{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:6px}
+  .events label{display:flex;gap:7px;align-items:flex-start;margin:0;font-size:13.5px;color:var(--ink);cursor:pointer}
+  .events input{width:auto;margin-top:3px}
+  .actions{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+  .actions .primary{flex:1}
+  #status{margin-top:12px;font-size:13.5px;min-height:20px}
+  #status.ok{color:var(--ok)} #status.err{color:#e88a7a}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+         background:#2e2a25;border:1px solid var(--accent);color:var(--ink);
+         padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;
+         transition:.25s;z-index:20;max-width:80vw;text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast.warn{border-color:var(--danger)}
+  @media (max-width:860px){ #editor{width:100%;min-width:0} main{flex-direction:column}
+    #mapcol{min-height:46vh} }
+</style>
+</head>
+<body>
+<header>
+  <h1>🗺️ Cell Designer</h1>
+  <span class="sub">AI RPG V5 · click a cell to edit · drag to pan · wheel to zoom</span>
+  <div class="spacer"></div>
+  <div class="toolbar">
+    <div class="coordbox">
+      <input id="goto" type="text" placeholder="x,y" title="Jump to cell, e.g. 3,-7">
+      <button id="gotoBtn">Go</button>
+    </div>
+    <select id="filterRegion" title="Dim cells outside this region"><option value="">All regions</option></select>
+    <select id="filterType" title="Dim cells that are not this type"><option value="">All types</option></select>
+    <button id="resetView">Fit map</button>
+  </div>
+</header>
+
+<main>
+  <section id="mapcol">
+    <div id="mapwrap" title="Drag to pan · scroll to zoom · double-click to zoom in">
+      <div id="zoomctl">
+        <button id="zin" title="Zoom in">+</button>
+        <button id="zout" title="Zoom out">−</button>
+        <button id="zfit" title="Fit whole map">⤢</button>
+      </div>
+      <div id="maphud">Loading map…</div>
+    </div>
+    <div id="legend"></div>
+  </section>
+
+  <aside id="editor">
+    <div id="editorBody"><p class="empty">Click any cell on the map to design it.<br><br>
+      Flat cells (no zones) are fine — most of the world is flat ground.
+      Zones are for settlements, landmarks and quest sites.</p></div>
+  </aside>
+</main>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const X0=-22, YTOP=22, CELL=34, W=45*CELL, H=45*CELL;
+const px = x => (x - X0) * CELL;
+const py = y => (YTOP - y) * CELL;
+
+const CELL_TYPES = [
+  ["Village","small farming community: homes, fields, pens; side quests, stray pets"],
+  ["City","region's largest settlement: walls, districts, markets, wealth and poverty"],
+  ["Trading Post","routes meet: stalls, storehouses, an inn; news travels with wagons"],
+  ["Bandit Camp","hidden fortified camp of outlaws: palisade, tents, hoarded goods"],
+  ["Wilderness","untamed frontier: rough, dangerous; monsters may appear"],
+  ["Dungeon","underground halls: traps, guardians, a boss, enchanted loot stash"],
+  ["Landmark","one prominent feature visible from afar; hidden loot or quest tied to it"],
+  ["Monster Den","creature's territory: den, lair, burrow; the beast defends it"],
+  ["Shrine","small sacred site: altars, offerings, a quiet weight in the air"],
+  ["Wizard's Tower","mage's home and workshop: tomes, reagents; spells or tomes to learn"],
+  ["Portal","a magical gateway: arch, veil, or rune-stone onto somewhere else"],
+  ["Rich Harvest","unusual bounty: lush growth, plentiful game, harvestable everywhere"],
+  ["Mine","earth opened up: shafts and tunnels for ore or worse; something wakes"],
+  ["Bridge","spanning an obstacle: crossing, chokepoint, often a toll"],
+  ["Guard Post","military presence: soldiers, a gate, a watchtower; outsiders watched"],
+  ["Witch Hut","weathered hut and grounds: strange garden, potions, quests"],
+  ["Bug Nest","giant insect colony: hive, swarm, or burrow network; the sting"],
+  ["Old Battlefield","broken weapons, rusted armor, bones; old weapons may be hidden"],
+  ["Fortress","major stronghold: siege-built walls, garrison, a lootable vault"],
+  ["Island","land ringed by water: own ecology, own people, own secrets"],
+  ["Caravan","a caravan set down: exotic goods, magical animals; trade and talk"],
+  ["market","legacy type in the DB — prefer Village / Trading Post"],
+  ["residential","legacy type in the DB — prefer Village / City"],
+  ["quest","legacy type in the DB — use a specific type + events"],
+  ["monsters","legacy type in the DB — prefer Monster Den / Wilderness"],
+  ["crossroads","legacy type in the DB — prefer Bridge / Guard Post"],
+  ["water","legacy type in the DB — prefer Bridge / Island"],
+  ["ruins","legacy type in the DB — prefer Landmark / Old Battlefield"],
+  ["sacred","legacy type in the DB — prefer Shrine"],
+];
+const COLORS = {
+  Village:"#a8bf8f", City:"#d9b382", "Trading Post":"#e0c07a", "Bandit Camp":"#b58ea8",
+  Wilderness:"#7fa06a", Dungeon:"#8d99ae", Landmark:"#cbb7dd", "Monster Den":"#b3542f",
+  Shrine:"#cbb7dd", "Wizard's Tower":"#7d9ec4", Portal:"#9d7bd8", "Rich Harvest":"#c9d65a",
+  Mine:"#8a8578", Bridge:"#8fb8c9", "Guard Post":"#c9a227", "Witch Hut":"#6fae8a",
+  "Bug Nest":"#d08a3a", "Old Battlefield":"#9a8f7a", Fortress:"#6b6f7a", Island:"#5aa8c9",
+  Caravan:"#e0a1a1", market:"#d9b382", residential:"#c9c2a6", quest:"#e0a1a1",
+  monsters:"#b58ea8", crossroads:"#d6c690", water:"#8fb8c9", ruins:"#b0aca3", sacred:"#cbb7dd",
+};
+const TERRAIN_PRESETS = {
+  "Plains / grassland":["rolling grass fields, worn cart tracks","tall prairie grass to the shoulder, low hills","open meadow, wildflowers, weathered fence rails","grassy hillside, scattered boulders"],
+  "Forest":["dense oak woodland, leaf mold underfoot","pine forest, resin and needle duff","mixed woods with a clear creek run","copse of young trees, ferns at the edges"],
+  "Wetland":["reed-choked marsh edges, peat and standing water","slow oxbow of the creek, mudbanks","spongy ground, alder and willow","tidal mudflat, brackish pools"],
+  "Hills":["rocky ridge, wind-scoured stone","grassy knolls, dry-stone walls","quarry scars and scree slopes","plateau edge, sheer drop to the valley"],
+  "Mountains":["stone scree below a cliff face","snow-dusted pass between crags","glacial moraine, tarn water","sheer basalt walls, goat paths"],
+  "Desert":["red sand, wind-rippled","dry wash between stone mesas","salt flat crust, bleached bones","scattered dunes over hardpan"],
+  "Water":["riverbank, grassy shore","wide shallow reach, ford stones","lake shore, sandy bottom","old causeway across the water"],
+  "Settlement ground":["cobbles and low stone houses","packed-dirt streets, market stalls","farmsteads around a well-green","mill town by the creek, cart stop"],
+  "Underground":["tunnel mouth in a rocky face","collapsed mine gallery, timber props","damp caves, dripstone","cut stone passages, old mortar"],
+  "Ruined ground":["weathered cellar stones in a meadow","ruined watchtower on a low rise","toppled columns, foundation stones","burnt timbers and roofless walls"],
+};
+const ZONE_IDEAS = ["Market Square","Town Green","Main Street","Inn Yard","Tavern","Smithy","Storehouse","Docks","Ferry Steps","Harbor Lane","Farm Fields","Animal Pens","Windmill","Well Green","Mill House","Town Wall Gate","Barracks","Watchtower","Shrine Nook","Graveyard","Tavern Cellar","Back Alleys","Tannery Row","Cider Press Yard","Main Hall","Guardroom","Vault Stair","Prison Cells","Armory","Great Tree","Broken Spire","Rune Stone","Standing Arch","Hut Porch","Herb Garden","Drying Yard","Cauldron Patch","Nest Entrance","Hive Throat","Burrow Warren","Old Entrenchment","Shattered Standard","Battlefield Deadfall","Toll House","Checkpoint","Palisade Gate","Campfire Circle","Lair Mouth","Bone Pit","Hoard Shelf","Treasure Vault","Entry Gallery","Miners' Walk","Ore Lift","Flooded Shaft","River Crossing","Rope Bridge","Stone Span","Far Bank","Boiling Springs","Sulphur Pools","Stream Crossing","Boulder Edge","Sapling Hollow","Old Oak Glade","Waystone Circle","Offering Alcove","Pilgrim's Rest"];
+const EVENTS = ["quest-giver (someone here offers a quest)","boss encounter (a powerful enemy; rare loot on defeat)","hidden loot or secret tied to the cell","rare item find (weapons or gear here)","shoptalk: a merchant or caravan with stock","traveler rumor (news that points elsewhere)","hazard (trap, quicksand, cold, predators)","tameable critter (pet or mount here)","harvest site (notable plants or materials)"];
+
+let meta = {regions:[]}, cells = new Map(), selected = null, view = {k:1, tx:0, ty:0};
+let hiddenTypes = new Set();
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function toast(msg, warn=false){
+  const t = $("toast"); t.textContent = msg; t.className = "show" + (warn ? " warn" : "");
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = "", 3200);
+}
+function setStatus(msg, cls=""){ const s = $("status"); if(!s) return; s.textContent = msg; s.className = cls; }
+
+/* ---------------- map ---------------- */
+function renderMap(){
+  const wrap = $("mapwrap");
+  let svg = `<svg id="worldmap" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<rect x="-2000" y="-2000" width="4000" height="4000" fill="#141210" data-bg="1"/>`;
+  svg += `<rect x="0" y="0" width="${W}" height="${H}" fill="#1a1713"/>`;
+  for(const c of cells.values()){
+    const fill = COLORS[c.cell_type] || "#38352f";
+    const dim = hiddenTypes.has(c.cell_type) || (filterRegion() && c.region !== filterRegion())
+              || (filterType() && c.cell_type !== filterType());
+    svg += `<rect class="cellrect${dim ? " dimmed" : ""}${selected && selected.x===c.x && selected.y===c.y ? " sel" : ""}"
+      x="${px(c.x)}" y="${py(c.y)}" width="${CELL-1}" height="${CELL-1}" fill="${fill}"
+      data-x="${c.x}" data-y="${c.y}" data-bg="0"><title>${esc(c.x)},${esc(c.y)} — ${esc(c.cell_type || "unplanned")}${c.terrain ? " · " + esc(c.terrain) : ""}</title></rect>`;
+  }
+  for(const xv of [-8, 7]) svg += `<line x1="${px(xv)+CELL}" y1="0" x2="${px(xv)+CELL}" y2="${H}" stroke="#e8e2d6" stroke-width="3" opacity="0.45"/>`;
+  for(const yv of [8, -8]) svg += `<line x1="0" y1="${py(yv)+CELL}" x2="${W}" y2="${py(yv)+CELL}" stroke="#e8e2d6" stroke-width="3" opacity="0.45"/>`;
+  svg += `</svg>`;
+  wrap.querySelectorAll("svg").forEach(n => n.remove());
+  wrap.insertAdjacentHTML("afterbegin", svg);
+  applyView();
+  bindPan();
+  renderLegend();
+}
+function filterRegion(){ return $("filterRegion").value; }
+function filterType(){ return $("filterType").value; }
+function applyView(){
+  const svg = document.querySelector("#mapwrap svg"); if(!svg) return;
+  svg.setAttribute("width", Math.round(W * view.k));
+  svg.setAttribute("height", Math.round(H * view.k));
+  svg.style.transform = `translate(${view.tx}px, ${view.ty}px)`;
+}
+function fitMap(){
+  const r = $("mapwrap").getBoundingClientRect();
+  view.k = Math.min(r.width / W, r.height / H) * 0.98;
+  view.tx = (r.width - W * view.k) / 2; view.ty = (r.height - H * view.k) / 2;
+  applyView();
+}
+function zoomAt(cx, cy, factor){
+  const r = $("mapwrap").getBoundingClientRect();
+  const mx = cx - r.left, my = cy - r.top;
+  const k2 = Math.min(8, Math.max(0.15, view.k * factor));
+  view.tx = mx - (mx - view.tx) * (k2 / view.k);
+  view.ty = my - (my - view.ty) * (k2 / view.k);
+  view.k = k2; applyView();
+}
+function bindPan(){
+  const wrap = $("mapwrap"), svg = wrap.querySelector("svg");
+  let drag = null;
+  svg.addEventListener("pointerdown", e => {
+    drag = {x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty, moved: false};
+    svg.setPointerCapture(e.pointerId);
+  });
+  svg.addEventListener("pointermove", e => {
+    if(drag){
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if(Math.abs(dx) + Math.abs(dy) > 4){ drag.moved = true; wrap.classList.add("dragging"); }
+      if(drag.moved){ view.tx = drag.tx + dx; view.ty = drag.ty + dy; applyView(); }
+    }
+    // hover readout
+    const r = e.target.closest?.(".cellrect");
+    if(r) $("maphud").innerHTML = `<b>${r.dataset.x}, ${r.dataset.y}</b> · ${esc(cells.get(r.dataset.x+","+r.dataset.y)?.cell_type || "unplanned")}`;
+    else $("maphud").textContent = "45 × 45 world · drag to pan · scroll to zoom";
+  });
+  svg.addEventListener("pointerup", e => {
+    const wasDrag = drag?.moved;
+    drag = null; wrap.classList.remove("dragging");
+    if(wasDrag) return;
+    const r = e.target.closest?.(".cellrect");
+    if(r) selectCell(+r.dataset.x, +r.dataset.y);
+  });
+  svg.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.18 : 1/1.18); }, {passive:false});
+  svg.addEventListener("dblclick", e => zoomAt(e.clientX, e.clientY, 1.6));
+}
+function renderLegend(){
+  const counts = {};
+  for(const c of cells.values()) counts[c.cell_type || "(unplanned)"] = (counts[c.cell_type || "(unplanned)"] || 0) + 1;
+  const types = [...new Set([...Object.keys(COLORS), ...Object.keys(counts)])].sort();
+  $("legend").innerHTML = types.map(t =>
+    `<span class="li${hiddenTypes.has(t) ? " off" : ""}" data-type="${esc(t)}" title="Click to hide/show ${esc(t)}">
+       <span class="sw" style="background:${COLORS[t] || "#555"}"></span>${esc(t)} <span style="color:var(--dim)">${counts[t] || 0}</span></span>`
+  ).join("");
+  $("legend").querySelectorAll(".li").forEach(el => el.onclick = () => {
+    const t = el.dataset.type;
+    hiddenTypes.has(t) ? hiddenTypes.delete(t) : hiddenTypes.add(t);
+    renderMap();
+  });
+}
+function centerOn(x, y){
+  const r = $("mapwrap").getBoundingClientRect();
+  view.k = Math.max(view.k, 1.2);
+  view.tx = r.width/2 - (px(x) + CELL/2) * view.k;
+  view.ty = r.height/2 - (py(y) + CELL/2) * view.k;
+  applyView();
+}
+
+/* ---------------- editor ---------------- */
+function parseLayout(layout){
+  // returns {zones:[names], entry, edges, blocked} from a mermaid layout
+  const zones = [], entry = {name:null}, edges = [], blocked = [];
+  if(!layout) return {zones, entry:null, edges, blocked};
+  const nodeRe = /([A-Z])\[([^\]]+)\]/g; const seen = new Set();
+  let m; while((m = nodeRe.exec(layout))){ if(!seen.has(m[2])){ seen.add(m[2]); zones.push(m[2]); } }
+  const em = layout.match(/player enters --> ([A-Z])\[([^\]]+)\]/);
+  if(em) entry.name = em[2];
+  const edgeRe = /([A-Z])\[([^\]]+)\]\s*(-X->|-->)\s*([A-Z])\[([^\]]+)\]/g;
+  while((m = edgeRe.exec(layout))){
+    (m[3] === "-X->" ? blocked : edges).push([m[2], m[5]]);
+  }
+  return {zones, entry: entry.name, edges, blocked};
+}
+function selectCell(x, y){
+  selected = {x, y};
+  document.querySelectorAll(".cellrect").forEach(r => r.classList.toggle("sel", +r.dataset.x === x && +r.dataset.y === y));
+  const c = cells.get(x + "," + y) || {x, y, region: meta.regions[0] || "", terrain:"", cell_type:"", layout:null, zone_descriptions:null};
+  let zd = {};
+  try{ zd = c.zone_descriptions ? JSON.parse(c.zone_descriptions) : {}; }catch(e){}
+  const parsed = parseLayout(c.layout);
+  const zones = parsed.zones.map(n => ({name:n, description: zd[n] || ""}));
+  const state = {x, y, region: c.region || "", terrain: c.terrain || "", cell_type: c.cell_type || "",
+                 zones, entry: parsed.entry, edges: parsed.edges, blocked: parsed.blocked,
+                 events: [], notes: ""};
+  renderEditor(state);
+}
+function renderEditor(s){
+  const b = $("editorBody");
+  const regionOpts = meta.regions.map(r => `<option ${r === s.region ? "selected" : ""}>${esc(r)}</option>`).join("");
+  const typeOpts = `<option value="">— unplanned —</option>` + CELL_TYPES.map(([n,d]) =>
+    `<option value="${esc(n)}" ${n === s.cell_type ? "selected" : ""}>${esc(n)}</option>`).join("");
+  const presetOpts = Object.entries(TERRAIN_PRESETS).map(([g, lines]) =>
+    `<optgroup label="${esc(g)}">${lines.map(l => `<option>${esc(l)}</option>`).join("")}</optgroup>`).join("");
+  const zoneHtml = s.zones.map((z, i) => `
+    <div class="zone" data-zi="${i}">
+      <div class="ztop">
+        <span class="zname">${i+1}. <input type="text" class="zname-in" value="${esc(z.name)}" placeholder="Zone name" style="flex:1"></span>
+        ${s.entry === z.name ? `<span class="entrytag">ENTRY</span>` : ""}
+      </div>
+      <textarea class="zdesc" placeholder="One-sentence environment — ground, structures, light…">${esc(z.description)}</textarea>
+      <div class="zbtns">
+        <button data-act="entry" ${s.entry === z.name ? "disabled" : ""}>Set as entry</button>
+        <button data-act="suggest">Suggest name</button>
+        <button data-act="remove" class="danger">Remove</button>
+      </div>
+    </div>`).join("");
+  const edgeHtml = [];
+  for(let i=0;i<s.zones.length;i++) for(let j=i+1;j<s.zones.length;j++){
+    const a=s.zones[i].name, bb=s.zones[j].name;
+    const kind = s.blocked.some(p => (p[0]===a&&p[1]===bb)||(p[0]===bb&&p[1]===a)) ? "blocked"
+               : s.edges.some(p => (p[0]===a&&p[1]===bb)||(p[0]===bb&&p[1]===a)) ? "walkable" : "none";
+    edgeHtml.push(`<div class="edge" data-a="${i}" data-b="${j}">
+      <span>${esc(a)} ↔ ${esc(bb)}</span>
+      <span class="seg">
+        <button data-k="none" class="${kind==="none"?"on":""}">—</button>
+        <button data-k="walkable" class="${kind==="walkable"?"on":""}">walkable</button>
+        <button data-k="blocked" class="${kind==="blocked"?"on blocked":""}">blocked</button>
+      </span></div>`);
+  }
+  b.innerHTML = `
+    <h2>Cell <span class="coords">(${s.x}, ${s.y}) <small>· ${esc(s.region || "no region")}</small></span></h2>
+    <label>Region</label><select id="f-region">${regionOpts}</select>
+    <label>Cell type <span style="color:var(--dim)">(drives what the cell promises)</span></label>
+    <select id="f-type">${typeOpts}</select>
+    <label>Terrain <span style="color:var(--dim)">(the ground itself — no mood, no weather)</span></label>
+    <input id="f-terrain" type="text" list="terrainPresets" value="${esc(s.terrain)}" placeholder="e.g. rolling grass fields, worn cart tracks">
+    <datalist id="terrainPresets">${presetOpts}</datalist>
+    <p class="hint">Pick a preset, type your own, or leave blank for unplanned ground.</p>
+
+    <h2>Zones <span style="text-transform:none;letter-spacing:0">(0–3 · flat cells are valid)</span></h2>
+    <div id="zones">${zoneHtml || '<p class="hint">No zones — a flat cell. The player simply stands in the cell.</p>'}</div>
+    <button id="addZone" ${s.zones.length >= 3 ? "disabled" : ""}>+ Add zone</button>
+    ${edgeHtml.length ? `<h2>Zone connections</h2>${edgeHtml.join("")}` : ""}
+
+    <h2>Events &amp; hooks</h2>
+    <div class="events">${EVENTS.map((e,i) => `<label><input type="checkbox" class="ev" value="${i}"> ${esc(e)}</label>`).join("")}</div>
+
+    <h2>Notes</h2>
+    <textarea id="f-notes" placeholder="Neighbor coherence, roads, rivers, anything for the implementer…">${esc(s.notes)}</textarea>
+    <label>Spec file name <span style="color:var(--dim)">(optional — defaults to cell_${s.x}_${s.y})</span></label>
+    <input id="f-designname" type="text" placeholder="cell_${s.x}_${s.y}">
+
+    <div class="actions">
+      <button class="primary" id="saveBtn">Save cell</button>
+      <button id="clearBtn" class="danger">Clear cell</button>
+      <button id="deselectBtn">Close</button>
+    </div>
+    <div id="status"></div>`;
+
+  // wire zone controls
+  b.querySelectorAll(".zone").forEach(el => {
+    const i = +el.dataset.zi;
+    el.querySelector(".zname-in").addEventListener("input", e => { s.zones[i].name = e.target.value; refreshEdges(s); });
+    el.querySelector(".zdesc").addEventListener("input", e => { s.zones[i].description = e.target.value; });
+    el.querySelectorAll("[data-act]").forEach(btn => btn.onclick = () => {
+      const act = btn.dataset.act;
+      if(act === "entry"){ s.entry = s.zones[i].name; renderEditor(s); }
+      if(act === "remove"){ s.zones.splice(i, 1); if(s.entry === s.zones[i]?.name) s.entry = null;
+        s.edges = s.edges.filter(p => s.zones.some(z => z.name === p[0]) && s.zones.some(z => z.name === p[1]));
+        s.blocked = s.blocked.filter(p => s.zones.some(z => z.name === p[0]) && s.zones.some(z => z.name === p[1]));
+        renderEditor(s); }
+      if(act === "suggest"){
+        const used = new Set(s.zones.map(z => z.name));
+        const cand = ZONE_IDEAS.find(z => !used.has(z)) || ("Zone " + (s.zones.length + 1));
+        s.zones[i].name = cand; renderEditor(s);
+      }
+    });
+  });
+  $("addZone").onclick = () => {
+    const used = new Set(s.zones.map(z => z.name));
+    const name = ZONE_IDEAS.find(z => !used.has(z)) || ("Zone " + (s.zones.length + 1));
+    s.zones.push({name, description: ""});
+    if(!s.entry) s.entry = s.zones[0].name;
+    renderEditor(s);
+  };
+  b.querySelectorAll(".edge .seg button").forEach(btn => btn.onclick = () => {
+    const edge = btn.closest(".edge"); const i = +edge.dataset.a, j = +edge.dataset.b;
+    const a = s.zones[i].name, bb = s.zones[j].name, k = btn.dataset.k;
+    s.edges = s.edges.filter(p => !( (p[0]===a&&p[1]===bb)||(p[0]===bb&&p[1]===a) ));
+    s.blocked = s.blocked.filter(p => !( (p[0]===a&&p[1]===bb)||(p[0]===bb&&p[1]===a) ));
+    if(k === "walkable") s.edges.push([a, bb]);
+    if(k === "blocked") s.blocked.push([a, bb]);
+    renderEditor(s);
+  });
+  $("saveBtn").onclick = () => saveCell(s);
+  $("clearBtn").onclick = () => clearCell(s);
+  $("deselectBtn").onclick = () => { selected = null; renderMap();
+    $("editorBody").innerHTML = '<p class="empty">Click any cell on the map to design it.</p>'; };
+  window._editorState = s;
+}
+function refreshEdges(s){ /* edges rebuild on next render; keep names in sync */ }
+async function saveCell(s){
+  const payload = {
+    x: s.x, y: s.y,
+    region: $("f-region").value,
+    terrain: $("f-terrain").value.trim(),
+    cell_type: $("f-type").value,
+    zones: s.zones.map(z => ({name: z.name.trim(), description: z.description.trim()})),
+    edges: s.edges, blocked: s.blocked,
+    entry: s.entry || null,
+    events: [...document.querySelectorAll(".ev:checked")].map(el => EVENTS[+el.value]),
+    notes: $("f-notes").value,
+    design_name: $("f-designname").value.trim(),
+  };
+  setStatus("Saving…");
+  try{
+    const r = await fetch("/api/cell", {method:"POST", headers:{"Content-Type":"application/json"},
+                                        body: JSON.stringify(payload)});
+    const data = await r.json();
+    if(!r.ok) throw new Error(data.detail || "Save failed");
+    cells.set(s.x + "," + s.y, data.cell);
+    renderMap();
+    setStatus(`Saved ${s.x},${s.y} → ${data.spec}` + (data.warnings?.length ? ` · ⚠ ${data.warnings.join("; ")}` : ""), "ok");
+    toast(`Cell ${s.x},${s.y} saved`, !!data.warnings?.length);
+  }catch(e){ setStatus("Error: " + e.message, "err"); toast("Save failed: " + e.message, true); }
+}
+async function clearCell(s){
+  if(!confirm(`Clear cell ${s.x},${s.y}? Terrain, type and zones are removed (region kept).`)) return;
+  try{
+    const r = await fetch(`/api/cell/${s.x}/${s.y}`, {method:"DELETE"});
+    const data = await r.json();
+    if(!r.ok) throw new Error(data.detail || "Clear failed");
+    cells.set(s.x + "," + s.y, data.cell);
+    renderMap(); selectCell(s.x, s.y);
+    toast(`Cell ${s.x},${s.y} cleared`);
+  }catch(e){ setStatus("Error: " + e.message, "err"); }
+}
+
+/* ---------------- boot ---------------- */
+async function boot(){
+  try{
+    meta = await (await fetch("/api/meta")).json();
+    const d = await (await fetch("/api/cells")).json();
+    cells = new Map(d.cells.map(c => [c.x + "," + c.y, c]));
+    const fr = $("filterRegion"), ft = $("filterType");
+    meta.regions.forEach(r => fr.insertAdjacentHTML("beforeend", `<option>${esc(r)}</option>`));
+    [...new Set(CELL_TYPES.map(t => t[0]))].sort().forEach(t =>
+      ft.insertAdjacentHTML("beforeend", `<option>${esc(t)}</option>`));
+    fr.onchange = renderMap; ft.onchange = renderMap;
+    renderMap();
+    $("maphud").textContent = `${cells.size} cells · drag to pan · scroll to zoom · click a cell to edit`;
+    const m = location.hash.match(/^#(-?\d+),(-?\d+)$/);
+    requestAnimationFrame(() => {
+      fitMap();
+      if(m && +m[1] >= -22 && +m[1] <= 22 && +m[2] >= -22 && +m[2] <= 22){
+        centerOn(+m[1], +m[2]); selectCell(+m[1], +m[2]);
+      }
+    });
+  }catch(e){ $("maphud").textContent = "Failed to load map: " + e.message; }
+}
+$("zin").onclick = () => zoomAt(innerWidth/2, innerHeight/2, 1.4);
+$("zout").onclick = () => zoomAt(innerWidth/2, innerHeight/2, 1/1.4);
+$("zfit").onclick = fitMap;
+$("resetView").onclick = fitMap;
+function gotoCell(){
+  const m = $("goto").value.match(/(-?\d+)\s*,\s*(-?\d+)/);
+  if(!m){ toast("Type coordinates like 3,-7", true); return; }
+  const x = +m[1], y = +m[2];
+  if(x < -22 || x > 22 || y < -22 || y > 22){ toast("Coordinates must be -22..22", true); return; }
+  centerOn(x, y); selectCell(x, y);
+}
+$("gotoBtn").onclick = gotoCell;
+$("goto").addEventListener("keydown", e => { if(e.key === "Enter") gotoCell(); });
+addEventListener("keydown", e => {
+  if(e.key === "Escape" && selected){ selected = null; renderMap();
+    $("editorBody").innerHTML = '<p class="empty">Click any cell on the map to design it.</p>'; }
+});
+addEventListener("resize", () => { if(!view.k || view.k === 1) fitMap(); });
+boot();
+</script>
+</body>
+</html>
