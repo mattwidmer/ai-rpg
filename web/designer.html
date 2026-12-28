@@ -59,6 +59,7 @@
   #legend .sw{width:14px;height:14px;border-radius:3px;border:1px solid #0008}
   #legend .li.off{opacity:.4;text-decoration:line-through}
   /* ---------- editor ---------- */
+  #sheetHandle{display:none}
   #editor{width:440px;min-width:340px;background:var(--panel);border-left:1px solid var(--line);
           overflow-y:auto;padding:16px;z-index:2}
   #editor h2{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
@@ -117,8 +118,11 @@
             max-height:66dvh;border-left:none;border-top:1px solid var(--line);
             border-radius:16px 16px 0 0;box-shadow:0 -10px 34px rgba(0,0,0,.55);z-index:10;
             padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px))}
-    #editor::before{content:"";display:block;width:42px;height:4px;border-radius:2px;
-                    background:var(--line);margin:0 auto 10px}
+    #sheetHandle{display:block;height:30px;touch-action:none;cursor:grab;
+                    position:relative}
+    #sheetHandle::after{content:"";display:block;width:42px;height:4px;border-radius:2px;
+                    background:var(--line);position:absolute;left:50%;top:8px;
+                    transform:translateX(-50%)}
     body.no-selection #editor{display:none}
   }
 </style>
@@ -153,6 +157,7 @@
   </section>
 
   <aside id="editor">
+    <div id="sheetHandle" title="Drag down to close"></div>
     <div id="editorBody"><p class="empty">Click any cell on the map to design it.<br><br>
       Flat cells (no zones) are fine — most of the world is flat ground.
       Zones are for settlements, landmarks and quest sites.</p></div>
@@ -386,10 +391,22 @@ function selectCell(x, y){
   const zones = parsed.zones.map(n => ({name:n, description: zd[n] || ""}));
   const state = {x, y, region: c.region || "", terrain: c.terrain || "", cell_type: c.cell_type || "",
                  zones, entry: parsed.entry, edges: parsed.edges, blocked: parsed.blocked,
-                 events: [], notes: ""};
+                 events: [], notes: "", design_name: ""};
   renderEditor(state);
 }
+function syncFromDOM(s){
+  // Re-renders rebuild the form from state; harvest the live field
+  // values first so region/type/terrain/notes/events survive edits.
+  const r = $("f-region");
+  if(!r) return;
+  s.region = r.value; s.cell_type = $("f-type").value;
+  s.terrain = $("f-terrain").value;
+  s.notes = $("f-notes").value;
+  s.design_name = $("f-designname").value;
+  s.events = [...document.querySelectorAll(".ev:checked")].map(el => EVENTS[+el.value]);
+}
 function renderEditor(s){
+  syncFromDOM(s);
   const b = $("editorBody");
   const regionOpts = meta.regions.map(r => `<option ${r === s.region ? "selected" : ""}>${esc(r)}</option>`).join("");
   const typeOpts = `<option value="">— unplanned —</option>` + CELL_TYPES.map(([n,d]) =>
@@ -438,12 +455,12 @@ function renderEditor(s){
     ${edgeHtml.length ? `<h2>Zone connections</h2>${edgeHtml.join("")}` : ""}
 
     <h2>Events &amp; hooks</h2>
-    <div class="events">${EVENTS.map((e,i) => `<label><input type="checkbox" class="ev" value="${i}"> ${esc(e)}</label>`).join("")}</div>
+    <div class="events">${EVENTS.map((e,i) => `<label><input type="checkbox" class="ev" value="${i}"${s.events.includes(e) ? " checked" : ""}> ${esc(e)}</label>`).join("")}</div>
 
     <h2>Notes</h2>
     <textarea id="f-notes" placeholder="Neighbor coherence, roads, rivers, anything for the implementer…">${esc(s.notes)}</textarea>
     <label>Spec file name <span style="color:var(--dim)">(optional — defaults to cell_${s.x}_${s.y})</span></label>
-    <input id="f-designname" type="text" placeholder="cell_${s.x}_${s.y}">
+    <input id="f-designname" type="text" placeholder="cell_${s.x}_${s.y}" value="${esc(s.design_name)}">
 
     <div class="actions">
       <button class="primary" id="saveBtn">Save cell</button>
@@ -551,17 +568,18 @@ async function clearCell(s){
   }catch(e){ setStatus("Error: " + e.message, "err"); }
 }
 
-/* swipe-down dismiss: grab the sheet's top strip and pull down */
+/* swipe-down dismiss: drag the sheet's handle down to close it.
+   Only the handle starts a drag, so scrolling the sheet's content
+   (which uses the same pointer events) never dismisses it. */
 (function bindSheetSwipe(){
-  const ed = $("editor");
+  const ed = $("editor"), handle = $("sheetHandle");
   let startY = 0, dy = 0, lastY = 0, lastT = 0, active = false;
-  ed.addEventListener("pointerdown", e => {
-    if(e.clientY - ed.getBoundingClientRect().top > 34) return; // only the handle strip
+  handle.addEventListener("pointerdown", e => {
     active = true; startY = lastY = e.clientY; lastT = performance.now(); dy = 0;
     ed.style.transition = "none";
-    try{ ed.setPointerCapture(e.pointerId); }catch(_){}
+    try{ handle.setPointerCapture(e.pointerId); }catch(_){}
   });
-  ed.addEventListener("pointermove", e => {
+  handle.addEventListener("pointermove", e => {
     if(!active) return;
     dy = Math.max(0, e.clientY - startY);
     ed.style.transform = `translateY(${dy}px)`;
@@ -572,11 +590,11 @@ async function clearCell(s){
     active = false;
     const v = (e.clientY - lastY) / Math.max(1, performance.now() - lastT); // px/ms
     ed.style.transition = "transform .22s ease";
-    if(dy > 90 || v > 0.45){ closeEditor(); }
+    if(dy > 80 || v > 0.45){ closeEditor(); }
     else ed.style.transform = "";  // snap back
   };
-  ed.addEventListener("pointerup", finish);
-  ed.addEventListener("pointercancel", finish);
+  handle.addEventListener("pointerup", finish);
+  handle.addEventListener("pointercancel", finish);
 })();
 
 /* ---------------- boot ---------------- */
