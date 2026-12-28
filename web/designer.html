@@ -81,9 +81,10 @@
   .zone textarea{min-height:44px;margin-top:8px}
   .zone .zbtns{display:flex;gap:6px;margin-top:8px}
   .zone .zbtns button{padding:4px 9px;font-size:12.5px}
-  .edge{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13.5px}
+  .edge{display:flex;flex-direction:column;gap:6px;margin:8px 0;font-size:13.5px}
+  .edge .edge-label{overflow-wrap:anywhere}
   .edge .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-  .edge .seg button{border:none;border-radius:0;padding:5px 10px;background:#171512}
+  .edge .seg button{flex:1;border:none;border-radius:0;padding:8px 6px;background:#171512;min-height:40px}
   .edge .seg button.on{background:#4a3f14;color:var(--accent2)}
   .edge .seg button.on.blocked{background:#4a1f16;color:#e88a7a}
   .events{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:6px}
@@ -410,9 +411,9 @@ function renderEditor(s){
     const kind = s.blocked.some(p => (p[0]===a&&p[1]===bb)||(p[0]===bb&&p[1]===a)) ? "blocked"
                : s.edges.some(p => (p[0]===a&&p[1]===bb)||(p[0]===bb&&p[1]===a)) ? "walkable" : "none";
     edgeHtml.push(`<div class="edge" data-a="${i}" data-b="${j}">
-      <span>${esc(a)} ↔ ${esc(bb)}</span>
+      <span class="edge-label">${esc(a)} ↔ ${esc(bb)}</span>
       <span class="seg">
-        <button data-k="none" class="${kind==="none"?"on":""}">—</button>
+        <button data-k="none" class="${kind==="none"?"on":""}" title="No connection">none</button>
         <button data-k="walkable" class="${kind==="walkable"?"on":""}">walkable</button>
         <button data-k="blocked" class="${kind==="blocked"?"on blocked":""}">blocked</button>
       </span></div>`);
