@@ -279,15 +279,17 @@ function zoomAt(cx, cy, factor){
 function bindPan(){
   const wrap = $("mapwrap"), svg = wrap.querySelector("svg");
   const pointers = new Map();   // pointerId -> {x, y} (touch + mouse)
-  let drag = null, pinch = null;
+  let drag = null, pinch = null, pinched = false;
   svg.addEventListener("pointerdown", e => {
-    svg.setPointerCapture(e.pointerId);
+    try{ svg.setPointerCapture(e.pointerId); }catch(_){}
     pointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
     if(pointers.size === 2){
+      pinched = true;
       const [a, b] = [...pointers.values()];
       pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), midX: (a.x + b.x) / 2, midY: (a.y + b.y) / 2};
       drag = null; wrap.classList.remove("dragging");
     } else if(pointers.size === 1){
+      pinched = false;
       drag = {x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty, moved: false};
     }
   });
@@ -319,7 +321,7 @@ function bindPan(){
     if(pointers.size < 2) pinch = null;
     if(pointers.size === 0){
       drag = null; wrap.classList.remove("dragging");
-      if(!wasDrag){  // a tap, not a drag/pinch — select the cell
+      if(!wasDrag && !pinched){  // a tap, not a drag/pinch — select the cell
         const r = e.target.closest?.(".cellrect");
         if(r) selectCell(+r.dataset.x, +r.dataset.y);
       }
@@ -448,12 +450,21 @@ function renderEditor(s){
   // wire zone controls
   b.querySelectorAll(".zone").forEach(el => {
     const i = +el.dataset.zi;
-    el.querySelector(".zname-in").addEventListener("input", e => { s.zones[i].name = e.target.value; refreshEdges(s); });
+    el.querySelector(".zname-in").addEventListener("input", e => {
+      const oldName = s.zones[i].name, newName = e.target.value;
+      if(oldName !== newName){
+        const fix = p => p.map(n => n === oldName ? newName : n);
+        s.edges = s.edges.map(fix); s.blocked = s.blocked.map(fix);
+        if(s.entry === oldName) s.entry = newName;
+      }
+      s.zones[i].name = newName;
+    });
     el.querySelector(".zdesc").addEventListener("input", e => { s.zones[i].description = e.target.value; });
     el.querySelectorAll("[data-act]").forEach(btn => btn.onclick = () => {
       const act = btn.dataset.act;
       if(act === "entry"){ s.entry = s.zones[i].name; renderEditor(s); }
-      if(act === "remove"){ s.zones.splice(i, 1); if(s.entry === s.zones[i]?.name) s.entry = null;
+      if(act === "remove"){ const removed = s.zones[i].name; s.zones.splice(i, 1);
+        if(s.entry === removed) s.entry = s.zones[0]?.name || null;
         s.edges = s.edges.filter(p => s.zones.some(z => z.name === p[0]) && s.zones.some(z => z.name === p[1]));
         s.blocked = s.blocked.filter(p => s.zones.some(z => z.name === p[0]) && s.zones.some(z => z.name === p[1]));
         renderEditor(s); }
@@ -482,11 +493,16 @@ function renderEditor(s){
   });
   $("saveBtn").onclick = () => saveCell(s);
   $("clearBtn").onclick = () => clearCell(s);
-  $("deselectBtn").onclick = () => { document.body.classList.add('no-selection'); selected = null; renderMap();
-    $("editorBody").innerHTML = '<p class="empty">Click any cell on the map to design it.</p>'; };
+  $("deselectBtn").onclick = closeEditor;
   window._editorState = s;
 }
-function refreshEdges(s){ /* edges rebuild on next render; keep names in sync */ }
+function closeEditor(){
+  document.body.classList.add('no-selection');
+  selected = null;
+  $("editor").style.transform = "";
+  renderMap();
+  $("editorBody").innerHTML = '<p class="empty">Click any cell on the map to design it.</p>';
+}
 async function saveCell(s){
   const payload = {
     x: s.x, y: s.y,
@@ -524,6 +540,34 @@ async function clearCell(s){
   }catch(e){ setStatus("Error: " + e.message, "err"); }
 }
 
+/* swipe-down dismiss: grab the sheet's top strip and pull down */
+(function bindSheetSwipe(){
+  const ed = $("editor");
+  let startY = 0, dy = 0, lastY = 0, lastT = 0, active = false;
+  ed.addEventListener("pointerdown", e => {
+    if(e.clientY - ed.getBoundingClientRect().top > 34) return; // only the handle strip
+    active = true; startY = lastY = e.clientY; lastT = performance.now(); dy = 0;
+    ed.style.transition = "none";
+    try{ ed.setPointerCapture(e.pointerId); }catch(_){}
+  });
+  ed.addEventListener("pointermove", e => {
+    if(!active) return;
+    dy = Math.max(0, e.clientY - startY);
+    ed.style.transform = `translateY(${dy}px)`;
+    lastY = e.clientY; lastT = performance.now();
+  });
+  const finish = e => {
+    if(!active) return;
+    active = false;
+    const v = (e.clientY - lastY) / Math.max(1, performance.now() - lastT); // px/ms
+    ed.style.transition = "transform .22s ease";
+    if(dy > 90 || v > 0.45){ closeEditor(); }
+    else ed.style.transform = "";  // snap back
+  };
+  ed.addEventListener("pointerup", finish);
+  ed.addEventListener("pointercancel", finish);
+})();
+
 /* ---------------- boot ---------------- */
 async function boot(){
   try{
@@ -560,8 +604,7 @@ function gotoCell(){
 $("gotoBtn").onclick = gotoCell;
 $("goto").addEventListener("keydown", e => { if(e.key === "Enter") gotoCell(); });
 addEventListener("keydown", e => {
-  if(e.key === "Escape" && selected){ document.body.classList.add('no-selection'); selected = null; renderMap();
-    $("editorBody").innerHTML = '<p class="empty">Click any cell on the map to design it.</p>'; }
+  if(e.key === "Escape" && selected) closeEditor();
 });
 addEventListener("resize", () => { if(!view.k || view.k === 1) fitMap(); });
 boot();
