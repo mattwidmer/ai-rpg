@@ -73,6 +73,10 @@ def used_names():
     for d in (HERE / "bins").iterdir():
         if d.is_dir():
             taken.update(entry_name(e).lower() for e in load_bin(d.name)["names"])
+            pruned = d / "pruned.json"
+            if pruned.exists():
+                taken.update(e["name"].lower() for e in
+                             json.loads(pruned.read_text())["dropped"])
     db_path = Path(os.environ.get("V5_DB") or (ROOT / "database" / "world.db"))
     try:
         db = sqlite3.connect(db_path)
@@ -117,10 +121,16 @@ def main():
         bad_streak = 0
         kept, dropped, seen_quota = [], [], set()
         for e in entries:
-            ok = (isinstance(e, dict) and rule["validate"](e.get("name", ""))
+            name = e.get("name", "") if isinstance(e, dict) else ""
+            prefix_variant = any(
+                len(name) >= 3 and (t.startswith(name.lower())
+                                    or name.lower().startswith(t))
+                for t in taken)
+            ok = (isinstance(e, dict) and rule["validate"](name)
                   and e.get("sex") in ("male", "female")
                   and e.get("group") in rule["groups"]
-                  and e["name"].lower() not in taken
+                  and name.lower() not in taken
+                  and not prefix_variant
                   and (e["group"], e["sex"]) not in seen_quota)
             if ok:
                 kept.append(e); taken.add(e["name"].lower())

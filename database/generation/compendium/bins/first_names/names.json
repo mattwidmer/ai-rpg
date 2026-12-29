@@ -2056,6 +2056,461 @@
    "name": "Zorvath",
    "sex": "male",
    "group": "Wizards"
+  },
+  {
+   "name": "Sorinda",
+   "sex": "female",
+   "group": "Wizards"
+  },
+  {
+   "name": "Vexkar",
+   "sex": "male",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Skyler",
+   "sex": "male",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Zulrak",
+   "sex": "male",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Matilda",
+   "sex": "female",
+   "group": "Humans"
+  },
+  {
+   "name": "Hilda",
+   "sex": "female",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Toadrick",
+   "sex": "male",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Roderick",
+   "sex": "male",
+   "group": "Humans"
+  },
+  {
+   "name": "Lorianth",
+   "sex": "male",
+   "group": "Elves"
+  },
+  {
+   "name": "Elarwen",
+   "sex": "female",
+   "group": "Elves"
+  },
+  {
+   "name": "Dain",
+   "sex": "male",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Xarthok",
+   "sex": "male",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Vessra",
+   "sex": "female",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Bogart",
+   "sex": "male",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Corin",
+   "sex": "male",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Nymeria",
+   "sex": "female",
+   "group": "Elves"
+  },
+  {
+   "name": "Meridian",
+   "sex": "male",
+   "group": "Wizards"
+  },
+  {
+   "name": "Zephyra",
+   "sex": "female",
+   "group": "Wizards"
+  },
+  {
+   "name": "Lilacpond",
+   "sex": "female",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Corvane",
+   "sex": "male",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Rurik",
+   "sex": "male",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Tideandra",
+   "sex": "female",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Quillon",
+   "sex": "male",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Bromilda",
+   "sex": "female",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Lunaria",
+   "sex": "female",
+   "group": "Elves"
+  },
+  {
+   "name": "Balin",
+   "sex": "male",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Tizara",
+   "sex": "female",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Ravenna",
+   "sex": "male",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Myrrha",
+   "sex": "female",
+   "group": "Wizards"
+  },
+  {
+   "name": "Lyssandra",
+   "sex": "female",
+   "group": "Wizards"
+  },
+  {
+   "name": "Selindria",
+   "sex": "female",
+   "group": "Elves"
+  },
+  {
+   "name": "Gundelina",
+   "sex": "female",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Alouetta",
+   "sex": "female",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Durgna",
+   "sex": "female",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Bubblin",
+   "sex": "male",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Seraphine",
+   "sex": "female",
+   "group": "Elves"
+  },
+  {
+   "name": "Ribbina",
+   "sex": "female",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Lucinda",
+   "sex": "female",
+   "group": "Humans"
+  },
+  {
+   "name": "Aviella",
+   "sex": "female",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Zebulon",
+   "sex": "male",
+   "group": "Wizards"
+  },
+  {
+   "name": "Strider",
+   "sex": "male",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Myranda",
+   "sex": "female",
+   "group": "Wizards"
+  },
+  {
+   "name": "Thaldir",
+   "sex": "male",
+   "group": "Elves"
+  },
+  {
+   "name": "Zsoka",
+   "sex": "female",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Rook",
+   "sex": "male",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Zelthos",
+   "sex": "male",
+   "group": "Wizards"
+  },
+  {
+   "name": "Morganna",
+   "sex": "female",
+   "group": "Wizards"
+  },
+  {
+   "name": "Beldina",
+   "sex": "female",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Lirion",
+   "sex": "male",
+   "group": "Elves"
+  },
+  {
+   "name": "Melisandre",
+   "sex": "female",
+   "group": "Wizards"
+  },
+  {
+   "name": "Sigrid",
+   "sex": "female",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Vaskor",
+   "sex": "male",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Skarion",
+   "sex": "male",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Vessla",
+   "sex": "female",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Marshik",
+   "sex": "male",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Virel",
+   "sex": "male",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Lydia",
+   "sex": "female",
+   "group": "Humans"
+  },
+  {
+   "name": "Elandor",
+   "sex": "male",
+   "group": "Elves"
+  },
+  {
+   "name": "Zoriana",
+   "sex": "female",
+   "group": "Wizards"
+  },
+  {
+   "name": "Zahira",
+   "sex": "female",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Lucian",
+   "sex": "male",
+   "group": "Humans"
+  },
+  {
+   "name": "Baldira",
+   "sex": "female",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Rannveig",
+   "sex": "female",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Zarnak",
+   "sex": "male",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Raptor",
+   "sex": "male",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Myrrine",
+   "sex": "female",
+   "group": "Wizards"
+  },
+  {
+   "name": "Lysander",
+   "sex": "male",
+   "group": "Elves"
+  },
+  {
+   "name": "Gundora",
+   "sex": "female",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Corwyn",
+   "sex": "male",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Ravok",
+   "sex": "male",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Inga",
+   "sex": "female",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Liam",
+   "sex": "male",
+   "group": "Humans"
+  },
+  {
+   "name": "Lucille",
+   "sex": "female",
+   "group": "Humans"
+  },
+  {
+   "name": "Lorien",
+   "sex": "male",
+   "group": "Elves"
+  },
+  {
+   "name": "Zira",
+   "sex": "female",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Marshia",
+   "sex": "female",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Ondine",
+   "sex": "female",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Skylet",
+   "sex": "female",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Sylvanor",
+   "sex": "male",
+   "group": "Elves"
+  },
+  {
+   "name": "Vistra",
+   "sex": "female",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Skalra",
+   "sex": "female",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Zorabella",
+   "sex": "female",
+   "group": "Wizards"
+  },
+  {
+   "name": "Sszeth",
+   "sex": "male",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Xilandra",
+   "sex": "female",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Vulturo",
+   "sex": "male",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Leonard",
+   "sex": "male",
+   "group": "Humans"
+  },
+  {
+   "name": "Mirelle",
+   "sex": "female",
+   "group": "Elves"
+  },
+  {
+   "name": "Quillia",
+   "sex": "female",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Mortimer",
+   "sex": "male",
+   "group": "Wizards"
+  },
+  {
+   "name": "Odette",
+   "sex": "female",
+   "group": "Wizards"
+  },
+  {
+   "name": "Una",
+   "sex": "female",
+   "group": "Dwarves"
   }
  ]
 }
