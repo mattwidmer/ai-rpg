@@ -24,12 +24,11 @@ Proper first names for NPCs. One bin at a time: this is bin 1 of 29.
 
 - Common real-world first names are allowed. Repetition is the problem,
   not commonness: exact and case-insensitive duplicates are dropped.
-- No "AI-sounding" fantasy markers: no names built from a small set of
-  fantasy suffixes or alliterative invented-sounding patterns, and no
-  name copied from a guideline example or a previous batch.
+- Distinctive, fantasy-flavored names are welcome, especially for
+  non-Human groups, as long as they are readable and pronounceable.
+  No name copied from a guideline example or a previous batch.
 - Must not collide with the `surnames` bin (checked case-insensitively
   once that bin exists; checked against the DB in the meantime).
-- Human-scale and plain, not heroic, royal, or legendary-sounding.
 
 ## Batching and dedupe
 

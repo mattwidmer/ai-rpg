@@ -1,38 +1,54 @@
 {
  "Humans": {
   "male": [
+   "Arthur",
+   "Caleb",
    "Daniel",
+   "Ethan",
    "George",
    "Henry",
    "James",
    "Lucas",
+   "Marcus",
    "Mark",
    "Peter"
   ],
   "female": [
    "Anna",
    "Carol",
+   "Chloe",
+   "Eleanor",
    "Emma",
    "Grace",
+   "Hannah",
    "Helen",
+   "Isabella",
    "Sarah",
    "Susan"
   ]
  },
  "Elves": {
   "male": [
+   "Aerion",
    "Alden",
    "Anders",
+   "Arvelion",
+   "Faelar",
    "Finn",
    "Julian",
    "Lionel",
    "Rhys",
-   "Rowan"
+   "Rowan",
+   "Thalor"
   ],
   "female": [
+   "Arianwen",
+   "Celindra",
    "Elena",
+   "Elowen",
    "Freya",
    "Isla",
+   "Lirien",
    "Signe",
    "Sylvia",
    "Vivian",
@@ -44,38 +60,54 @@
    "Ambrose",
    "Cedric",
    "Edmund",
+   "Eldric",
    "Gideon",
    "Isaac",
+   "Merlin",
    "Otto",
-   "Walter"
+   "Thaddeus",
+   "Walter",
+   "Zoltan"
   ],
   "female": [
    "Agatha",
    "Agnes",
    "Beatrice",
+   "Circe",
    "Esther",
    "Mabel",
    "Miriam",
-   "Prudence"
+   "Morgana",
+   "Morwenna",
+   "Prudence",
+   "Seraphina"
   ]
  },
  "Dwarves": {
   "male": [
    "Bert",
+   "Borin",
    "Bram",
    "Brock",
    "Bruno",
+   "Durin",
+   "Gromm",
    "Hank",
    "Karl",
-   "Sven"
+   "Sven",
+   "Thorek"
   ],
   "female": [
+   "Brunhilda",
+   "Dagmar",
    "Dora",
    "Edith",
    "Greta",
+   "Hildr",
    "Ingrid",
    "Petra",
    "Ruth",
+   "Thora",
    "Ulla"
   ]
  },
@@ -83,9 +115,13 @@
   "male": [
    "Boris",
    "Hector",
+   "Kragath",
    "Rex",
    "Rico",
    "Rocco",
+   "Sszek",
+   "Sszilak",
+   "Vexil",
    "Zane",
    "Zeke"
   ],
@@ -95,39 +131,59 @@
    "Sandra",
    "Tessa",
    "Vera",
+   "Vesska",
    "Xenia",
-   "Zara"
+   "Zara",
+   "Zhisara",
+   "Zhurra",
+   "Zilara"
   ]
  },
  "Frogfolk": {
   "male": [
+   "Bubbles",
    "Hugo",
    "Milo",
    "Ned",
    "Percy",
    "Perry",
    "Pip",
+   "Pondrel",
+   "Pondric",
+   "Pondus",
    "Silas"
   ],
   "female": [
    "Clara",
    "Daisy",
    "Fern",
+   "Lilith",
    "Lily",
+   "Lilypad",
+   "Maribel",
    "Marla",
+   "Marshalla",
    "Polly"
   ]
  },
  "Merfolk": {
   "male": [
+   "Corian",
+   "Corwin",
    "Kai",
    "Marcos",
    "Marin",
    "Marvin",
+   "Nereus",
+   "Nerevar",
    "Wade"
   ],
   "female": [
    "Coral",
+   "Coralyn",
+   "Marisela",
+   "Marisol",
+   "Nerissa",
    "Nia",
    "Nora",
    "Pearl",
@@ -138,6 +194,10 @@
  "Birdmen": {
   "male": [
    "Cliff",
+   "Falco",
+   "Falcon",
+   "Falconry",
+   "Falcrest",
    "Felix",
    "Lark",
    "Owen",
@@ -147,8 +207,11 @@
   "female": [
    "Ada",
    "Anya",
+   "Aveline",
    "Dawn",
    "Nancy",
+   "Pluma",
+   "Plumella",
    "Robin",
    "Wren"
   ]

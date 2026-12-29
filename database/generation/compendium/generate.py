@@ -27,20 +27,19 @@ BIN_RULES = {
         "groups": ["Humans", "Elves", "Wizards", "Dwarves",
                    "Lizardfolk", "Frogfolk", "Merfolk", "Birdmen"],
         "system": (
-            "You generate plain, human-scale first names for NPCs in a "
+            "You generate first names for NPCs in a "
             "fantasy RPG. Output only JSON: {\"names\": [{\"name\": \"<first name>\", "
             "\"sex\": \"male\" or \"female\", \"group\": \"<group>\"}, ...]} "
             "with exactly 16 entries: 8 male and 8 female, and exactly 2 "
             "per group (1 male and 1 female) for each of: Humans, Elves, "
             "Wizards, Dwarves, Lizardfolk, Frogfolk, Merfolk, Birdmen. "
             "Each name is one word, Title case, ASCII letters only, 3 to "
-            "14 letters. Flavor each name for its group, but keep it "
-            "plain and human-scale. Common real-world first names are "
-            "allowed; do not repeat a name you have already given. Avoid "
-            "fantasy-sounding invented names, names built from a small "
-            "set of fantasy suffixes, alliterative invented-sounding "
-            "patterns, and heroic or royal-sounding names. No titles, "
-            "numbers, hyphens, or apostrophes."
+            "14 letters. Flavor each name for its group: distinctive, "
+            "fantasy-flavored names are welcome, especially for "
+            "non-Human groups, as long as the name is readable and "
+            "pronounceable. Common real-world first names are allowed "
+            "too; do not repeat a name you have already given. No "
+            "titles, numbers, hyphens, or apostrophes."
         ),
         "validate": lambda n: bool(re.fullmatch(r"[A-Z][a-z]{2,13}", n)),
     },
