@@ -1,0 +1,862 @@
+{
+ "kept": [
+  "Lucas",
+  "Emma",
+  "Finn",
+  "Sylvia",
+  "Edmund",
+  "Mabel",
+  "Bruno",
+  "Greta",
+  "Rico",
+  "Zara",
+  "Hugo",
+  "Clara",
+  "Marin",
+  "Nora",
+  "Owen",
+  "Ada",
+  "Peter",
+  "Anna",
+  "Rowan",
+  "Willow",
+  "Ambrose",
+  "Prudence",
+  "Brock",
+  "Petra",
+  "Zane",
+  "Xenia",
+  "Silas",
+  "Lily",
+  "Marcos",
+  "Coral",
+  "Felix",
+  "Robin",
+  "Daniel",
+  "Grace",
+  "Alden",
+  "Isla",
+  "Cedric",
+  "Miriam",
+  "Bram",
+  "Dora",
+  "Rocco",
+  "Lina",
+  "Pip",
+  "Marla",
+  "Kai",
+  "Nia",
+  "Toby",
+  "Wren",
+  "Henry",
+  "Susan",
+  "Lionel",
+  "Vivian",
+  "Gideon",
+  "Agatha",
+  "Karl",
+  "Ingrid",
+  "Boris",
+  "Tessa",
+  "Percy",
+  "James",
+  "Sarah",
+  "Julian",
+  "Elena",
+  "Isaac",
+  "Beatrice",
+  "Sven",
+  "Ulla",
+  "Hector",
+  "Rosa",
+  "Milo",
+  "Fern",
+  "Talia",
+  "Piotr",
+  "Anya",
+  "George",
+  "Helen",
+  "Rhys",
+  "Freya",
+  "Otto",
+  "Esther",
+  "Hank",
+  "Ruth",
+  "Zeke",
+  "Sandra",
+  "Perry",
+  "Daisy",
+  "Marvin",
+  "Tina",
+  "Cliff",
+  "Nancy",
+  "Mark",
+  "Carol",
+  "Anders",
+  "Signe",
+  "Walter",
+  "Agnes",
+  "Bert",
+  "Edith",
+  "Rex",
+  "Vera",
+  "Ned",
+  "Polly",
+  "Wade",
+  "Pearl",
+  "Lark",
+  "Dawn",
+  "Ethan",
+  "Chloe",
+  "Faelar",
+  "Elowen",
+  "Eldric",
+  "Seraphina",
+  "Borin",
+  "Dagmar",
+  "Vexil",
+  "Zhisara",
+  "Pondric",
+  "Corwin",
+  "Maris",
+  "Falco",
+  "Pluma",
+  "Caleb",
+  "Hannah",
+  "Arvelion",
+  "Celindra",
+  "Thaddeus",
+  "Morwenna",
+  "Thorek",
+  "Brunhilda",
+  "Sszilak",
+  "Zhurra",
+  "Pondus",
+  "Maribel",
+  "Corian",
+  "Nerissa",
+  "Aveline",
+  "Arthur",
+  "Eleanor",
+  "Thalor",
+  "Arianwen",
+  "Zoltan",
+  "Circe",
+  "Gromm",
+  "Thora",
+  "Sszek",
+  "Zilara",
+  "Pondrel",
+  "Lilith",
+  "Nereus",
+  "Falcrest",
+  "Marcus",
+  "Isabella",
+  "Aerion",
+  "Lirien",
+  "Merlin",
+  "Morgana",
+  "Durin",
+  "Hildr",
+  "Kragath",
+  "Vesska",
+  "Bubbles",
+  "Marshalla",
+  "Nerevar",
+  "Plume",
+  "Jonathan",
+  "Katherine",
+  "Aelarion",
+  "Selindra",
+  "Zevran",
+  "Ysolt",
+  "Baldur",
+  "Gundra",
+  "Pondell",
+  "Nereon",
+  "Duncan",
+  "Fiona",
+  "Thalion",
+  "Galadriel",
+  "Zorblat",
+  "Ysandra",
+  "Roland",
+  "Madeline",
+  "Aelric",
+  "Liora",
+  "Alistair",
+  "Isolde",
+  "Thorin",
+  "Bruna",
+  "Krixal",
+  "Kessra",
+  "Brindle",
+  "Mirella",
+  "Triton",
+  "Selene",
+  "Kestrel",
+  "Corvina",
+  "Oliver",
+  "Evelyn",
+  "Thalindra",
+  "Ailith",
+  "Mystara",
+  "Katrina",
+  "Lysandra",
+  "Tobias",
+  "Charlotte",
+  "Aerandir",
+  "Ilyndra",
+  "Xanthos",
+  "Cassandra",
+  "Runa",
+  "Sszkar",
+  "Thomas",
+  "Margaret",
+  "Silvanya",
+  "Evangeline",
+  "Brittany",
+  "Vexar",
+  "Sssilandra",
+  "Victoria",
+  "Selwyn",
+  "Xanthara",
+  "Theodore",
+  "Illyrian",
+  "Syrilla",
+  "Volkarin",
+  "Nyxara",
+  "Haldor",
+  "Torvi",
+  "Zethar",
+  "Sszelka",
+  "Sophia",
+  "Silvara",
+  "Zorath",
+  "Lyndra",
+  "Brihild",
+  "Sszarok",
+  "Croakella",
+  "Willa",
+  "Sylvaris",
+  "Zevan",
+  "Silvian",
+  "Ailwen",
+  "Dagna",
+  "Skarn",
+  "Zarla",
+  "Gurgan",
+  "Croakina",
+  "Sophie",
+  "Silvanna",
+  "Zevric",
+  "Aurelia",
+  "Brenna",
+  "Zilith",
+  "Ribbit",
+  "Silvaris",
+  "Evandra",
+  "Thrain",
+  "Neridian",
+  "Sofia",
+  "Thalindor",
+  "Baldra",
+  "Thalassa",
+  "Luthien",
+  "Vivienne",
+  "Gimli",
+  "Zarthok",
+  "Zylia",
+  "Sylvarion",
+  "Xanthia",
+  "Dwalin",
+  "Skadi",
+  "Thaxar",
+  "Vissara",
+  "Puddleton",
+  "Swampella",
+  "Bromhilda",
+  "Sszara",
+  "Silwen",
+  "Ysolde",
+  "Brynna",
+  "Magnus",
+  "Zarkoth",
+  "Thranduil",
+  "Marshana",
+  "Undine",
+  "Brunhilde",
+  "Puddles",
+  "Thalric",
+  "Sephira",
+  "Aviak",
+  "Ysabel",
+  "Bromina",
+  "Vexira",
+  "Tidewyn",
+  "Hawklan",
+  "Skyla",
+  "Zilthra",
+  "Puddlegut",
+  "Tidewater",
+  "Sabrina",
+  "Nimriel",
+  "Vespera",
+  "Corvian",
+  "Tideira",
+  "Caladwen",
+  "Vexal",
+  "Sylwenna",
+  "Baldina",
+  "Sszilth",
+  "Corliss",
+  "Tideara",
+  "Avianna",
+  "Xylia",
+  "Baldwinna",
+  "Zsylia",
+  "Zilandra",
+  "Nereion",
+  "Talon",
+  "Valeria",
+  "Vashkar",
+  "Oceanus",
+  "Zolthar",
+  "Astridelle",
+  "Brunhildr",
+  "Tidewhisper",
+  "Aviaryn",
+  "Razzik",
+  "Bogdana",
+  "Tiderion",
+  "Falvian",
+  "Silivren",
+  "Ysolda",
+  "Brianna",
+  "Marielle",
+  "Olivia",
+  "Zaxar",
+  "Kermit",
+  "Neptune",
+  "Hawke",
+  "Selindriel",
+  "Varkis",
+  "Xilara",
+  "Tadrik",
+  "Vireo",
+  "Bofur",
+  "Fenna",
+  "Varek",
+  "Tadpola",
+  "Nerida",
+  "Penelope",
+  "Bragnild",
+  "Vesshira",
+  "Aviothar",
+  "Mirabel",
+  "Brunhildina",
+  "Talorin",
+  "Baldricka",
+  "Vessara",
+  "Corlith",
+  "Vultorin",
+  "Peregrina",
+  "Silvienne",
+  "Croakette",
+  "Marlin",
+  "Zephiran",
+  "Calistria",
+  "Kettra",
+  "Threxal",
+  "Croakus",
+  "Amphira",
+  "Vexis",
+  "Zevorah",
+  "Ferdina",
+  "Falorinna",
+  "Serena",
+  "Myrandel",
+  "Baldrikka",
+  "Nerevan",
+  "Talassia",
+  "Aeron",
+  "Tristan",
+  "Serenna",
+  "Cassius",
+  "Thessaly",
+  "Brokkr",
+  "Varkas",
+  "Zilra",
+  "Hawthorne",
+  "Myranna",
+  "Brunilda",
+  "Nereida",
+  "Silvariel",
+  "Sszarkon",
+  "Vessilith",
+  "Aviandra",
+  "Mythra",
+  "Brunhildis",
+  "Selindar",
+  "Galdrion",
+  "Zelindra",
+  "Durgan",
+  "Puddlegib",
+  "Tharion",
+  "Nerion",
+  "Zevram",
+  "Myralee",
+  "Aeliana",
+  "Talmaris",
+  "Ravyn",
+  "Myruna",
+  "Zorvath"
+ ],
+ "dropped": [
+  {
+   "name": "Claraine",
+   "group": "Humans",
+   "sex": "female"
+  },
+  {
+   "name": "Marina",
+   "group": "Merfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Marinus",
+   "group": "Merfolk",
+   "sex": "male"
+  },
+  {
+   "name": "Marinelle",
+   "group": "Merfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Lilypad",
+   "group": "Frogfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Lilypaddie",
+   "group": "Frogfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Coralyn",
+   "group": "Merfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Coralynn",
+   "group": "Merfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Coralynnna",
+   "group": "Merfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Coralynna",
+   "group": "Merfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Coralynne",
+   "group": "Merfolk",
+   "sex": "male"
+  },
+  {
+   "name": "Coralio",
+   "group": "Merfolk",
+   "sex": "male"
+  },
+  {
+   "name": "Coraline",
+   "group": "Merfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Coralithos",
+   "group": "Merfolk",
+   "sex": "male"
+  },
+  {
+   "name": "Pippa",
+   "group": "Frogfolk",
+   "sex": "male"
+  },
+  {
+   "name": "Wrenella",
+   "group": "Birdmen",
+   "sex": "female"
+  },
+  {
+   "name": "Wrenna",
+   "group": "Birdmen",
+   "sex": "female"
+  },
+  {
+   "name": "Rosalind",
+   "group": "Humans",
+   "sex": "female"
+  },
+  {
+   "name": "Berta",
+   "group": "Dwarves",
+   "sex": "female"
+  },
+  {
+   "name": "Bertaine",
+   "group": "Dwarves",
+   "sex": "female"
+  },
+  {
+   "name": "Pearlina",
+   "group": "Merfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Faelarion",
+   "group": "Elves",
+   "sex": "male"
+  },
+  {
+   "name": "Borinsson",
+   "group": "Dwarves",
+   "sex": "male"
+  },
+  {
+   "name": "Borinna",
+   "group": "Dwarves",
+   "sex": "female"
+  },
+  {
+   "name": "Pondricus",
+   "group": "Frogfolk",
+   "sex": "male"
+  },
+  {
+   "name": "Pondrick",
+   "group": "Frogfolk",
+   "sex": "male"
+  },
+  {
+   "name": "Marisela",
+   "group": "Merfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Marisol",
+   "group": "Merfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Marisal",
+   "group": "Merfolk",
+   "sex": "male"
+  },
+  {
+   "name": "Marisolyn",
+   "group": "Merfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Mariselle",
+   "group": "Merfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Marisalyn",
+   "group": "Merfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Marisella",
+   "group": "Merfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Falconry",
+   "group": "Birdmen",
+   "sex": "male"
+  },
+  {
+   "name": "Falcon",
+   "group": "Birdmen",
+   "sex": "male"
+  },
+  {
+   "name": "Falcor",
+   "group": "Birdmen",
+   "sex": "male"
+  },
+  {
+   "name": "Falconrynn",
+   "group": "Birdmen",
+   "sex": "male"
+  },
+  {
+   "name": "Falconer",
+   "group": "Birdmen",
+   "sex": "male"
+  },
+  {
+   "name": "Falcorin",
+   "group": "Birdmen",
+   "sex": "male"
+  },
+  {
+   "name": "Falconryth",
+   "group": "Birdmen",
+   "sex": "male"
+  },
+  {
+   "name": "Falconrythos",
+   "group": "Birdmen",
+   "sex": "male"
+  },
+  {
+   "name": "Plumage",
+   "group": "Birdmen",
+   "sex": "female"
+  },
+  {
+   "name": "Maribelle",
+   "group": "Frogfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Maribelda",
+   "group": "Frogfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Thaloriel",
+   "group": "Elves",
+   "sex": "male"
+  },
+  {
+   "name": "Thalorin",
+   "group": "Elves",
+   "sex": "male"
+  },
+  {
+   "name": "Thalorien",
+   "group": "Elves",
+   "sex": "male"
+  },
+  {
+   "name": "Thalorion",
+   "group": "Elves",
+   "sex": "male"
+  },
+  {
+   "name": "Sszekar",
+   "group": "Lizardfolk",
+   "sex": "male"
+  },
+  {
+   "name": "Sszekarion",
+   "group": "Lizardfolk",
+   "sex": "male"
+  },
+  {
+   "name": "Lilithia",
+   "group": "Frogfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Lilithra",
+   "group": "Frogfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Hildra",
+   "group": "Dwarves",
+   "sex": "female"
+  },
+  {
+   "name": "Vesskarra",
+   "group": "Lizardfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Vesskar",
+   "group": "Lizardfolk",
+   "sex": "male"
+  },
+  {
+   "name": "Nerevaris",
+   "group": "Merfolk",
+   "sex": "male"
+  },
+  {
+   "name": "Plumella",
+   "group": "Birdmen",
+   "sex": "female"
+  },
+  {
+   "name": "Plumelle",
+   "group": "Birdmen",
+   "sex": "female"
+  },
+  {
+   "name": "Plumette",
+   "group": "Birdmen",
+   "sex": "female"
+  },
+  {
+   "name": "Plumelia",
+   "group": "Birdmen",
+   "sex": "female"
+  },
+  {
+   "name": "Plumelina",
+   "group": "Birdmen",
+   "sex": "female"
+  },
+  {
+   "name": "Baldurgma",
+   "group": "Dwarves",
+   "sex": "female"
+  },
+  {
+   "name": "Pondella",
+   "group": "Frogfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Zorblath",
+   "group": "Wizards",
+   "sex": "male"
+  },
+  {
+   "name": "Isoldeena",
+   "group": "Wizards",
+   "sex": "female"
+  },
+  {
+   "name": "Thorinvald",
+   "group": "Dwarves",
+   "sex": "male"
+  },
+  {
+   "name": "Thorinmar",
+   "group": "Dwarves",
+   "sex": "male"
+  },
+  {
+   "name": "Kestrelia",
+   "group": "Birdmen",
+   "sex": "female"
+  },
+  {
+   "name": "Sszkarath",
+   "group": "Lizardfolk",
+   "sex": "male"
+  },
+  {
+   "name": "Vexarion",
+   "group": "Lizardfolk",
+   "sex": "male"
+  },
+  {
+   "name": "Selwynia",
+   "group": "Elves",
+   "sex": "female"
+  },
+  {
+   "name": "Zorathiel",
+   "group": "Wizards",
+   "sex": "male"
+  },
+  {
+   "name": "Zorathen",
+   "group": "Wizards",
+   "sex": "male"
+  },
+  {
+   "name": "Zilithra",
+   "group": "Lizardfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Ribbiton",
+   "group": "Frogfolk",
+   "sex": "male"
+  },
+  {
+   "name": "Ribbitina",
+   "group": "Frogfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Ribbitta",
+   "group": "Frogfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Ribbitella",
+   "group": "Frogfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Sszarath",
+   "group": "Lizardfolk",
+   "sex": "male"
+  },
+  {
+   "name": "Brynnae",
+   "group": "Dwarves",
+   "sex": "female"
+  },
+  {
+   "name": "Thranduilion",
+   "group": "Elves",
+   "sex": "male"
+  },
+  {
+   "name": "Tidewynne",
+   "group": "Merfolk",
+   "sex": "female"
+  },
+  {
+   "name": "Skylarkia",
+   "group": "Birdmen",
+   "sex": "female"
+  },
+  {
+   "name": "Skylark",
+   "group": "Birdmen",
+   "sex": "female"
+  },
+  {
+   "name": "Skylarkin",
+   "group": "Birdmen",
+   "sex": "female"
+  },
+  {
+   "name": "Talondor",
+   "group": "Birdmen",
+   "sex": "male"
+  },
+  {
+   "name": "Talondra",
+   "group": "Birdmen",
+   "sex": "male"
+  },
+  {
+   "name": "Talons",
+   "group": "Birdmen",
+   "sex": "male"
+  },
+  {
+   "name": "Myrandelle",
+   "group": "Wizards",
+   "sex": "female"
+  }
+ ]
+}

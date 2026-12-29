@@ -588,18 +588,13 @@
    "group": "Frogfolk"
   },
   {
-   "name": "Lilypad",
-   "sex": "female",
-   "group": "Frogfolk"
-  },
-  {
    "name": "Corwin",
    "sex": "male",
    "group": "Merfolk"
   },
   {
-   "name": "Marisela",
-   "sex": "female",
+   "name": "Maris",
+   "sex": "male",
    "group": "Merfolk"
   },
   {
@@ -683,11 +678,6 @@
    "group": "Merfolk"
   },
   {
-   "name": "Falconry",
-   "sex": "male",
-   "group": "Birdmen"
-  },
-  {
    "name": "Aveline",
    "sex": "female",
    "group": "Birdmen"
@@ -755,11 +745,6 @@
   {
    "name": "Nereus",
    "sex": "male",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Marisol",
-   "sex": "female",
    "group": "Merfolk"
   },
   {
@@ -833,17 +818,7 @@
    "group": "Merfolk"
   },
   {
-   "name": "Coralyn",
-   "sex": "female",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Falcon",
-   "sex": "male",
-   "group": "Birdmen"
-  },
-  {
-   "name": "Plumella",
+   "name": "Plume",
    "sex": "female",
    "group": "Birdmen"
   },
@@ -888,39 +863,14 @@
    "group": "Dwarves"
   },
   {
-   "name": "Sszekar",
-   "sex": "male",
-   "group": "Lizardfolk"
-  },
-  {
    "name": "Pondell",
    "sex": "male",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Lilithia",
-   "sex": "female",
    "group": "Frogfolk"
   },
   {
    "name": "Nereon",
    "sex": "male",
    "group": "Merfolk"
-  },
-  {
-   "name": "Coralynn",
-   "sex": "female",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Falcor",
-   "sex": "male",
-   "group": "Birdmen"
-  },
-  {
-   "name": "Plumelle",
-   "sex": "female",
-   "group": "Birdmen"
   },
   {
    "name": "Duncan",
@@ -1053,69 +1003,14 @@
    "group": "Elves"
   },
   {
-   "name": "Zorblath",
-   "sex": "male",
-   "group": "Wizards"
-  },
-  {
    "name": "Mystara",
    "sex": "female",
    "group": "Wizards"
   },
   {
-   "name": "Borinsson",
-   "sex": "male",
-   "group": "Dwarves"
-  },
-  {
    "name": "Katrina",
    "sex": "female",
    "group": "Dwarves"
-  },
-  {
-   "name": "Sszekarion",
-   "sex": "male",
-   "group": "Lizardfolk"
-  },
-  {
-   "name": "Vesskarra",
-   "sex": "female",
-   "group": "Lizardfolk"
-  },
-  {
-   "name": "Pondricus",
-   "sex": "male",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Lilypaddie",
-   "sex": "female",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Nerevaris",
-   "sex": "male",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Coralynnna",
-   "sex": "female",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Falconrynn",
-   "sex": "male",
-   "group": "Birdmen"
-  },
-  {
-   "name": "Wrenella",
-   "sex": "female",
-   "group": "Birdmen"
-  },
-  {
-   "name": "Faelarion",
-   "sex": "male",
-   "group": "Elves"
   },
   {
    "name": "Lysandra",
@@ -1163,16 +1058,6 @@
    "group": "Lizardfolk"
   },
   {
-   "name": "Maribelle",
-   "sex": "female",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Coralynna",
-   "sex": "female",
-   "group": "Merfolk"
-  },
-  {
    "name": "Thomas",
    "sex": "male",
    "group": "Humans"
@@ -1198,7 +1083,7 @@
    "group": "Dwarves"
   },
   {
-   "name": "Vexarion",
+   "name": "Vexar",
    "sex": "male",
    "group": "Lizardfolk"
   },
@@ -1213,19 +1098,14 @@
    "group": "Humans"
   },
   {
-   "name": "Selwynia",
-   "sex": "female",
+   "name": "Selwyn",
+   "sex": "male",
    "group": "Elves"
   },
   {
    "name": "Xanthara",
    "sex": "female",
    "group": "Wizards"
-  },
-  {
-   "name": "Berta",
-   "sex": "female",
-   "group": "Dwarves"
   },
   {
    "name": "Theodore",
@@ -1323,11 +1203,6 @@
    "group": "Wizards"
   },
   {
-   "name": "Maris",
-   "sex": "male",
-   "group": "Merfolk"
-  },
-  {
    "name": "Silvian",
    "sex": "male",
    "group": "Elves"
@@ -1368,11 +1243,6 @@
    "group": "Humans"
   },
   {
-   "name": "Thaloriel",
-   "sex": "male",
-   "group": "Elves"
-  },
-  {
    "name": "Silvanna",
    "sex": "female",
    "group": "Elves"
@@ -1393,19 +1263,14 @@
    "group": "Dwarves"
   },
   {
-   "name": "Zilithra",
+   "name": "Zilith",
    "sex": "female",
    "group": "Lizardfolk"
   },
   {
-   "name": "Ribbiton",
+   "name": "Ribbit",
    "sex": "male",
    "group": "Frogfolk"
-  },
-  {
-   "name": "Thalorin",
-   "sex": "male",
-   "group": "Elves"
   },
   {
    "name": "Silvaris",
@@ -1473,26 +1338,6 @@
    "group": "Lizardfolk"
   },
   {
-   "name": "Ribbit",
-   "sex": "male",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Marina",
-   "sex": "female",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Falconer",
-   "sex": "male",
-   "group": "Birdmen"
-  },
-  {
-   "name": "Plume",
-   "sex": "female",
-   "group": "Birdmen"
-  },
-  {
    "name": "Sylvarion",
    "sex": "male",
    "group": "Elves"
@@ -1533,23 +1378,13 @@
    "group": "Frogfolk"
   },
   {
-   "name": "Coralynne",
-   "sex": "male",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Rosalind",
-   "sex": "female",
-   "group": "Humans"
-  },
-  {
    "name": "Bromhilda",
    "sex": "female",
    "group": "Dwarves"
   },
   {
-   "name": "Sszarath",
-   "sex": "male",
+   "name": "Sszara",
+   "sex": "female",
    "group": "Lizardfolk"
   },
   {
@@ -1568,11 +1403,6 @@
    "group": "Dwarves"
   },
   {
-   "name": "Pondella",
-   "sex": "female",
-   "group": "Frogfolk"
-  },
-  {
    "name": "Magnus",
    "sex": "male",
    "group": "Wizards"
@@ -1588,29 +1418,14 @@
    "group": "Elves"
   },
   {
-   "name": "Vexar",
-   "sex": "male",
-   "group": "Lizardfolk"
-  },
-  {
    "name": "Marshana",
    "sex": "female",
    "group": "Frogfolk"
   },
   {
-   "name": "Coralio",
-   "sex": "male",
-   "group": "Merfolk"
-  },
-  {
    "name": "Undine",
    "sex": "female",
    "group": "Merfolk"
-  },
-  {
-   "name": "Thalorien",
-   "sex": "male",
-   "group": "Elves"
   },
   {
    "name": "Brunhilde",
@@ -1623,17 +1438,7 @@
    "group": "Frogfolk"
   },
   {
-   "name": "Ribbitina",
-   "sex": "female",
-   "group": "Frogfolk"
-  },
-  {
    "name": "Thalric",
-   "sex": "male",
-   "group": "Elves"
-  },
-  {
-   "name": "Selwyn",
    "sex": "male",
    "group": "Elves"
   },
@@ -1663,11 +1468,6 @@
    "group": "Lizardfolk"
   },
   {
-   "name": "Marisal",
-   "sex": "male",
-   "group": "Merfolk"
-  },
-  {
    "name": "Tidewyn",
    "sex": "female",
    "group": "Merfolk"
@@ -1678,14 +1478,9 @@
    "group": "Birdmen"
   },
   {
-   "name": "Skylarkia",
+   "name": "Skyla",
    "sex": "female",
    "group": "Birdmen"
-  },
-  {
-   "name": "Thalorion",
-   "sex": "male",
-   "group": "Elves"
   },
   {
    "name": "Zilthra",
@@ -1718,16 +1513,6 @@
    "group": "Wizards"
   },
   {
-   "name": "Vesskar",
-   "sex": "male",
-   "group": "Lizardfolk"
-  },
-  {
-   "name": "Maribelda",
-   "sex": "female",
-   "group": "Frogfolk"
-  },
-  {
    "name": "Corvian",
    "sex": "male",
    "group": "Merfolk"
@@ -1738,16 +1523,6 @@
    "group": "Merfolk"
   },
   {
-   "name": "Falcorin",
-   "sex": "male",
-   "group": "Birdmen"
-  },
-  {
-   "name": "Skylark",
-   "sex": "female",
-   "group": "Birdmen"
-  },
-  {
    "name": "Caladwen",
    "sex": "female",
    "group": "Elves"
@@ -1755,11 +1530,6 @@
   {
    "name": "Vexal",
    "sex": "male",
-   "group": "Lizardfolk"
-  },
-  {
-   "name": "Sszara",
-   "sex": "female",
    "group": "Lizardfolk"
   },
   {
@@ -1776,11 +1546,6 @@
    "name": "Sszilth",
    "sex": "male",
    "group": "Lizardfolk"
-  },
-  {
-   "name": "Ribbitta",
-   "sex": "female",
-   "group": "Frogfolk"
   },
   {
    "name": "Corliss",
@@ -1813,11 +1578,6 @@
    "group": "Lizardfolk"
   },
   {
-   "name": "Bertaine",
-   "sex": "female",
-   "group": "Dwarves"
-  },
-  {
    "name": "Zilandra",
    "sex": "female",
    "group": "Lizardfolk"
@@ -1828,22 +1588,7 @@
    "group": "Merfolk"
   },
   {
-   "name": "Marisolyn",
-   "sex": "female",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Falconryth",
-   "sex": "male",
-   "group": "Birdmen"
-  },
-  {
-   "name": "Skylarkin",
-   "sex": "female",
-   "group": "Birdmen"
-  },
-  {
-   "name": "Talondor",
+   "name": "Talon",
    "sex": "male",
    "group": "Birdmen"
   },
@@ -1888,18 +1633,8 @@
    "group": "Birdmen"
   },
   {
-   "name": "Plumage",
-   "sex": "female",
-   "group": "Birdmen"
-  },
-  {
    "name": "Razzik",
    "sex": "male",
-   "group": "Lizardfolk"
-  },
-  {
-   "name": "Zilith",
-   "sex": "female",
    "group": "Lizardfolk"
   },
   {
@@ -1910,11 +1645,6 @@
   {
    "name": "Tiderion",
    "sex": "male",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Mariselle",
-   "sex": "female",
    "group": "Merfolk"
   },
   {
@@ -1933,16 +1663,6 @@
    "group": "Wizards"
   },
   {
-   "name": "Borinna",
-   "sex": "female",
-   "group": "Dwarves"
-  },
-  {
-   "name": "Skyla",
-   "sex": "female",
-   "group": "Birdmen"
-  },
-  {
    "name": "Brianna",
    "sex": "female",
    "group": "Dwarves"
@@ -1951,16 +1671,6 @@
    "name": "Marielle",
    "sex": "female",
    "group": "Merfolk"
-  },
-  {
-   "name": "Talondra",
-   "sex": "male",
-   "group": "Birdmen"
-  },
-  {
-   "name": "Plumette",
-   "sex": "female",
-   "group": "Birdmen"
   },
   {
    "name": "Olivia",
@@ -2013,11 +1723,6 @@
    "group": "Birdmen"
   },
   {
-   "name": "Wrenna",
-   "sex": "female",
-   "group": "Birdmen"
-  },
-  {
    "name": "Bofur",
    "sex": "male",
    "group": "Dwarves"
@@ -2043,34 +1748,9 @@
    "group": "Merfolk"
   },
   {
-   "name": "Marisalyn",
-   "sex": "female",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Kestrelia",
-   "sex": "female",
-   "group": "Birdmen"
-  },
-  {
    "name": "Penelope",
    "sex": "female",
    "group": "Humans"
-  },
-  {
-   "name": "Zorathiel",
-   "sex": "male",
-   "group": "Wizards"
-  },
-  {
-   "name": "Isoldeena",
-   "sex": "female",
-   "group": "Wizards"
-  },
-  {
-   "name": "Thorinvald",
-   "sex": "male",
-   "group": "Dwarves"
   },
   {
    "name": "Bragnild",
@@ -2078,28 +1758,13 @@
    "group": "Dwarves"
   },
   {
-   "name": "Sszkarath",
-   "sex": "male",
-   "group": "Lizardfolk"
-  },
-  {
    "name": "Vesshira",
    "sex": "female",
    "group": "Lizardfolk"
   },
   {
-   "name": "Tidewynne",
-   "sex": "female",
-   "group": "Merfolk"
-  },
-  {
    "name": "Aviothar",
    "sex": "male",
-   "group": "Birdmen"
-  },
-  {
-   "name": "Plumelia",
-   "sex": "female",
    "group": "Birdmen"
   },
   {
@@ -2111,16 +1776,6 @@
    "name": "Brunhildina",
    "sex": "female",
    "group": "Dwarves"
-  },
-  {
-   "name": "Lilithra",
-   "sex": "female",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Pearlina",
-   "sex": "female",
-   "group": "Merfolk"
   },
   {
    "name": "Talorin",
@@ -2196,16 +1851,6 @@
    "name": "Amphira",
    "sex": "female",
    "group": "Frogfolk"
-  },
-  {
-   "name": "Coraline",
-   "sex": "female",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Talon",
-   "sex": "male",
-   "group": "Birdmen"
   },
   {
    "name": "Vexis",
@@ -2308,54 +1953,14 @@
    "group": "Dwarves"
   },
   {
-   "name": "Pondrick",
-   "sex": "male",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Marinus",
-   "sex": "male",
-   "group": "Merfolk"
-  },
-  {
    "name": "Nereida",
    "sex": "female",
    "group": "Merfolk"
   },
   {
-   "name": "Claraine",
-   "sex": "female",
-   "group": "Humans"
-  },
-  {
-   "name": "Thranduilion",
-   "sex": "male",
-   "group": "Elves"
-  },
-  {
    "name": "Silvariel",
    "sex": "female",
    "group": "Elves"
-  },
-  {
-   "name": "Zorathen",
-   "sex": "male",
-   "group": "Wizards"
-  },
-  {
-   "name": "Myrandelle",
-   "sex": "female",
-   "group": "Wizards"
-  },
-  {
-   "name": "Thorinmar",
-   "sex": "male",
-   "group": "Dwarves"
-  },
-  {
-   "name": "Baldurgma",
-   "sex": "female",
-   "group": "Dwarves"
   },
   {
    "name": "Sszarkon",
@@ -2366,21 +1971,6 @@
    "name": "Vessilith",
    "sex": "female",
    "group": "Lizardfolk"
-  },
-  {
-   "name": "Coralithos",
-   "sex": "male",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Marinelle",
-   "sex": "female",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Falconrythos",
-   "sex": "male",
-   "group": "Birdmen"
   },
   {
    "name": "Aviandra",
@@ -2396,11 +1986,6 @@
    "name": "Brunhildis",
    "sex": "female",
    "group": "Dwarves"
-  },
-  {
-   "name": "Marisella",
-   "sex": "female",
-   "group": "Merfolk"
   },
   {
    "name": "Selindar",
@@ -2428,24 +2013,9 @@
    "group": "Frogfolk"
   },
   {
-   "name": "Ribbitella",
-   "sex": "female",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Talons",
-   "sex": "male",
-   "group": "Birdmen"
-  },
-  {
    "name": "Tharion",
    "sex": "male",
    "group": "Elves"
-  },
-  {
-   "name": "Hildra",
-   "sex": "female",
-   "group": "Dwarves"
   },
   {
    "name": "Nerion",
@@ -2466,21 +2036,6 @@
    "name": "Aeliana",
    "sex": "female",
    "group": "Elves"
-  },
-  {
-   "name": "Brynnae",
-   "sex": "female",
-   "group": "Dwarves"
-  },
-  {
-   "name": "Plumelina",
-   "sex": "female",
-   "group": "Birdmen"
-  },
-  {
-   "name": "Pippa",
-   "sex": "male",
-   "group": "Frogfolk"
   },
   {
    "name": "Talmaris",
