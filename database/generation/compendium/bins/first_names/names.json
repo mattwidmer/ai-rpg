@@ -241,6 +241,296 @@
    "name": "Wren",
    "sex": "female",
    "group": "Birdmen"
+  },
+  {
+   "name": "Henry",
+   "sex": "male",
+   "group": "Humans"
+  },
+  {
+   "name": "Susan",
+   "sex": "female",
+   "group": "Humans"
+  },
+  {
+   "name": "Lionel",
+   "sex": "male",
+   "group": "Elves"
+  },
+  {
+   "name": "Vivian",
+   "sex": "female",
+   "group": "Elves"
+  },
+  {
+   "name": "Gideon",
+   "sex": "male",
+   "group": "Wizards"
+  },
+  {
+   "name": "Agatha",
+   "sex": "female",
+   "group": "Wizards"
+  },
+  {
+   "name": "Karl",
+   "sex": "male",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Ingrid",
+   "sex": "female",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Boris",
+   "sex": "male",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Tessa",
+   "sex": "female",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Percy",
+   "sex": "male",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "James",
+   "sex": "male",
+   "group": "Humans"
+  },
+  {
+   "name": "Sarah",
+   "sex": "female",
+   "group": "Humans"
+  },
+  {
+   "name": "Julian",
+   "sex": "male",
+   "group": "Elves"
+  },
+  {
+   "name": "Elena",
+   "sex": "female",
+   "group": "Elves"
+  },
+  {
+   "name": "Isaac",
+   "sex": "male",
+   "group": "Wizards"
+  },
+  {
+   "name": "Beatrice",
+   "sex": "female",
+   "group": "Wizards"
+  },
+  {
+   "name": "Sven",
+   "sex": "male",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Ulla",
+   "sex": "female",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Hector",
+   "sex": "male",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Rosa",
+   "sex": "female",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Milo",
+   "sex": "male",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Fern",
+   "sex": "female",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Talia",
+   "sex": "female",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Piotr",
+   "sex": "male",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Anya",
+   "sex": "female",
+   "group": "Birdmen"
+  },
+  {
+   "name": "George",
+   "sex": "male",
+   "group": "Humans"
+  },
+  {
+   "name": "Helen",
+   "sex": "female",
+   "group": "Humans"
+  },
+  {
+   "name": "Rhys",
+   "sex": "male",
+   "group": "Elves"
+  },
+  {
+   "name": "Freya",
+   "sex": "female",
+   "group": "Elves"
+  },
+  {
+   "name": "Otto",
+   "sex": "male",
+   "group": "Wizards"
+  },
+  {
+   "name": "Esther",
+   "sex": "female",
+   "group": "Wizards"
+  },
+  {
+   "name": "Hank",
+   "sex": "male",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Ruth",
+   "sex": "female",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Zeke",
+   "sex": "male",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Sandra",
+   "sex": "female",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Perry",
+   "sex": "male",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Daisy",
+   "sex": "female",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Marvin",
+   "sex": "male",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Tina",
+   "sex": "female",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Cliff",
+   "sex": "male",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Nancy",
+   "sex": "female",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Mark",
+   "sex": "male",
+   "group": "Humans"
+  },
+  {
+   "name": "Carol",
+   "sex": "female",
+   "group": "Humans"
+  },
+  {
+   "name": "Anders",
+   "sex": "male",
+   "group": "Elves"
+  },
+  {
+   "name": "Signe",
+   "sex": "female",
+   "group": "Elves"
+  },
+  {
+   "name": "Walter",
+   "sex": "male",
+   "group": "Wizards"
+  },
+  {
+   "name": "Agnes",
+   "sex": "female",
+   "group": "Wizards"
+  },
+  {
+   "name": "Bert",
+   "sex": "male",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Edith",
+   "sex": "female",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Rex",
+   "sex": "male",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Vera",
+   "sex": "female",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Ned",
+   "sex": "male",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Polly",
+   "sex": "female",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Wade",
+   "sex": "male",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Pearl",
+   "sex": "female",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Lark",
+   "sex": "male",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Dawn",
+   "sex": "female",
+   "group": "Birdmen"
   }
  ]
 }

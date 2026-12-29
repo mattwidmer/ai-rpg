@@ -2,24 +2,40 @@
  "Humans": {
   "male": [
    "Daniel",
+   "George",
+   "Henry",
+   "James",
    "Lucas",
+   "Mark",
    "Peter"
   ],
   "female": [
    "Anna",
+   "Carol",
    "Emma",
-   "Grace"
+   "Grace",
+   "Helen",
+   "Sarah",
+   "Susan"
   ]
  },
  "Elves": {
   "male": [
    "Alden",
+   "Anders",
    "Finn",
+   "Julian",
+   "Lionel",
+   "Rhys",
    "Rowan"
   ],
   "female": [
+   "Elena",
+   "Freya",
    "Isla",
+   "Signe",
    "Sylvia",
+   "Vivian",
    "Willow"
   ]
  },
@@ -27,9 +43,17 @@
   "male": [
    "Ambrose",
    "Cedric",
-   "Edmund"
+   "Edmund",
+   "Gideon",
+   "Isaac",
+   "Otto",
+   "Walter"
   ],
   "female": [
+   "Agatha",
+   "Agnes",
+   "Beatrice",
+   "Esther",
    "Mabel",
    "Miriam",
    "Prudence"
@@ -37,24 +61,40 @@
  },
  "Dwarves": {
   "male": [
+   "Bert",
    "Bram",
    "Brock",
-   "Bruno"
+   "Bruno",
+   "Hank",
+   "Karl",
+   "Sven"
   ],
   "female": [
    "Dora",
+   "Edith",
    "Greta",
-   "Petra"
+   "Ingrid",
+   "Petra",
+   "Ruth",
+   "Ulla"
   ]
  },
  "Lizardfolk": {
   "male": [
+   "Boris",
+   "Hector",
+   "Rex",
    "Rico",
    "Rocco",
-   "Zane"
+   "Zane",
+   "Zeke"
   ],
   "female": [
    "Lina",
+   "Rosa",
+   "Sandra",
+   "Tessa",
+   "Vera",
    "Xenia",
    "Zara"
   ]
@@ -62,35 +102,53 @@
  "Frogfolk": {
   "male": [
    "Hugo",
+   "Milo",
+   "Ned",
+   "Percy",
+   "Perry",
    "Pip",
    "Silas"
   ],
   "female": [
    "Clara",
+   "Daisy",
+   "Fern",
    "Lily",
-   "Marla"
+   "Marla",
+   "Polly"
   ]
  },
  "Merfolk": {
   "male": [
    "Kai",
    "Marcos",
-   "Marin"
+   "Marin",
+   "Marvin",
+   "Wade"
   ],
   "female": [
    "Coral",
    "Nia",
-   "Nora"
+   "Nora",
+   "Pearl",
+   "Talia",
+   "Tina"
   ]
  },
  "Birdmen": {
   "male": [
+   "Cliff",
    "Felix",
+   "Lark",
    "Owen",
+   "Piotr",
    "Toby"
   ],
   "female": [
    "Ada",
+   "Anya",
+   "Dawn",
+   "Nancy",
    "Robin",
    "Wren"
   ]
