@@ -24,6 +24,8 @@ BIN_RULES = {
     "first_names": {
         "target": 500,
         "batch": 16,
+        "sexed": True,
+        "quota": 1,  # per (group, sex) per batch
         "groups": ["Humans", "Elves", "Wizards", "Dwarves",
                    "Lizardfolk", "Frogfolk", "Merfolk", "Birdmen"],
         "system": (
@@ -43,6 +45,38 @@ BIN_RULES = {
         ),
         "validate": lambda n: bool(re.fullmatch(r"[A-Z][a-z]{2,13}", n)),
     },
+    "surnames": {
+        "target": 500,
+        "batch": 16,
+        "sexed": False,
+        "quota": 2,  # per group per batch
+        "groups": ["Humans", "Elves", "Wizards", "Dwarves",
+                   "Lizardfolk", "Frogfolk", "Merfolk", "Birdmen"],
+        "system": (
+            "You generate surnames for NPCs in a fantasy RPG. Output only "
+            "JSON: {\"names\": [{\"name\": \"<surname>\", \"group\": \"<group>\"}, ...]} "
+            "with exactly 16 entries and exactly 2 per group for each of: "
+            "Humans, Elves, Wizards, Dwarves, Lizardfolk, Frogfolk, "
+            "Merfolk, Birdmen. Do not include a sex field. A surname may "
+            "be one word, two words separated by a single space, or two "
+            "parts joined by a hyphen. Each part is Title case, ASCII "
+            "letters only, 2 to 15 letters, and the total letter count "
+            "is at most 24. Flavor each surname for its group: "
+            "distinctive, fantasy-flavored surnames are welcome, "
+            "especially for non-Human groups, as long as the surname is "
+            "readable and pronounceable. Common real-world surnames "
+            "are allowed too; do not repeat a surname you have already "
+            "given, and do not reuse the same opening root or stem. "
+            "Mix the forms in every batch: several one-word surnames, "
+            "several two-word surnames, and several hyphenated "
+            "surnames. Vary the naming pattern (place, occupation, "
+            "trait, ancestry, nature, material). No titles, numbers, "
+            "or apostrophes."
+        ),
+        "validate": lambda n: bool(re.fullmatch(
+            r"[A-Z][a-z]{1,15}(?:[ -][A-Z][a-z]{1,15})?", n))
+            and sum(ch.isalpha() for ch in n) <= 24,
+    },
 }
 
 def load_bin(name):
@@ -53,14 +87,20 @@ def save_bin(name, data):
     (HERE / "bins" / name / "names.json").write_text(json.dumps(data, indent=1) + "\n")
 
 def write_sorted(name, data):
-    """Grouped view for later use: {group: {sex: [names sorted]}}."""
+    """Grouped view: {group: {sex: [names]}} if sexed, else {group: [names]}."""
     grouped = {}
     for e in data["names"]:
         if isinstance(e, dict):
-            grouped.setdefault(e["group"], {}).setdefault(e["sex"], []).append(e["name"])
-    for sexes in grouped.values():
-        for names in sexes.values():
-            names.sort()
+            if "sex" in e:
+                grouped.setdefault(e["group"], {}).setdefault(e["sex"], []).append(e["name"])
+            else:
+                grouped.setdefault(e["group"], []).append(e["name"])
+    for v in grouped.values():
+        if isinstance(v, dict):
+            for names in v.values():
+                names.sort()
+        else:
+            v.sort()
     (HERE / "bins" / name / "sorted.json").write_text(
         json.dumps(grouped, indent=1) + "\n")
 
@@ -68,7 +108,7 @@ def entry_name(e):
     return e["name"] if isinstance(e, dict) else e
 
 def used_names():
-    """Lowercased names already taken: every bin, and first names in the DB."""
+    """Lowercased names already taken: every bin, and first/last names in the DB."""
     taken = set()
     for d in (HERE / "bins").iterdir():
         if d.is_dir():
@@ -81,7 +121,10 @@ def used_names():
     try:
         db = sqlite3.connect(db_path)
         for (n,) in db.execute("SELECT name FROM npcs"):
-            taken.add(n.split()[0].lower())
+            parts = n.split()
+            if parts:
+                taken.add(parts[0].lower())
+                taken.add(parts[-1].lower())
     except sqlite3.Error:
         pass
     return taken
@@ -89,7 +132,11 @@ def used_names():
 def build_prompt(rule, taken):
     return (
         f"Generate the next batch of {rule['batch']} names. "
-        f"Do not reuse any of these: {sorted(taken)[:200]}"
+        f"Do not reuse any of these names, and do not reuse the same "
+        f"opening root or stem as any of them: {sorted(taken)}. "
+        f"Vary the opening letters and the naming pattern (place, "
+        f"occupation, trait, ancestry, nature, material) from batch "
+        f"to batch."
     )
 
 def main():
@@ -119,22 +166,36 @@ def main():
                 sys.exit(f"aborting after {bad_streak} bad batches — check llm_log.jsonl")
             continue
         bad_streak = 0
-        kept, dropped, seen_quota = [], [], set()
+        # Prefix variants are only rejected within this bin: a surname
+        # sharing a root with a first name (e.g. Lily / Lilypad) is fine,
+        # but a derivative of an already-kept surname is not.
+        same_bin_taken = {entry_name(e).lower() for e in data["names"]}
+        pruned_p = HERE / "bins" / a.bin / "pruned.json"
+        if pruned_p.exists():
+            same_bin_taken.update(e["name"].lower() for e in
+                                  json.loads(pruned_p.read_text())["dropped"])
+        kept, dropped, seen_quota = [], [], {}
         for e in entries:
             name = e.get("name", "") if isinstance(e, dict) else ""
             prefix_variant = any(
                 len(name) >= 3 and (t.startswith(name.lower())
                                     or name.lower().startswith(t))
-                for t in taken)
+                for t in same_bin_taken)
+            quota_key = ((e.get("group"), e.get("sex")) if rule.get("sexed", True)
+                         else e.get("group"))
             ok = (isinstance(e, dict) and rule["validate"](name)
-                  and e.get("sex") in ("male", "female")
+                  and (e.get("sex") in ("male", "female") if rule.get("sexed", True) else True)
                   and e.get("group") in rule["groups"]
                   and name.lower() not in taken
                   and not prefix_variant
-                  and (e["group"], e["sex"]) not in seen_quota)
+                  and seen_quota.get(quota_key, 0) < rule.get("quota", 1))
             if ok:
-                kept.append(e); taken.add(e["name"].lower())
-                seen_quota.add((e["group"], e["sex"]))
+                kept.append({"name": name, "sex": e["sex"], "group": e["group"]}
+                            if rule.get("sexed", True)
+                            else {"name": name, "group": e["group"]})
+                taken.add(name.lower())
+                same_bin_taken.add(name.lower())
+                seen_quota[quota_key] = seen_quota.get(quota_key, 0) + 1
             else:
                 dropped.append(e)
         print(f"batch: kept {len(kept)}, dropped {len(dropped)}: {dropped}")
