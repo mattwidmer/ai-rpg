@@ -1,0 +1,1317 @@
+{
+ "kept": [
+  "Wexley",
+  "Lunareth",
+  "Runelore",
+  "Spellbinder",
+  "Stonehammer",
+  "Ironforge",
+  "Scalecrest",
+  "Venomfang",
+  "Boghopper",
+  "Tidecaller",
+  "Skyfeather",
+  "Wingcrest",
+  "Thatcher",
+  "Whitfield",
+  "Moonwhisper",
+  "Emberfall",
+  "Runeweaver",
+  "Deepforge",
+  "Scalesong",
+  "Sunscale",
+  "Pondhopper",
+  "Skytalon",
+  "Windfeather",
+  "Thompson",
+  "Harrington",
+  "Silvandra",
+  "Runemaster",
+  "Stonehelm",
+  "Goldhammer",
+  "Scaleskin",
+  "Thorntail",
+  "Pondskipper",
+  "Wavecrest",
+  "Featherwing",
+  "Thornbury",
+  "Whitlock",
+  "Lunethiel",
+  "Arcaneweaver",
+  "Ironbeard",
+  "Scaletail",
+  "Croakwater",
+  "Wexford",
+  "Goldsmith",
+  "Reedsinger",
+  "Cloudfeather",
+  "Kessler",
+  "Kazadorn",
+  "Sssilthra",
+  "Vexskar",
+  "Skydancer",
+  "Zephyrwing",
+  "Caldwell",
+  "Reedhollow",
+  "Ashworth",
+  "Windsoarer",
+  "Harper",
+  "Elenwen",
+  "Duskjaw",
+  "Sandtalon",
+  "Seabreeze",
+  "Wingsinger",
+  "Elenmir",
+  "Runewright",
+  "Scaleclaw",
+  "Marlowe",
+  "Caelithren",
+  "Spellweaver",
+  "Dunebite",
+  "Pondcroak",
+  "Highwing",
+  "Pemberton",
+  "Calloway",
+  "Scalescar",
+  "Pondwhisper",
+  "Millbrook",
+  "Thandril",
+  "Riverscale",
+  "Reedhopper",
+  "Thornton",
+  "Whitaker",
+  "Stonebrow",
+  "Sandclaw",
+  "Ridgeback",
+  "Reedwhisper",
+  "Wingrider",
+  "Thornscale",
+  "Emberclaw",
+  "Mudhopper",
+  "Featherfall",
+  "Wingsong",
+  "Starweaver",
+  "Scalesinger",
+  "Rivermouth",
+  "Croaksworth",
+  "Ashford",
+  "Silvathren",
+  "Silvamere",
+  "Runestorm",
+  "Ironhammer",
+  "Stoneforge",
+  "Runescribe",
+  "Ironvein",
+  "Scaletooth",
+  "Swampclaw",
+  "Runehart",
+  "Ironhold",
+  "Mirelily",
+  "Thornwhisper",
+  "Hexweaver",
+  "Mudskipper",
+  "Wavesinger",
+  "Wingdancer",
+  "Lunaris",
+  "Whitmore",
+  "Pondwalker",
+  "Inglewood",
+  "Quillforge",
+  "Stonebreaker",
+  "Runethorne",
+  "Sunderjaw",
+  "Scorchscale",
+  "Miretail",
+  "Skysong",
+  "Ingram",
+  "Quillrune",
+  "Thrundil",
+  "Sssstalker",
+  "Venomscale",
+  "Reedcroaker",
+  "Jenkins",
+  "Duskscale",
+  "Thornfield",
+  "Hartwell",
+  "Stonebridge",
+  "Silverleaf",
+  "Duskfang",
+  "Ridgeclaw",
+  "Marshcroak",
+  "Seawind",
+  "Scaletongue",
+  "Sunstripe",
+  "Callahan",
+  "Scalespeaker",
+  "Thistledown",
+  "Zorvane",
+  "Ondrathil",
+  "Kraghammer",
+  "Juniper",
+  "Petalwhisper",
+  "Starlore",
+  "Rumbleforge",
+  "Coppervein-Delver",
+  "Quillhaven-Morrow",
+  "Illyndor",
+  "Cavendish",
+  "Fitzgerald-Wren",
+  "Ostrelia",
+  "Umbraforge",
+  "Grumbold",
+  "Xilthra",
+  "Gloamreed",
+  "Siltwhisper",
+  "Quillsworth",
+  "Zelithra",
+  "Gable",
+  "Lindenbrook",
+  "Dunmore",
+  "Fenwick-Rose",
+  "Ithilwen",
+  "Zymurgy",
+  "Hexalith-Forge",
+  "Grimburrow",
+  "Puddlehopper-Gib",
+  "Glenbrook",
+  "Ivorytide",
+  "Ochreforge",
+  "Palefire-Rune",
+  "Umbragold",
+  "Draconis-Venom",
+  "Tadpolewhisper",
+  "Quagmire-Lily",
+  "Osgood",
+  "Quellian",
+  "Thistledale-Wren",
+  "Vexholm",
+  "Abernathy",
+  "Zumbrook",
+  "Yarlington-Cross",
+  "Quillscale",
+  "Ostrow-Brynn",
+  "Thistlemere",
+  "Cobbett",
+  "Selindor",
+  "Dewhurst",
+  "Gryllion",
+  "Thornwick",
+  "Lumiel",
+  "Ossuary",
+  "Solano-Brink",
+  "Ithilmar",
+  "Obsidian-Glyph",
+  "Thornhelm",
+  "Azurine",
+  "Cymbelune",
+  "Dwynwen-Larkspur",
+  "Ewyllyn",
+  "Gwynnforge",
+  "Jyxalith",
+  "Oxymire",
+  "Ryshalia",
+  "Vyxwing",
+  "Osborne-Greer",
+  "Copperton",
+  "Eldorath",
+  "Grimhollow",
+  "Lazulith",
+  "Brackenhold",
+  "Hollowmere",
+  "Prentissvale",
+  "Lindoriel",
+  "Ravensong",
+  "Dunwick",
+  "Glimmerbrook",
+  "Lodestone",
+  "Mithrilforge",
+  "Suncrest",
+  "Fosberry",
+  "Gryphonhill",
+  "Stonegrip",
+  "Croakwhisper",
+  "Cinderfall",
+  "Frostmere",
+  "Glimmerquill",
+  "Cloverfield",
+  "Quillwhisper",
+  "Pemberly",
+  "Cresswell",
+  "Fennimore",
+  "Runewarden",
+  "Blakewood",
+  "Drewhaven",
+  "Ackerman",
+  "Zimora",
+  "Quen-Drel",
+  "Jynxara",
+  "Kragdon",
+  "Thorne-Steel",
+  "Sszilka",
+  "Vess-Ka",
+  "Mire-Croak",
+  "Culpepper",
+  "Eldowyn",
+  "Brackenridge",
+  "Quillweaver",
+  "Emberforge",
+  "Jovian",
+  "Tallowbrook",
+  "Haverbrook",
+  "Iltharienne",
+  "Dunhollow",
+  "Briarwood",
+  "Hammerfall",
+  "Mallowfield",
+  "Lindalith",
+  "Orinweald",
+  "Kessara",
+  "Dunmarrow",
+  "Grimstone",
+  "Vexscale",
+  "Briarcliff",
+  "Chumley",
+  "Fulgorion",
+  "Duskveil",
+  "Kestrelmere",
+  "Velindra",
+  "Marshwood",
+  "Farnsworth",
+  "Larkspur",
+  "Hartley",
+  "Quillanmere",
+  "Thrainforge",
+  "Wexham",
+  "Kestraline",
+  "Pellwick",
+  "Rookwood",
+  "Gildenhall",
+  "Iverness",
+  "Kestrelwing",
+  "Longbeard",
+  "Marshscale",
+  "Nethergill",
+  "Korvane-Holt",
+  "Myrthiel-Dawn",
+  "Brackenfall",
+  "Starwhisper",
+  "Pellinore",
+  "Pellandale",
+  "Silverbough",
+  "Spellbound",
+  "Darnell",
+  "Pruitt",
+  "Hollis-Grant",
+  "Wickstead",
+  "Zylo",
+  "Ashcombe",
+  "Elowen-Mistral",
+  "Selindra-Thornleaf",
+  "Baldric-Stone",
+  "Ironpeak-Anvil",
+  "Vesskar-Scalesong",
+  "Zilphara-Scalesong",
+  "Kestrelia-Wing",
+  "Xanthara-Wing",
+  "Mosswood",
+  "Silvermoon",
+  "Duskwren",
+  "Elmsworth",
+  "Fernhurst",
+  "Basilgrove",
+  "Dunsworth",
+  "Zylphara",
+  "Haverstoke",
+  "Thornwood",
+  "Jorund-Smith",
+  "Pellandra-Leaf",
+  "Phorion",
+  "Kestrel of the Moorland",
+  "Quillan of the Meadow",
+  "Coralyn of the Reef",
+  "Quistrel-Songweaver",
+  "Rilka",
+  "Sable of the Emberglade",
+  "Quimby",
+  "Sutter",
+  "Fennel of the Willowmere",
+  "Jorvik",
+  "Croakella of the Pond",
+  "Cinderwhisper",
+  "Kelpsinger of the Reef",
+  "Tavish of the Brinepool",
+  "Kelmir-Singer",
+  "Xylaris-Scale",
+  "Ribbitella of the Pond",
+  "Vireo-Sky",
+  "Quellandra-Leafsong",
+  "Vexthra-Scalesong",
+  "Silvanya-Thorn",
+  "Ondine-Wave",
+  "Jubilation",
+  "Jemison",
+  "Pascoe-Hawkins",
+  "Lysandra of the Thornwood",
+  "Tidewhisper-Coral",
+  "Fendral",
+  "Gorvath-Anvil",
+  "Ishvara of the Lagoon",
+  "Jumbler",
+  "Rannveig-Stone",
+  "Zelphine",
+  "Fennick-Goldsmith",
+  "Mirella of the Fen",
+  "Tavros-Anvil",
+  "Ondra-Coral",
+  "Gunderson-Anvil",
+  "Griswold of the Amberfield",
+  "Sylvaris-Thornleaf",
+  "Falconrythos of the Sky",
+  "Kowalski",
+  "Drexel of the Cinderfield",
+  "Sorindal-Quillweaver",
+  "Baldursson",
+  "Abelard",
+  "Baldwin",
+  "Jorel of the Kestrelmere",
+  "Mirelle-Quillweaver",
+  "Thalorin-Stonehammer",
+  "Chadwick",
+  "Devlin-Tanner",
+  "Orindal",
+  "Selphira of the Glimmerwood",
+  "Vexilune-Sage",
+  "Ystara-Runeweaver",
+  "Brumhild-Anvil",
+  "Thorbeck of the Emberdeep",
+  "Zarnak-Scalebringer",
+  "Croaker-Willow",
+  "Nereid-Tidecaller",
+  "Falconer-Wing",
+  "Skylark-Songbird",
+  "Paxwell",
+  "Merrick",
+  "Sarn of the Bramblewood",
+  "Aurellia",
+  "Smith",
+  "Drayton",
+  "Saffron-Hale",
+  "Vandor of the Embermere",
+  "Lissandra-Leafwhisper",
+  "Borinsson of the Deepforge",
+  "Bramblewick",
+  "Fairchild of the Ambermere",
+  "Moonpetal-Quillweaver",
+  "Thorinvald-Son",
+  "Jabari",
+  "Phrendal",
+  "Tzarnik-Sandbinder",
+  "Mokshana of the Siltmarsh",
+  "Wexhollow",
+  "Vessketh",
+  "Qilthar-Mooncaller",
+  "Zenthra of the Brinepool",
+  "Kavanagh",
+  "Trelawney of the Sunmere",
+  "Elowenmist",
+  "Quenilith-Leafweaver",
+  "Zymora-Sigilkeeper",
+  "Bramhollow-Anvil",
+  "Durkheim-Stonewright",
+  "Vesskarion-Scalebinder",
+  "Nerevaris-Tidecaller",
+  "Pellmar of the Brinepool",
+  "Quessil-Sandcaller",
+  "Rookwell",
+  "Sablethorn",
+  "Tarnwick-Iron",
+  "Ulfric-Anvil",
+  "Yorrick-Forge",
+  "Zenthar",
+  "Bramwell-Copper",
+  "Thornleaf-Singer",
+  "Morrowind",
+  "Thalor of the Emberdeep",
+  "Zubrik",
+  "Pruvel of the Cinderhollow",
+  "Nokthar",
+  "Osmondale",
+  "Threlm",
+  "Vessil of the Tidepool",
+  "Kippen-Glademaker",
+  "Umbriel of the Nightfen",
+  "Ravenshade",
+  "Dunmarsh",
+  "Luthienleaf",
+  "Mirell of the Bogwater",
+  "Coralith",
+  "Hobart-Quillweaver",
+  "Falconwing",
+  "Grimscale",
+  "Mossheart",
+  "Zanvora",
+  "Yndra of the Emberglade",
+  "Thalindra-Sylph",
+  "Rynax-Glyphkeeper",
+  "Ondrel of the Starfen",
+  "Bromgard-Anvil",
+  "Kragdor-Ironbeard",
+  "Quilthorin",
+  "Pettigrew",
+  "Thackeray",
+  "Wistrald",
+  "Quinara",
+  "Quinzel",
+  "Tovell of the Brinepool"
+ ],
+ "dropped": [
+  {
+   "name": "Quistrel Vale",
+   "group": "Humans"
+  },
+  {
+   "name": "Moonpetal Vale",
+   "group": "Elves"
+  },
+  {
+   "name": "Charmweaver Hollow",
+   "group": "Wizards"
+  },
+  {
+   "name": "Grayson-Meadow",
+   "group": "Humans"
+  },
+  {
+   "name": "Hobson Marlow",
+   "group": "Humans"
+  },
+  {
+   "name": "Kelindra Thorne",
+   "group": "Elves"
+  },
+  {
+   "name": "Tarnwick Iron",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Vennick-Brook",
+   "group": "Humans"
+  },
+  {
+   "name": "Hobart Quill",
+   "group": "Humans"
+  },
+  {
+   "name": "Peregrine Ash",
+   "group": "Wizards"
+  },
+  {
+   "name": "Quenyael Thornleaf",
+   "group": "Elves"
+  },
+  {
+   "name": "Vexthra Scalesong",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Honeywell-Meadow",
+   "group": "Humans"
+  },
+  {
+   "name": "Kharandil Thornsong",
+   "group": "Elves"
+  },
+  {
+   "name": "Veldhammer Stone",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Zenthra Scalesong",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Umbriel Rune",
+   "group": "Wizards"
+  },
+  {
+   "name": "Wickham Stone",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Yorrick Forge",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Zenthor Scalesong",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Wobbleton Pond",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Upchurch Vale",
+   "group": "Humans"
+  },
+  {
+   "name": "Wynterfield Vale",
+   "group": "Elves"
+  },
+  {
+   "name": "Umbric Sigilweaver",
+   "group": "Wizards"
+  },
+  {
+   "name": "Tarnwick Rune",
+   "group": "Wizards"
+  },
+  {
+   "name": "Rumblebore Forge",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Mirecroak Hollow",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Kelpsinger Tide",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Quellandra Leafsong",
+   "group": "Elves"
+  },
+  {
+   "name": "Umbral Sigil",
+   "group": "Wizards"
+  },
+  {
+   "name": "Maplewood Hollow",
+   "group": "Humans"
+  },
+  {
+   "name": "Quillmere Leaf",
+   "group": "Elves"
+  },
+  {
+   "name": "Starfall Oracle",
+   "group": "Wizards"
+  },
+  {
+   "name": "Prentiss Vale",
+   "group": "Humans"
+  },
+  {
+   "name": "Fenwick Vale",
+   "group": "Humans"
+  },
+  {
+   "name": "Oakenfield Vale",
+   "group": "Humans"
+  },
+  {
+   "name": "Quinlan-Brook",
+   "group": "Humans"
+  },
+  {
+   "name": "Byshire Vale",
+   "group": "Humans"
+  },
+  {
+   "name": "Hyskar Stone",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Kyzara Thorn",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Pyzel Pond",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Quriel Tide",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Zyxara Feather",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Hexalith Forge",
+   "group": "Wizards"
+  },
+  {
+   "name": "Havelock Marsh",
+   "group": "Humans"
+  },
+  {
+   "name": "Ostrava Sigil",
+   "group": "Wizards"
+  },
+  {
+   "name": "Ulfric Anvil",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Xylaris Scale",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Thistledale Wren",
+   "group": "Elves"
+  },
+  {
+   "name": "Fenlow Marsh",
+   "group": "Humans"
+  },
+  {
+   "name": "Lunara Thornwhisper",
+   "group": "Elves"
+  },
+  {
+   "name": "Palefire Runeweaver",
+   "group": "Wizards"
+  },
+  {
+   "name": "Ironpeak Anvil",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Hazelwood Vale",
+   "group": "Humans"
+  },
+  {
+   "name": "Lilacfern Song",
+   "group": "Elves"
+  },
+  {
+   "name": "Runestone Keeper",
+   "group": "Wizards"
+  },
+  {
+   "name": "Hollowbrook Lane",
+   "group": "Humans"
+  },
+  {
+   "name": "Quillan-Meadow",
+   "group": "Humans"
+  },
+  {
+   "name": "Bennet Vale",
+   "group": "Humans"
+  },
+  {
+   "name": "Elowyn Grove",
+   "group": "Elves"
+  },
+  {
+   "name": "Gunderson Anvil",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Hobart Forge",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Zilphara Scalesong",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Appling Grove",
+   "group": "Humans"
+  },
+  {
+   "name": "Vexon Vale",
+   "group": "Wizards"
+  },
+  {
+   "name": "Copperfield Vale",
+   "group": "Humans"
+  },
+  {
+   "name": "Goldvein Anvil",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Marshallow Reed",
+   "group": "Humans"
+  },
+  {
+   "name": "Mossfield Lane",
+   "group": "Humans"
+  },
+  {
+   "name": "Caspian Vale",
+   "group": "Humans"
+  },
+  {
+   "name": "Faerlith Grove",
+   "group": "Elves"
+  },
+  {
+   "name": "Moonpetal Grove",
+   "group": "Elves"
+  },
+  {
+   "name": "Cedar Hollow",
+   "group": "Humans"
+  },
+  {
+   "name": "Dulwich Vale",
+   "group": "Humans"
+  },
+  {
+   "name": "Cressida Vale",
+   "group": "Humans"
+  },
+  {
+   "name": "Coralynna-Reef",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Pellinor Leaf",
+   "group": "Elves"
+  },
+  {
+   "name": "Vesskarra Scalesong",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Tidewhisper Coral",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Yarwick Hollow",
+   "group": "Humans"
+  },
+  {
+   "name": "Zorblin Vale",
+   "group": "Elves"
+  },
+  {
+   "name": "Coralynn-Reef",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Coralynn Reef",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Jinther Vale",
+   "group": "Humans"
+  },
+  {
+   "name": "Luthraen Grove",
+   "group": "Elves"
+  },
+  {
+   "name": "Nymbraith Rune",
+   "group": "Wizards"
+  },
+  {
+   "name": "Lilypad Grove",
+   "group": "Elves"
+  },
+  {
+   "name": "Coralyn Reef",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Kestrelia Vale",
+   "group": "Humans"
+  },
+  {
+   "name": "Lirien Thorn",
+   "group": "Elves"
+  },
+  {
+   "name": "Mirelle Pond",
+   "group": "Elves"
+  },
+  {
+   "name": "Nimriel Star",
+   "group": "Wizards"
+  },
+  {
+   "name": "Ondine Wave",
+   "group": "Wizards"
+  },
+  {
+   "name": "Quillan Brook",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Rannveig Stone",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Tadpole Whisper",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Vireo Sky",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Xanthara Wing",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Yarlington Cross",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Fenwick Rose",
+   "group": "Humans"
+  },
+  {
+   "name": "Selindra Thornleaf",
+   "group": "Elves"
+  },
+  {
+   "name": "Thalorin Vale",
+   "group": "Elves"
+  },
+  {
+   "name": "Baldric Stone",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Vesskar Scalesong",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Croakella Pond",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Falconry Vale",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Kestrelia Wing",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Thornleaf Grove",
+   "group": "Elves"
+  },
+  {
+   "name": "Mossbridge Hollow",
+   "group": "Humans"
+  },
+  {
+   "name": "Moonlit Quill",
+   "group": "Wizards"
+  },
+  {
+   "name": "Harlowe Fields",
+   "group": "Humans"
+  },
+  {
+   "name": "Haverford Lane",
+   "group": "Humans"
+  },
+  {
+   "name": "Elowen Thistledown",
+   "group": "Elves"
+  },
+  {
+   "name": "Ironpeak Forge",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Croakella-Pond",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Mirelle-Pond",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Coralyn-Reef",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Kelpsinger-Tide",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Elowen Mistral",
+   "group": "Elves"
+  },
+  {
+   "name": "Arcane Shadow",
+   "group": "Wizards"
+  },
+  {
+   "name": "Quillmere Hollow",
+   "group": "Humans"
+  },
+  {
+   "name": "Wisteria Vale",
+   "group": "Elves"
+  },
+  {
+   "name": "Lilypad Pond",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Silvanya Thorn",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Hollis Grant",
+   "group": "Humans"
+  },
+  {
+   "name": "Quillan Meadow",
+   "group": "Wizards"
+  },
+  {
+   "name": "Cuthbert Hall",
+   "group": "Humans"
+  },
+  {
+   "name": "Pondricus Hollow",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Kestrel Vale",
+   "group": "Humans"
+  },
+  {
+   "name": "Lilac Thorn",
+   "group": "Elves"
+  },
+  {
+   "name": "Pondricus-Hollow",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Obsidian Glyph",
+   "group": "Wizards"
+  },
+  {
+   "name": "Puddlehopper Gib",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Wickhamshire Lane",
+   "group": "Humans"
+  },
+  {
+   "name": "Thornberry",
+   "group": "Humans"
+  },
+  {
+   "name": "Bexley",
+   "group": "Humans"
+  },
+  {
+   "name": "Emberfang",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Scalefang",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Sandscale",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Wingfeather",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Silvanyra",
+   "group": "Elves"
+  },
+  {
+   "name": "Silvandel",
+   "group": "Elves"
+  },
+  {
+   "name": "Silvanyth",
+   "group": "Elves"
+  },
+  {
+   "name": "Silvandar",
+   "group": "Elves"
+  },
+  {
+   "name": "Runecaster",
+   "group": "Wizards"
+  },
+  {
+   "name": "Scaleshine",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Galadorn",
+   "group": "Elves"
+  },
+  {
+   "name": "Nightwing",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Jasper",
+   "group": "Humans"
+  },
+  {
+   "name": "Windtalon",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Holloway",
+   "group": "Humans"
+  },
+  {
+   "name": "Scalesnap",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Faelindor",
+   "group": "Elves"
+  },
+  {
+   "name": "Windrider",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Windsong",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Ironhelm",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Thornefield",
+   "group": "Humans"
+  },
+  {
+   "name": "Velkithra",
+   "group": "Elves"
+  },
+  {
+   "name": "Pearlwhisper",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Fennwick",
+   "group": "Humans"
+  },
+  {
+   "name": "Drenwick",
+   "group": "Humans"
+  },
+  {
+   "name": "Fyrenwick",
+   "group": "Wizards"
+  },
+  {
+   "name": "Fernwick",
+   "group": "Elves"
+  },
+  {
+   "name": "Quintero",
+   "group": "Humans"
+  },
+  {
+   "name": "Dunmere",
+   "group": "Elves"
+  },
+  {
+   "name": "Quinmere",
+   "group": "Humans"
+  },
+  {
+   "name": "Quillshadow",
+   "group": "Wizards"
+  },
+  {
+   "name": "Quillshade",
+   "group": "Wizards"
+  },
+  {
+   "name": "Glymsworth",
+   "group": "Wizards"
+  },
+  {
+   "name": "Pellsworth",
+   "group": "Humans"
+  },
+  {
+   "name": "Brackenwood",
+   "group": "Humans"
+  },
+  {
+   "name": "Hallowmere",
+   "group": "Humans"
+  },
+  {
+   "name": "Emberlyn",
+   "group": "Humans"
+  },
+  {
+   "name": "Hallowbrook",
+   "group": "Humans"
+  },
+  {
+   "name": "Dunwallow",
+   "group": "Humans"
+  },
+  {
+   "name": "Kethilwen",
+   "group": "Elves"
+  },
+  {
+   "name": "Hexalith of the Emberforge",
+   "group": "Wizards"
+  },
+  {
+   "name": "Hexalith-Runeweaver",
+   "group": "Wizards"
+  },
+  {
+   "name": "Palefire of the Runehall",
+   "group": "Wizards"
+  },
+  {
+   "name": "Palefire of the Runecircle",
+   "group": "Wizards"
+  },
+  {
+   "name": "Obsidian-Runeweaver",
+   "group": "Wizards"
+  },
+  {
+   "name": "Dwnywen-Larkspur",
+   "group": "Elves"
+  },
+  {
+   "name": "Tallowmere",
+   "group": "Humans"
+  },
+  {
+   "name": "Willowmere",
+   "group": "Elves"
+  },
+  {
+   "name": "Zelthari",
+   "group": "Wizards"
+  },
+  {
+   "name": "Quorvin-Holt",
+   "group": "Humans"
+  },
+  {
+   "name": "Quorvane-Holt",
+   "group": "Elves"
+  },
+  {
+   "name": "Pruine",
+   "group": "Elves"
+  },
+  {
+   "name": "Pruett",
+   "group": "Humans"
+  },
+  {
+   "name": "Elowen of the Willowmere",
+   "group": "Elves"
+  },
+  {
+   "name": "Selindra of the Willowmere",
+   "group": "Elves"
+  },
+  {
+   "name": "Vesskar of the Sunscale",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Vesskar-Scalebringer",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Zilphara of the Sunscale",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Zilphara-Scalebinder",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Xanthara of the Sky",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Quessil of the Shallows",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Pellandra-Thorn",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Ondine of the Tidepools",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Ondine of the Coralreef",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Thornleaf of the Vale",
+   "group": "Elves"
+  },
+  {
+   "name": "Silvanya of the Grove",
+   "group": "Elves"
+  },
+  {
+   "name": "Tarnwick-Hopper",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Tarnwick-Copper",
+   "group": "Humans"
+  },
+  {
+   "name": "Tarnwick of the Brinepool",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Jorwick",
+   "group": "Humans"
+  },
+  {
+   "name": "Xylaris of the Sunscale",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Fennick of the Willowmere",
+   "group": "Elves"
+  },
+  {
+   "name": "Mirella of the Lillies",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Thorinvald-Anvil",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Bromhilda-Anvil",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Thalindra of the Starfall",
+   "group": "Wizards"
+  }
+ ]
+}

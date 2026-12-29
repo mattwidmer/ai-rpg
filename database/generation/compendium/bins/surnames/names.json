@@ -3,10 +3,6 @@
  "target": 500,
  "names": [
   {
-   "name": "Thornberry",
-   "group": "Humans"
-  },
-  {
    "name": "Wexley",
    "group": "Humans"
   },
@@ -151,10 +147,6 @@
    "group": "Humans"
   },
   {
-   "name": "Silvanyra",
-   "group": "Elves"
-  },
-  {
    "name": "Lunethiel",
    "group": "Elves"
   },
@@ -179,16 +171,8 @@
    "group": "Humans"
   },
   {
-   "name": "Silvandel",
-   "group": "Elves"
-  },
-  {
    "name": "Goldsmith",
    "group": "Dwarves"
-  },
-  {
-   "name": "Emberfang",
-   "group": "Lizardfolk"
   },
   {
    "name": "Reedsinger",
@@ -227,32 +211,12 @@
    "group": "Humans"
   },
   {
-   "name": "Runecaster",
-   "group": "Wizards"
-  },
-  {
-   "name": "Sandscale",
-   "group": "Lizardfolk"
-  },
-  {
    "name": "Reedhollow",
    "group": "Frogfolk"
   },
   {
-   "name": "Nightwing",
-   "group": "Birdmen"
-  },
-  {
    "name": "Ashworth",
    "group": "Humans"
-  },
-  {
-   "name": "Silvanyth",
-   "group": "Elves"
-  },
-  {
-   "name": "Scaleshine",
-   "group": "Lizardfolk"
   },
   {
    "name": "Windsoarer",
@@ -347,10 +311,6 @@
    "group": "Lizardfolk"
   },
   {
-   "name": "Wingfeather",
-   "group": "Birdmen"
-  },
-  {
    "name": "Reedhopper",
    "group": "Frogfolk"
   },
@@ -361,10 +321,6 @@
   {
    "name": "Whitaker",
    "group": "Humans"
-  },
-  {
-   "name": "Faelindor",
-   "group": "Elves"
   },
   {
    "name": "Stonebrow",
@@ -403,10 +359,6 @@
    "group": "Birdmen"
   },
   {
-   "name": "Scalesnap",
-   "group": "Lizardfolk"
-  },
-  {
    "name": "Wingsong",
    "group": "Birdmen"
   },
@@ -427,24 +379,12 @@
    "group": "Frogfolk"
   },
   {
-   "name": "Windtalon",
-   "group": "Birdmen"
-  },
-  {
-   "name": "Windrider",
-   "group": "Birdmen"
-  },
-  {
    "name": "Ashford",
    "group": "Humans"
   },
   {
    "name": "Silvathren",
    "group": "Elves"
-  },
-  {
-   "name": "Holloway",
-   "group": "Humans"
   },
   {
    "name": "Silvamere",
@@ -485,10 +425,6 @@
   {
    "name": "Ironhold",
    "group": "Dwarves"
-  },
-  {
-   "name": "Scalefang",
-   "group": "Lizardfolk"
   },
   {
    "name": "Mirelily",
@@ -539,20 +475,12 @@
    "group": "Dwarves"
   },
   {
-   "name": "Windsong",
-   "group": "Birdmen"
-  },
-  {
    "name": "Runethorne",
    "group": "Wizards"
   },
   {
    "name": "Sunderjaw",
    "group": "Lizardfolk"
-  },
-  {
-   "name": "Ironhelm",
-   "group": "Dwarves"
   },
   {
    "name": "Scorchscale",
@@ -643,23 +571,11 @@
    "group": "Humans"
   },
   {
-   "name": "Silvandar",
-   "group": "Elves"
-  },
-  {
    "name": "Scalespeaker",
    "group": "Lizardfolk"
   },
   {
-   "name": "Quistrel Vale",
-   "group": "Humans"
-  },
-  {
    "name": "Thistledown",
-   "group": "Elves"
-  },
-  {
-   "name": "Velkithra",
    "group": "Elves"
   },
   {
@@ -683,15 +599,7 @@
    "group": "Elves"
   },
   {
-   "name": "Moonpetal Vale",
-   "group": "Elves"
-  },
-  {
    "name": "Starlore",
-   "group": "Wizards"
-  },
-  {
-   "name": "Charmweaver Hollow",
    "group": "Wizards"
   },
   {
@@ -707,14 +615,6 @@
    "group": "Humans"
   },
   {
-   "name": "Fennwick",
-   "group": "Humans"
-  },
-  {
-   "name": "Grayson-Meadow",
-   "group": "Humans"
-  },
-  {
    "name": "Illyndor",
    "group": "Elves"
   },
@@ -727,18 +627,6 @@
    "group": "Humans"
   },
   {
-   "name": "Bexley",
-   "group": "Humans"
-  },
-  {
-   "name": "Hobson Marlow",
-   "group": "Humans"
-  },
-  {
-   "name": "Kelindra Thorne",
-   "group": "Elves"
-  },
-  {
    "name": "Ostrelia",
    "group": "Elves"
   },
@@ -748,10 +636,6 @@
   },
   {
    "name": "Grumbold",
-   "group": "Dwarves"
-  },
-  {
-   "name": "Tarnwick Iron",
    "group": "Dwarves"
   },
   {
@@ -771,10 +655,6 @@
    "group": "Humans"
   },
   {
-   "name": "Vennick-Brook",
-   "group": "Humans"
-  },
-  {
    "name": "Zelithra",
    "group": "Elves"
   },
@@ -783,16 +663,8 @@
    "group": "Humans"
   },
   {
-   "name": "Hobart Quill",
-   "group": "Humans"
-  },
-  {
    "name": "Lindenbrook",
    "group": "Elves"
-  },
-  {
-   "name": "Peregrine Ash",
-   "group": "Wizards"
   },
   {
    "name": "Dunmore",
@@ -804,10 +676,6 @@
   },
   {
    "name": "Ithilwen",
-   "group": "Elves"
-  },
-  {
-   "name": "Quenyael Thornleaf",
    "group": "Elves"
   },
   {
@@ -823,10 +691,6 @@
    "group": "Dwarves"
   },
   {
-   "name": "Vexthra Scalesong",
-   "group": "Lizardfolk"
-  },
-  {
    "name": "Puddlehopper-Gib",
    "group": "Frogfolk"
   },
@@ -835,15 +699,7 @@
    "group": "Humans"
   },
   {
-   "name": "Honeywell-Meadow",
-   "group": "Humans"
-  },
-  {
    "name": "Ivorytide",
-   "group": "Elves"
-  },
-  {
-   "name": "Kharandil Thornsong",
    "group": "Elves"
   },
   {
@@ -857,14 +713,6 @@
   {
    "name": "Umbragold",
    "group": "Dwarves"
-  },
-  {
-   "name": "Veldhammer Stone",
-   "group": "Dwarves"
-  },
-  {
-   "name": "Zenthra Scalesong",
-   "group": "Lizardfolk"
   },
   {
    "name": "Draconis-Venom",
@@ -891,35 +739,11 @@
    "group": "Elves"
   },
   {
-   "name": "Umbriel Rune",
-   "group": "Wizards"
-  },
-  {
    "name": "Vexholm",
    "group": "Wizards"
   },
   {
-   "name": "Wickham Stone",
-   "group": "Dwarves"
-  },
-  {
-   "name": "Yorrick Forge",
-   "group": "Dwarves"
-  },
-  {
-   "name": "Zenthor Scalesong",
-   "group": "Lizardfolk"
-  },
-  {
-   "name": "Wobbleton Pond",
-   "group": "Frogfolk"
-  },
-  {
    "name": "Abernathy",
-   "group": "Humans"
-  },
-  {
-   "name": "Upchurch Vale",
    "group": "Humans"
   },
   {
@@ -931,71 +755,19 @@
    "group": "Humans"
   },
   {
-   "name": "Wynterfield Vale",
-   "group": "Elves"
-  },
-  {
-   "name": "Umbric Sigilweaver",
-   "group": "Wizards"
-  },
-  {
-   "name": "Tarnwick Rune",
-   "group": "Wizards"
-  },
-  {
-   "name": "Rumblebore Forge",
-   "group": "Dwarves"
-  },
-  {
    "name": "Quillscale",
    "group": "Lizardfolk"
-  },
-  {
-   "name": "Mirecroak Hollow",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Kelpsinger Tide",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Drenwick",
-   "group": "Humans"
   },
   {
    "name": "Ostrow-Brynn",
    "group": "Humans"
   },
   {
-   "name": "Quellandra Leafsong",
-   "group": "Elves"
-  },
-  {
-   "name": "Umbral Sigil",
-   "group": "Wizards"
-  },
-  {
-   "name": "Maplewood Hollow",
-   "group": "Humans"
-  },
-  {
-   "name": "Quillmere Leaf",
-   "group": "Elves"
-  },
-  {
    "name": "Thistlemere",
    "group": "Elves"
   },
   {
-   "name": "Starfall Oracle",
-   "group": "Wizards"
-  },
-  {
    "name": "Cobbett",
-   "group": "Humans"
-  },
-  {
-   "name": "Prentiss Vale",
    "group": "Humans"
   },
   {
@@ -1007,10 +779,6 @@
    "group": "Humans"
   },
   {
-   "name": "Fenwick Vale",
-   "group": "Humans"
-  },
-  {
    "name": "Gryllion",
    "group": "Elves"
   },
@@ -1019,24 +787,12 @@
    "group": "Dwarves"
   },
   {
-   "name": "Oakenfield Vale",
-   "group": "Humans"
-  },
-  {
    "name": "Lumiel",
    "group": "Elves"
   },
   {
    "name": "Ossuary",
    "group": "Wizards"
-  },
-  {
-   "name": "Quinlan-Brook",
-   "group": "Humans"
-  },
-  {
-   "name": "Quintero",
-   "group": "Humans"
   },
   {
    "name": "Solano-Brink",
@@ -1059,10 +815,6 @@
    "group": "Humans"
   },
   {
-   "name": "Byshire Vale",
-   "group": "Humans"
-  },
-  {
    "name": "Cymbelune",
    "group": "Elves"
   },
@@ -1075,15 +827,7 @@
    "group": "Wizards"
   },
   {
-   "name": "Fyrenwick",
-   "group": "Wizards"
-  },
-  {
    "name": "Gwynnforge",
-   "group": "Dwarves"
-  },
-  {
-   "name": "Hyskar Stone",
    "group": "Dwarves"
   },
   {
@@ -1091,20 +835,8 @@
    "group": "Lizardfolk"
   },
   {
-   "name": "Kyzara Thorn",
-   "group": "Lizardfolk"
-  },
-  {
    "name": "Oxymire",
    "group": "Frogfolk"
-  },
-  {
-   "name": "Pyzel Pond",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Quriel Tide",
-   "group": "Merfolk"
   },
   {
    "name": "Ryshalia",
@@ -1115,16 +847,8 @@
    "group": "Birdmen"
   },
   {
-   "name": "Zyxara Feather",
-   "group": "Birdmen"
-  },
-  {
    "name": "Osborne-Greer",
    "group": "Humans"
-  },
-  {
-   "name": "Hexalith Forge",
-   "group": "Wizards"
   },
   {
    "name": "Copperton",
@@ -1139,47 +863,15 @@
    "group": "Wizards"
   },
   {
-   "name": "Jasper",
-   "group": "Humans"
-  },
-  {
-   "name": "Havelock Marsh",
-   "group": "Humans"
-  },
-  {
    "name": "Lazulith",
    "group": "Elves"
-  },
-  {
-   "name": "Ostrava Sigil",
-   "group": "Wizards"
-  },
-  {
-   "name": "Glymsworth",
-   "group": "Wizards"
   },
   {
    "name": "Brackenhold",
    "group": "Dwarves"
   },
   {
-   "name": "Ulfric Anvil",
-   "group": "Dwarves"
-  },
-  {
-   "name": "Xylaris Scale",
-   "group": "Lizardfolk"
-  },
-  {
-   "name": "Thistledale Wren",
-   "group": "Elves"
-  },
-  {
    "name": "Hollowmere",
-   "group": "Humans"
-  },
-  {
-   "name": "Brackenwood",
    "group": "Humans"
   },
   {
@@ -1196,10 +888,6 @@
   },
   {
    "name": "Dunwick",
-   "group": "Humans"
-  },
-  {
-   "name": "Fenlow Marsh",
    "group": "Humans"
   },
   {
@@ -1227,23 +915,7 @@
    "group": "Humans"
   },
   {
-   "name": "Lunara Thornwhisper",
-   "group": "Elves"
-  },
-  {
-   "name": "Palefire Runeweaver",
-   "group": "Wizards"
-  },
-  {
-   "name": "Quillshadow",
-   "group": "Wizards"
-  },
-  {
    "name": "Stonegrip",
-   "group": "Dwarves"
-  },
-  {
-   "name": "Ironpeak Anvil",
    "group": "Dwarves"
   },
   {
@@ -1255,28 +927,12 @@
    "group": "Humans"
   },
   {
-   "name": "Hazelwood Vale",
-   "group": "Humans"
-  },
-  {
    "name": "Frostmere",
-   "group": "Elves"
-  },
-  {
-   "name": "Lilacfern Song",
    "group": "Elves"
   },
   {
    "name": "Glimmerquill",
    "group": "Wizards"
-  },
-  {
-   "name": "Runestone Keeper",
-   "group": "Wizards"
-  },
-  {
-   "name": "Hollowbrook Lane",
-   "group": "Humans"
   },
   {
    "name": "Cloverfield",
@@ -1285,10 +941,6 @@
   {
    "name": "Quillwhisper",
    "group": "Elves"
-  },
-  {
-   "name": "Quillan-Meadow",
-   "group": "Humans"
   },
   {
    "name": "Pemberly",
@@ -1303,10 +955,6 @@
    "group": "Elves"
   },
   {
-   "name": "Quillshade",
-   "group": "Wizards"
-  },
-  {
    "name": "Runewarden",
    "group": "Wizards"
   },
@@ -1315,35 +963,11 @@
    "group": "Humans"
   },
   {
-   "name": "Bennet Vale",
-   "group": "Humans"
-  },
-  {
    "name": "Drewhaven",
    "group": "Elves"
   },
   {
-   "name": "Elowyn Grove",
-   "group": "Elves"
-  },
-  {
-   "name": "Gunderson Anvil",
-   "group": "Dwarves"
-  },
-  {
-   "name": "Hobart Forge",
-   "group": "Dwarves"
-  },
-  {
-   "name": "Zilphara Scalesong",
-   "group": "Lizardfolk"
-  },
-  {
    "name": "Ackerman",
-   "group": "Humans"
-  },
-  {
-   "name": "Appling Grove",
    "group": "Humans"
   },
   {
@@ -1356,10 +980,6 @@
   },
   {
    "name": "Jynxara",
-   "group": "Wizards"
-  },
-  {
-   "name": "Vexon Vale",
    "group": "Wizards"
   },
   {
@@ -1395,14 +1015,6 @@
    "group": "Humans"
   },
   {
-   "name": "Copperfield Vale",
-   "group": "Humans"
-  },
-  {
-   "name": "Goldvein Anvil",
-   "group": "Dwarves"
-  },
-  {
    "name": "Quillweaver",
    "group": "Elves"
   },
@@ -1415,10 +1027,6 @@
    "group": "Humans"
   },
   {
-   "name": "Marshallow Reed",
-   "group": "Humans"
-  },
-  {
    "name": "Tallowbrook",
    "group": "Humans"
   },
@@ -1427,40 +1035,16 @@
    "group": "Humans"
   },
   {
-   "name": "Mossfield Lane",
-   "group": "Humans"
-  },
-  {
    "name": "Iltharienne",
    "group": "Elves"
-  },
-  {
-   "name": "Caspian Vale",
-   "group": "Humans"
   },
   {
    "name": "Dunhollow",
    "group": "Humans"
   },
   {
-   "name": "Faerlith Grove",
-   "group": "Elves"
-  },
-  {
-   "name": "Moonpetal Grove",
-   "group": "Elves"
-  },
-  {
    "name": "Briarwood",
    "group": "Humans"
-  },
-  {
-   "name": "Cedar Hollow",
-   "group": "Humans"
-  },
-  {
-   "name": "Dunmere",
-   "group": "Elves"
   },
   {
    "name": "Hammerfall",
@@ -1479,10 +1063,6 @@
    "group": "Elves"
   },
   {
-   "name": "Zelthari",
-   "group": "Wizards"
-  },
-  {
    "name": "Kessara",
    "group": "Wizards"
   },
@@ -1499,27 +1079,11 @@
    "group": "Lizardfolk"
   },
   {
-   "name": "Dunwallow",
-   "group": "Humans"
-  },
-  {
-   "name": "Emberlyn",
-   "group": "Humans"
-  },
-  {
-   "name": "Galadorn",
-   "group": "Elves"
-  },
-  {
    "name": "Briarcliff",
    "group": "Humans"
   },
   {
    "name": "Chumley",
-   "group": "Humans"
-  },
-  {
-   "name": "Dulwich Vale",
    "group": "Humans"
   },
   {
@@ -1539,24 +1103,8 @@
    "group": "Elves"
   },
   {
-   "name": "Thornefield",
-   "group": "Humans"
-  },
-  {
-   "name": "Pellsworth",
-   "group": "Humans"
-  },
-  {
-   "name": "Cressida Vale",
-   "group": "Humans"
-  },
-  {
    "name": "Marshwood",
    "group": "Humans"
-  },
-  {
-   "name": "Coralynna-Reef",
-   "group": "Merfolk"
   },
   {
    "name": "Farnsworth",
@@ -1571,10 +1119,6 @@
    "group": "Humans"
   },
   {
-   "name": "Pellinor Leaf",
-   "group": "Elves"
-  },
-  {
    "name": "Quillanmere",
    "group": "Elves"
   },
@@ -1583,28 +1127,8 @@
    "group": "Dwarves"
   },
   {
-   "name": "Vesskarra Scalesong",
-   "group": "Lizardfolk"
-  },
-  {
-   "name": "Tidewhisper Coral",
-   "group": "Merfolk"
-  },
-  {
    "name": "Wexham",
    "group": "Humans"
-  },
-  {
-   "name": "Yarwick Hollow",
-   "group": "Humans"
-  },
-  {
-   "name": "Zorblin Vale",
-   "group": "Elves"
-  },
-  {
-   "name": "Coralynn-Reef",
-   "group": "Merfolk"
   },
   {
    "name": "Kestraline",
@@ -1613,10 +1137,6 @@
   {
    "name": "Pellwick",
    "group": "Humans"
-  },
-  {
-   "name": "Coralynn Reef",
-   "group": "Merfolk"
   },
   {
    "name": "Rookwood",
@@ -1647,76 +1167,12 @@
    "group": "Lizardfolk"
   },
   {
-   "name": "Jinther Vale",
-   "group": "Humans"
-  },
-  {
    "name": "Korvane-Holt",
    "group": "Humans"
   },
   {
-   "name": "Luthraen Grove",
-   "group": "Elves"
-  },
-  {
    "name": "Myrthiel-Dawn",
    "group": "Elves"
-  },
-  {
-   "name": "Nymbraith Rune",
-   "group": "Wizards"
-  },
-  {
-   "name": "Lilypad Grove",
-   "group": "Elves"
-  },
-  {
-   "name": "Coralyn Reef",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Kestrelia Vale",
-   "group": "Humans"
-  },
-  {
-   "name": "Lirien Thorn",
-   "group": "Elves"
-  },
-  {
-   "name": "Mirelle Pond",
-   "group": "Elves"
-  },
-  {
-   "name": "Nimriel Star",
-   "group": "Wizards"
-  },
-  {
-   "name": "Ondine Wave",
-   "group": "Wizards"
-  },
-  {
-   "name": "Quillan Brook",
-   "group": "Dwarves"
-  },
-  {
-   "name": "Rannveig Stone",
-   "group": "Lizardfolk"
-  },
-  {
-   "name": "Tadpole Whisper",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Vireo Sky",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Xanthara Wing",
-   "group": "Birdmen"
-  },
-  {
-   "name": "Yarlington Cross",
-   "group": "Birdmen"
   },
   {
    "name": "Brackenfall",
@@ -1727,14 +1183,6 @@
    "group": "Elves"
   },
   {
-   "name": "Hallowbrook",
-   "group": "Humans"
-  },
-  {
-   "name": "Fenwick Rose",
-   "group": "Humans"
-  },
-  {
    "name": "Pellinore",
    "group": "Humans"
   },
@@ -1743,71 +1191,15 @@
    "group": "Humans"
   },
   {
-   "name": "Quorvin-Holt",
-   "group": "Humans"
-  },
-  {
-   "name": "Selindra Thornleaf",
-   "group": "Elves"
-  },
-  {
-   "name": "Thalorin Vale",
-   "group": "Elves"
-  },
-  {
-   "name": "Baldric Stone",
-   "group": "Dwarves"
-  },
-  {
-   "name": "Vesskar Scalesong",
-   "group": "Lizardfolk"
-  },
-  {
-   "name": "Croakella Pond",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Falconry Vale",
-   "group": "Birdmen"
-  },
-  {
-   "name": "Kestrelia Wing",
-   "group": "Birdmen"
-  },
-  {
-   "name": "Thornleaf Grove",
-   "group": "Elves"
-  },
-  {
-   "name": "Mossbridge Hollow",
-   "group": "Humans"
-  },
-  {
    "name": "Silverbough",
    "group": "Elves"
-  },
-  {
-   "name": "Moonlit Quill",
-   "group": "Wizards"
   },
   {
    "name": "Spellbound",
    "group": "Wizards"
   },
   {
-   "name": "Pearlwhisper",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Harlowe Fields",
-   "group": "Humans"
-  },
-  {
    "name": "Darnell",
-   "group": "Humans"
-  },
-  {
-   "name": "Haverford Lane",
    "group": "Humans"
   },
   {
@@ -1821,18 +1213,6 @@
   {
    "name": "Wickstead",
    "group": "Humans"
-  },
-  {
-   "name": "Hallowmere",
-   "group": "Humans"
-  },
-  {
-   "name": "Elowen Thistledown",
-   "group": "Elves"
-  },
-  {
-   "name": "Ironpeak Forge",
-   "group": "Dwarves"
   },
   {
    "name": "Zylo",
@@ -1867,32 +1247,12 @@
    "group": "Lizardfolk"
   },
   {
-   "name": "Croakella-Pond",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Mirelle-Pond",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Coralyn-Reef",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Kelpsinger-Tide",
-   "group": "Merfolk"
-  },
-  {
    "name": "Kestrelia-Wing",
    "group": "Birdmen"
   },
   {
    "name": "Xanthara-Wing",
    "group": "Birdmen"
-  },
-  {
-   "name": "Elowen Mistral",
-   "group": "Elves"
   },
   {
    "name": "Mosswood",
@@ -1903,32 +1263,8 @@
    "group": "Elves"
   },
   {
-   "name": "Arcane Shadow",
-   "group": "Wizards"
-  },
-  {
-   "name": "Quillmere Hollow",
-   "group": "Humans"
-  },
-  {
-   "name": "Wisteria Vale",
-   "group": "Elves"
-  },
-  {
    "name": "Duskwren",
    "group": "Birdmen"
-  },
-  {
-   "name": "Lilypad Pond",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Silvanya Thorn",
-   "group": "Merfolk"
-  },
-  {
-   "name": "Hollis Grant",
-   "group": "Humans"
   },
   {
    "name": "Elmsworth",
@@ -1939,43 +1275,11 @@
    "group": "Elves"
   },
   {
-   "name": "Fernwick",
-   "group": "Elves"
-  },
-  {
-   "name": "Quillan Meadow",
-   "group": "Wizards"
-  },
-  {
    "name": "Basilgrove",
    "group": "Humans"
   },
   {
-   "name": "Cuthbert Hall",
-   "group": "Humans"
-  },
-  {
-   "name": "Pondricus Hollow",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Kestrel Vale",
-   "group": "Humans"
-  },
-  {
-   "name": "Lilac Thorn",
-   "group": "Elves"
-  },
-  {
    "name": "Dunsworth",
-   "group": "Humans"
-  },
-  {
-   "name": "Pondricus-Hollow",
-   "group": "Frogfolk"
-  },
-  {
-   "name": "Quinmere",
    "group": "Humans"
   },
   {
@@ -1983,24 +1287,728 @@
    "group": "Elves"
   },
   {
-   "name": "Obsidian Glyph",
-   "group": "Wizards"
-  },
-  {
-   "name": "Puddlehopper Gib",
-   "group": "Frogfolk"
-  },
-  {
    "name": "Haverstoke",
-   "group": "Humans"
-  },
-  {
-   "name": "Wickhamshire Lane",
    "group": "Humans"
   },
   {
    "name": "Thornwood",
    "group": "Humans"
+  },
+  {
+   "name": "Jorund-Smith",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Pellandra-Leaf",
+   "group": "Elves"
+  },
+  {
+   "name": "Phorion",
+   "group": "Elves"
+  },
+  {
+   "name": "Kestrel of the Moorland",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Quillan of the Meadow",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Coralyn of the Reef",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Quistrel-Songweaver",
+   "group": "Wizards"
+  },
+  {
+   "name": "Rilka",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Sable of the Emberglade",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Quimby",
+   "group": "Humans"
+  },
+  {
+   "name": "Sutter",
+   "group": "Humans"
+  },
+  {
+   "name": "Fennel of the Willowmere",
+   "group": "Elves"
+  },
+  {
+   "name": "Jorvik",
+   "group": "Humans"
+  },
+  {
+   "name": "Croakella of the Pond",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Cinderwhisper",
+   "group": "Wizards"
+  },
+  {
+   "name": "Kelpsinger of the Reef",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Tavish of the Brinepool",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Kelmir-Singer",
+   "group": "Elves"
+  },
+  {
+   "name": "Xylaris-Scale",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Ribbitella of the Pond",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Vireo-Sky",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Quellandra-Leafsong",
+   "group": "Elves"
+  },
+  {
+   "name": "Vexthra-Scalesong",
+   "group": "Wizards"
+  },
+  {
+   "name": "Silvanya-Thorn",
+   "group": "Elves"
+  },
+  {
+   "name": "Ondine-Wave",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Jubilation",
+   "group": "Humans"
+  },
+  {
+   "name": "Jemison",
+   "group": "Humans"
+  },
+  {
+   "name": "Pascoe-Hawkins",
+   "group": "Humans"
+  },
+  {
+   "name": "Lysandra of the Thornwood",
+   "group": "Elves"
+  },
+  {
+   "name": "Tidewhisper-Coral",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Fendral",
+   "group": "Elves"
+  },
+  {
+   "name": "Gorvath-Anvil",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Ishvara of the Lagoon",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Jumbler",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Rannveig-Stone",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Zelphine",
+   "group": "Elves"
+  },
+  {
+   "name": "Fennick-Goldsmith",
+   "group": "Humans"
+  },
+  {
+   "name": "Mirella of the Fen",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Tavros-Anvil",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Ondra-Coral",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Gunderson-Anvil",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Griswold of the Amberfield",
+   "group": "Humans"
+  },
+  {
+   "name": "Sylvaris-Thornleaf",
+   "group": "Elves"
+  },
+  {
+   "name": "Falconrythos of the Sky",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Kowalski",
+   "group": "Humans"
+  },
+  {
+   "name": "Drexel of the Cinderfield",
+   "group": "Humans"
+  },
+  {
+   "name": "Sorindal-Quillweaver",
+   "group": "Elves"
+  },
+  {
+   "name": "Baldursson",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Abelard",
+   "group": "Wizards"
+  },
+  {
+   "name": "Baldwin",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Jorel of the Kestrelmere",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Mirelle-Quillweaver",
+   "group": "Wizards"
+  },
+  {
+   "name": "Thalorin-Stonehammer",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Chadwick",
+   "group": "Humans"
+  },
+  {
+   "name": "Devlin-Tanner",
+   "group": "Humans"
+  },
+  {
+   "name": "Orindal",
+   "group": "Elves"
+  },
+  {
+   "name": "Selphira of the Glimmerwood",
+   "group": "Elves"
+  },
+  {
+   "name": "Vexilune-Sage",
+   "group": "Wizards"
+  },
+  {
+   "name": "Ystara-Runeweaver",
+   "group": "Wizards"
+  },
+  {
+   "name": "Brumhild-Anvil",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Thorbeck of the Emberdeep",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Zarnak-Scalebringer",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Croaker-Willow",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Nereid-Tidecaller",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Falconer-Wing",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Skylark-Songbird",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Paxwell",
+   "group": "Humans"
+  },
+  {
+   "name": "Merrick",
+   "group": "Humans"
+  },
+  {
+   "name": "Sarn of the Bramblewood",
+   "group": "Humans"
+  },
+  {
+   "name": "Aurellia",
+   "group": "Elves"
+  },
+  {
+   "name": "Smith",
+   "group": "Humans"
+  },
+  {
+   "name": "Drayton",
+   "group": "Humans"
+  },
+  {
+   "name": "Saffron-Hale",
+   "group": "Humans"
+  },
+  {
+   "name": "Vandor of the Embermere",
+   "group": "Elves"
+  },
+  {
+   "name": "Lissandra-Leafwhisper",
+   "group": "Elves"
+  },
+  {
+   "name": "Borinsson of the Deepforge",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Bramblewick",
+   "group": "Humans"
+  },
+  {
+   "name": "Fairchild of the Ambermere",
+   "group": "Humans"
+  },
+  {
+   "name": "Moonpetal-Quillweaver",
+   "group": "Elves"
+  },
+  {
+   "name": "Thorinvald-Son",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Jabari",
+   "group": "Humans"
+  },
+  {
+   "name": "Phrendal",
+   "group": "Elves"
+  },
+  {
+   "name": "Tzarnik-Sandbinder",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Mokshana of the Siltmarsh",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Wexhollow",
+   "group": "Humans"
+  },
+  {
+   "name": "Vessketh",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Qilthar-Mooncaller",
+   "group": "Wizards"
+  },
+  {
+   "name": "Zenthra of the Brinepool",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Kavanagh",
+   "group": "Humans"
+  },
+  {
+   "name": "Trelawney of the Sunmere",
+   "group": "Humans"
+  },
+  {
+   "name": "Elowenmist",
+   "group": "Elves"
+  },
+  {
+   "name": "Quenilith-Leafweaver",
+   "group": "Elves"
+  },
+  {
+   "name": "Zymora-Sigilkeeper",
+   "group": "Wizards"
+  },
+  {
+   "name": "Bramhollow-Anvil",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Durkheim-Stonewright",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Vesskarion-Scalebinder",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Nerevaris-Tidecaller",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Pellmar of the Brinepool",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Quessil-Sandcaller",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Rookwell",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Sablethorn",
+   "group": "Elves"
+  },
+  {
+   "name": "Tarnwick-Iron",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Ulfric-Anvil",
+   "group": "Humans"
+  },
+  {
+   "name": "Yorrick-Forge",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Zenthar",
+   "group": "Humans"
+  },
+  {
+   "name": "Bramwell-Copper",
+   "group": "Humans"
+  },
+  {
+   "name": "Thornleaf-Singer",
+   "group": "Elves"
+  },
+  {
+   "name": "Morrowind",
+   "group": "Humans"
+  },
+  {
+   "name": "Thalor of the Emberdeep",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Zubrik",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Pruvel of the Cinderhollow",
+   "group": "Wizards"
+  },
+  {
+   "name": "Nokthar",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Osmondale",
+   "group": "Humans"
+  },
+  {
+   "name": "Threlm",
+   "group": "Elves"
+  },
+  {
+   "name": "Vessil of the Tidepool",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Kippen-Glademaker",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Umbriel of the Nightfen",
+   "group": "Wizards"
+  },
+  {
+   "name": "Ravenshade",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Dunmarsh",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Luthienleaf",
+   "group": "Elves"
+  },
+  {
+   "name": "Mirell of the Bogwater",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Coralith",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Hobart-Quillweaver",
+   "group": "Humans"
+  },
+  {
+   "name": "Falconwing",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Grimscale",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Mossheart",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Zanvora",
+   "group": "Humans"
+  },
+  {
+   "name": "Yndra of the Emberglade",
+   "group": "Humans"
+  },
+  {
+   "name": "Thalindra-Sylph",
+   "group": "Elves"
+  },
+  {
+   "name": "Rynax-Glyphkeeper",
+   "group": "Wizards"
+  },
+  {
+   "name": "Ondrel of the Starfen",
+   "group": "Wizards"
+  },
+  {
+   "name": "Bromgard-Anvil",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Kragdor-Ironbeard",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Quilthorin",
+   "group": "Elves"
+  },
+  {
+   "name": "Pettigrew",
+   "group": "Humans"
+  },
+  {
+   "name": "Thackeray",
+   "group": "Humans"
+  },
+  {
+   "name": "Wistrald",
+   "group": "Humans"
+  },
+  {
+   "name": "Quinara",
+   "group": "Elves"
+  },
+  {
+   "name": "Quinzel",
+   "group": "Humans"
+  },
+  {
+   "name": "Tovell of the Brinepool",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Praskovitch",
+   "group": "Elves"
+  },
+  {
+   "name": "Vondralis",
+   "group": "Wizards"
+  },
+  {
+   "name": "Thumbrak",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Candlewick",
+   "group": "Humans"
+  },
+  {
+   "name": "Liriel of the Moonmere",
+   "group": "Elves"
+  },
+  {
+   "name": "Wrenna of the Larkmere",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Chalfont",
+   "group": "Humans"
+  },
+  {
+   "name": "Brinley-Carter",
+   "group": "Humans"
+  },
+  {
+   "name": "Ilythraen-Leafdancer",
+   "group": "Elves"
+  },
+  {
+   "name": "Krixal-Sandbinder",
+   "group": "Lizardfolk"
+  },
+  {
+   "name": "Gorsethorn",
+   "group": "Humans"
+  },
+  {
+   "name": "Zelindra of the Moonmere",
+   "group": "Elves"
+  },
+  {
+   "name": "Aubergine",
+   "group": "Humans"
+  },
+  {
+   "name": "Brackenbury",
+   "group": "Humans"
+  },
+  {
+   "name": "Zindell",
+   "group": "Humans"
+  },
+  {
+   "name": "Pruyn of the Aldermill",
+   "group": "Humans"
+  },
+  {
+   "name": "Ilythiel-Leafdancer",
+   "group": "Elves"
+  },
+  {
+   "name": "Quellindra of the Moonmere",
+   "group": "Elves"
+  },
+  {
+   "name": "Kettleburn of the Ashenford",
+   "group": "Humans"
+  },
+  {
+   "name": "Lindqvist",
+   "group": "Elves"
+  },
+  {
+   "name": "Nymeria-Sage",
+   "group": "Wizards"
+  },
+  {
+   "name": "Ostrander of the Moonmere",
+   "group": "Wizards"
+  },
+  {
+   "name": "Pellandor",
+   "group": "Humans"
+  },
+  {
+   "name": "Zorblat-Songweaver",
+   "group": "Wizards"
+  },
+  {
+   "name": "Garrigan",
+   "group": "Humans"
+  },
+  {
+   "name": "Zibaldin-Cobbler",
+   "group": "Humans"
+  },
+  {
+   "name": "Ostrak-Silversmith",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Pyntrel of the Quarry",
+   "group": "Elves"
+  },
+  {
+   "name": "Kessra-Vex",
+   "group": "Wizards"
+  },
+  {
+   "name": "Tidewyn-Coralweaver",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Quilldancer",
+   "group": "Birdmen"
+  },
+  {
+   "name": "Marisol of the Saltmarsh",
+   "group": "Merfolk"
+  },
+  {
+   "name": "Threnody-Singer",
+   "group": "Elves"
+  },
+  {
+   "name": "Hargrove",
+   "group": "Humans"
+  },
+  {
+   "name": "Quorvex",
+   "group": "Wizards"
+  },
+  {
+   "name": "Tumbril of the Quarry",
+   "group": "Dwarves"
+  },
+  {
+   "name": "Selvane-Quill",
+   "group": "Elves"
+  },
+  {
+   "name": "Mizrel-Siltweaver",
+   "group": "Frogfolk"
+  },
+  {
+   "name": "Orvessa",
+   "group": "Merfolk"
   }
  ]
 }

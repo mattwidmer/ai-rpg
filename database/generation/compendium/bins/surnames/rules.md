@@ -12,12 +12,18 @@ sex, but stays flavored for its group.
   for the wrong group. `sorted.json` groups them as
   `{group: [names sorted]}`.
 
-## Shape
+## Shape (revised)
 
-- One word, two words separated by a single space, or two parts
-  joined by a hyphen.
+- One word, two parts joined by a hyphen, or a person-of-place
+  form: `<Part> of the <Part>`. Never a space-separated two-word
+  surname; spaces appear only in the `of the` form.
 - Each part is Title case, ASCII letters only, 2 to 15 letters.
   Total letter count at most 24.
+- The second part of a hyphenated surname must be person-flavored
+  (occupation, trait, ancestry, nature, material), never a bare
+  place noun (vale, grove, hollow, pond, reef, tide, brook, marsh,
+  meadow, lane, and similar). Place nouns belong only in the
+  `of the` form, so a surname reads as a person, not a place.
 - No apostrophe, number, title, or trailing punctuation.
 
 ## Variety, not bans
@@ -27,6 +33,9 @@ sex, but stays flavored for its group.
 - Distinctive, fantasy-flavored surnames are welcome, especially for
   non-Human groups, as long as they are readable and pronounceable.
   No name copied from a guideline example or a previous batch.
+- No two surnames may share a first part, be a prefix variant of
+  each other, or differ by at most 2 letters (edit distance).
+  Batches must not run alphabetically; vary opening letters.
 - Must not collide with the `first_names` bin or with first/last
   names already in the `npcs` table (checked case-insensitively).
 

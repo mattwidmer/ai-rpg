@@ -58,23 +58,41 @@ BIN_RULES = {
             "with exactly 16 entries and exactly 2 per group for each of: "
             "Humans, Elves, Wizards, Dwarves, Lizardfolk, Frogfolk, "
             "Merfolk, Birdmen. Do not include a sex field. A surname may "
-            "be one word, two words separated by a single space, or two "
-            "parts joined by a hyphen. Each part is Title case, ASCII "
-            "letters only, 2 to 15 letters, and the total letter count "
-            "is at most 24. Flavor each surname for its group: "
+            "be one word, two parts joined by a hyphen, or a person-of-"
+            "place form: a part, then \" of the \", then a part. Never "
+            "use a space-separated two-word surname. Each part is Title "
+            "case, ASCII letters only, 2 to 15 letters, and the total "
+            "letter count is at most 24. The second part of a hyphenated "
+            "surname must be person-flavored (occupation, trait, "
+            "ancestry, nature, material) and never a bare place noun "
+            "such as vale, grove, hollow, pond, reef, tide, brook, "
+            "marsh, meadow, lane, forest, wood, shore, bay, cliff, "
+            "peak, ridge, valley, garden, orchard, mill, field, glen, "
+            "dell, fen, moor, heath, coast, harbor, haven, port, cove, "
+            "inlet, lagoon, swamp, or bog; place nouns belong only in "
+            "the \" of the \" form. Flavor each surname for its group: "
             "distinctive, fantasy-flavored surnames are welcome, "
             "especially for non-Human groups, as long as the surname is "
             "readable and pronounceable. Common real-world surnames "
             "are allowed too; do not repeat a surname you have already "
-            "given, and do not reuse the same opening root or stem. "
-            "Mix the forms in every batch: several one-word surnames, "
-            "several two-word surnames, and several hyphenated "
-            "surnames. Vary the naming pattern (place, occupation, "
-            "trait, ancestry, nature, material). No titles, numbers, "
-            "or apostrophes."
+            "given, do not reuse the same first part or opening root, "
+            "and do not list the batch in alphabetical order. Mix the "
+            "forms in every batch: several one-word surnames, several "
+            "hyphenated surnames, and several \" of the \" surnames. "
+            "Vary the opening letters and the naming pattern "
+            "(occupation, trait, ancestry, nature, material). No "
+            "titles, numbers, or apostrophes."
         ),
+        "place_parts": {
+            "vale", "grove", "hollow", "pond", "reef", "tide", "brook",
+            "marsh", "meadow", "lane", "forest", "wood", "woods", "shore",
+            "bay", "cliff", "peak", "ridge", "valley", "garden", "orchard",
+            "mill", "field", "glen", "dell", "fen", "moor", "heath",
+            "coast", "harbor", "haven", "port", "cove", "inlet", "lagoon",
+            "swamp", "bog",
+        },
         "validate": lambda n: bool(re.fullmatch(
-            r"[A-Z][a-z]{1,15}(?:[ -][A-Z][a-z]{1,15})?", n))
+            r"[A-Z][a-z]{1,15}(?:-[A-Z][a-z]{1,15}| of the [A-Z][a-z]{1,15})?", n))
             and sum(ch.isalpha() for ch in n) <= 24,
     },
 }
@@ -136,8 +154,20 @@ def build_prompt(rule, taken):
         f"opening root or stem as any of them: {sorted(taken)}. "
         f"Vary the opening letters and the naming pattern (place, "
         f"occupation, trait, ancestry, nature, material) from batch "
-        f"to batch."
+        f"to batch. Do not list the batch in alphabetical order."
     )
+
+def lev(a, b):
+    """Edit distance, capped at 3 (only <=2 matters for dedupe)."""
+    if abs(len(a) - len(b)) > 2:
+        return 3
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i] + [0] * len(b)
+        for j, cb in enumerate(b, 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb))
+        prev = cur
+    return prev[-1]
 
 def main():
     ap = argparse.ArgumentParser()
@@ -170,10 +200,12 @@ def main():
         # sharing a root with a first name (e.g. Lily / Lilypad) is fine,
         # but a derivative of an already-kept surname is not.
         same_bin_taken = {entry_name(e).lower() for e in data["names"]}
+        same_bin_names = [entry_name(e) for e in data["names"]]
         pruned_p = HERE / "bins" / a.bin / "pruned.json"
         if pruned_p.exists():
-            same_bin_taken.update(e["name"].lower() for e in
-                                  json.loads(pruned_p.read_text())["dropped"])
+            for e in json.loads(pruned_p.read_text())["dropped"]:
+                same_bin_taken.add(e["name"].lower())
+                same_bin_names.append(e["name"])
         kept, dropped, seen_quota = [], [], {}
         for e in entries:
             name = e.get("name", "") if isinstance(e, dict) else ""
@@ -181,13 +213,23 @@ def main():
                 len(name) >= 3 and (t.startswith(name.lower())
                                     or name.lower().startswith(t))
                 for t in same_bin_taken)
+            # Near-duplicates within this bin: same first part or
+            # edit distance <= 2 (e.g. stem variants differing by a
+            # letter or two).
+            near_duplicate = any(
+                re.split(r"[- ]", name)[0].lower()
+                == re.split(r"[- ]", t)[0].lower()
+                or lev(name.lower(), t.lower()) <= 2
+                for t in same_bin_names)
             quota_key = ((e.get("group"), e.get("sex")) if rule.get("sexed", True)
                          else e.get("group"))
             ok = (isinstance(e, dict) and rule["validate"](name)
                   and (e.get("sex") in ("male", "female") if rule.get("sexed", True) else True)
+                  and not (rule.get("place_parts") and "-" in name
+                           and name.rsplit("-", 1)[-1].lower() in rule["place_parts"])
                   and e.get("group") in rule["groups"]
                   and name.lower() not in taken
-                  and not prefix_variant
+                  and not prefix_variant and not near_duplicate
                   and seen_quota.get(quota_key, 0) < rule.get("quota", 1))
             if ok:
                 kept.append({"name": name, "sex": e["sex"], "group": e["group"]}
@@ -195,6 +237,7 @@ def main():
                             else {"name": name, "group": e["group"]})
                 taken.add(name.lower())
                 same_bin_taken.add(name.lower())
+                same_bin_names.append(name)
                 seen_quota[quota_key] = seen_quota.get(quota_key, 0) + 1
             else:
                 dropped.append(e)
