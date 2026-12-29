@@ -1,0 +1,98 @@
+{
+ "Humans": {
+  "male": [
+   "Daniel",
+   "Lucas",
+   "Peter"
+  ],
+  "female": [
+   "Anna",
+   "Emma",
+   "Grace"
+  ]
+ },
+ "Elves": {
+  "male": [
+   "Alden",
+   "Finn",
+   "Rowan"
+  ],
+  "female": [
+   "Isla",
+   "Sylvia",
+   "Willow"
+  ]
+ },
+ "Wizards": {
+  "male": [
+   "Ambrose",
+   "Cedric",
+   "Edmund"
+  ],
+  "female": [
+   "Mabel",
+   "Miriam",
+   "Prudence"
+  ]
+ },
+ "Dwarves": {
+  "male": [
+   "Bram",
+   "Brock",
+   "Bruno"
+  ],
+  "female": [
+   "Dora",
+   "Greta",
+   "Petra"
+  ]
+ },
+ "Lizardfolk": {
+  "male": [
+   "Rico",
+   "Rocco",
+   "Zane"
+  ],
+  "female": [
+   "Lina",
+   "Xenia",
+   "Zara"
+  ]
+ },
+ "Frogfolk": {
+  "male": [
+   "Hugo",
+   "Pip",
+   "Silas"
+  ],
+  "female": [
+   "Clara",
+   "Lily",
+   "Marla"
+  ]
+ },
+ "Merfolk": {
+  "male": [
+   "Kai",
+   "Marcos",
+   "Marin"
+  ],
+  "female": [
+   "Coral",
+   "Nia",
+   "Nora"
+  ]
+ },
+ "Birdmen": {
+  "male": [
+   "Felix",
+   "Owen",
+   "Toby"
+  ],
+  "female": [
+   "Ada",
+   "Robin",
+   "Wren"
+  ]
+ }
+}

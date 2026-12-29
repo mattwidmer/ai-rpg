@@ -1,0 +1,216 @@
+{
+ "status": "bins proposed, not filled - awaiting confirmation",
+ "rules": [
+  "No example names in this file: use <placeholders> only, so no name seeds later generation.",
+  "A compendium entry is a reusable template. A DB row placed in a cell gets a unique name (numbered duplicates).",
+  "No banned list: uniqueness is checked against the DB and against already-filled bins.",
+  "Phase 1 is names only. Descriptions and stats are phase 2, after the bins are filled and reviewed.",
+  "Generated items/weapons/armor stay unenchanted (stat_bonuses {}, enchanted 0).",
+  "Fixed vocabularies are not bins: the 8 races and 9 regions stay as-is."
+ ],
+ "bins": [
+  {
+   "bin": "first_names",
+   "target": 500,
+   "maps_to": "npcs",
+   "notes": "Proper first names. Common names allowed; uniqueness is enforced by the DB, not a banned list.",
+   "names": []
+  },
+  {
+   "bin": "surnames",
+   "target": 500,
+   "maps_to": "npcs",
+   "notes": "Proper surnames for people who matter. Common surnames allowed.",
+   "names": []
+  },
+  {
+   "bin": "critter_names",
+   "target": 200,
+   "maps_to": "critters",
+   "notes": "Proper names for named companions/pets only; descriptive kind-names stay descriptive.",
+   "names": []
+  },
+  {
+   "bin": "monster_kinds",
+   "target": 200,
+   "maps_to": "monsters",
+   "notes": "Reusable kind templates, e.g. an element + creature form. Cell instances get numbered unique names.",
+   "names": []
+  },
+  {
+   "bin": "plant_names",
+   "target": 200,
+   "maps_to": "plants",
+   "notes": "Reusable plant templates; harvest links to crafting_materials.",
+   "names": []
+  },
+  {
+   "bin": "building_names",
+   "target": 200,
+   "maps_to": "buildings",
+   "notes": "Proper building names; owner links to npcs.",
+   "names": []
+  },
+  {
+   "bin": "quest_titles",
+   "target": 200,
+   "maps_to": "quests",
+   "notes": "Quest titles; rewards reference compendium entries by name.",
+   "names": []
+  },
+  {
+   "bin": "puzzle_names",
+   "target": 100,
+   "maps_to": "puzzles",
+   "notes": "Mechanism names; solutions are LLM-judged from the description.",
+   "names": []
+  },
+  {
+   "bin": "metals",
+   "target": 30,
+   "maps_to": "weapons, armor, items",
+   "notes": "Material bin: metals only. Used as a naming component, not a standalone row.",
+   "names": []
+  },
+  {
+   "bin": "other_materials",
+   "target": 60,
+   "maps_to": "weapons, armor, items, crafting_materials",
+   "notes": "Wood, bone, crystal, cloth, leather, etc. Naming components and crafting sources.",
+   "names": []
+  },
+  {
+   "bin": "weapon_forms",
+   "target": 40,
+   "maps_to": "weapons",
+   "notes": "Form bin: blade, bow, staff, etc. Naming components; full templates live in weapon_names.",
+   "names": []
+  },
+  {
+   "bin": "weapon_names",
+   "target": 300,
+   "maps_to": "weapons",
+   "notes": "Reusable weapon templates, each with embedded attack_moves. Instances numbered when placed.",
+   "names": []
+  },
+  {
+   "bin": "armor_materials",
+   "target": 40,
+   "maps_to": "armor",
+   "notes": "Cloth, leather, mail, plate, etc. Naming components; full templates live in armor_pieces.",
+   "names": []
+  },
+  {
+   "bin": "armor_pieces",
+   "target": 300,
+   "maps_to": "armor",
+   "notes": "Reusable templates, one per slot (head/chest/shoulders/arms/hands/legs/feet).",
+   "names": []
+  },
+  {
+   "bin": "armor_sets",
+   "target": 50,
+   "maps_to": "armor",
+   "notes": "Named sets of up to seven armor_pieces sharing a name/material theme.",
+   "names": []
+  },
+  {
+   "bin": "clothing",
+   "target": 200,
+   "maps_to": "items",
+   "notes": "Non-armor garments; slot NULL. Distinct from armor_pieces.",
+   "names": []
+  },
+  {
+   "bin": "jewelry",
+   "target": 200,
+   "maps_to": "items",
+   "notes": "Necklace / ring / bracelet / face only; slot is one of those four.",
+   "names": []
+  },
+  {
+   "bin": "tools_and_treasure",
+   "target": 300,
+   "maps_to": "items",
+   "notes": "Tools, treasure, curios; slot NULL.",
+   "names": []
+  },
+  {
+   "bin": "containers_and_keys",
+   "target": 100,
+   "maps_to": "items",
+   "notes": "Purses, chests, keys, locks; slot NULL.",
+   "names": []
+  },
+  {
+   "bin": "healing_items",
+   "target": 150,
+   "maps_to": "items",
+   "notes": "Potions, tonics, salves, food. Effect lives in the description until a use rule exists.",
+   "names": []
+  },
+  {
+   "bin": "spell_tomes",
+   "target": 100,
+   "maps_to": "items",
+   "notes": "Items that teach a spell; the taught spell must exist in spells.",
+   "names": []
+  },
+  {
+   "bin": "crafting_materials",
+   "target": 300,
+   "maps_to": "crafting_materials",
+   "notes": "Raw parts by source: monster drops, plant harvests, mined, wood, hide. One harvest per plant.",
+   "names": []
+  },
+  {
+   "bin": "enchantments",
+   "target": 150,
+   "maps_to": "items, weapons, armor (play-time only)",
+   "notes": "Name + effect templates. Generated rows stay unenchanted; enchantment is applied in play.",
+   "names": []
+  },
+  {
+   "bin": "spells_attack",
+   "target": 150,
+   "maps_to": "spells",
+   "notes": "damage set, heal NULL. Tiered damage/mp_cost together.",
+   "names": []
+  },
+  {
+   "bin": "spells_heal",
+   "target": 80,
+   "maps_to": "spells",
+   "notes": "heal set, damage NULL.",
+   "names": []
+  },
+  {
+   "bin": "spells_utility",
+   "target": 150,
+   "maps_to": "spells",
+   "notes": "damage and heal both NULL.",
+   "names": []
+  },
+  {
+   "bin": "skills_and_moves",
+   "target": 200,
+   "maps_to": "attack_moves (embedded JSON, no table)",
+   "notes": "Named moves for NPCs/monsters/weapons. No skills table exists yet; flag before use.",
+   "names": []
+  },
+  {
+   "bin": "weather_names",
+   "target": 60,
+   "maps_to": "weather",
+   "notes": "Catalog of conditions per region.",
+   "names": []
+  },
+  {
+   "bin": "random_event_names",
+   "target": 100,
+   "maps_to": "random_events",
+   "notes": "Mundane, cell-specific flavor; zero consequence.",
+   "names": []
+  }
+ ]
+}

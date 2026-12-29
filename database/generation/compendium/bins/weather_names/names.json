@@ -1,0 +1,5 @@
+{
+ "bin": "weather_names",
+ "target": 60,
+ "names": []
+}

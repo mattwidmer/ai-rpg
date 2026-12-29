@@ -27,13 +27,13 @@ document covers race design.
   race appears in several regions with different local flavors. The region
   row (`regions.ruling_race`) says who holds power WHERE; the race row says
   what the people ARE.
-- **Twelve exist; keep them distinct.** If two race descriptions could be
+- **Eight exist; keep them distinct.** If two race descriptions could be
   swapped without noticing, one of them is wrong.
 
 ## Reference
 
-Existing rows: Humans, Elves, Snow-Golems, Birdmen, Dwarves, Forgeborn,
-Frogmen, Lizardmen, Mushroom Men, Scarabs, Fishmen, Beastmen — see
+Existing rows: Humans, Elves, Snow-Golems, Birdmen, Dwarves, Frogmen,
+Lizardmen, Fishmen — see
 `SELECT name, description FROM npc_races` in the live DB for the established
 voices before adding one.
 
@@ -45,3 +45,6 @@ voices before adding one.
   region row localizes it.
 - **Inventing stats** — none are read by the engine; stat talk belongs in
   `npcs.md` individual rows, and even there only within the 1-10 ranges.
+
+Forgeborn, Mushroom Men, Scarabs, and Beastmen are removed. Wizards
+is a role, not a race. Names are generated for all but Snow-Golems.

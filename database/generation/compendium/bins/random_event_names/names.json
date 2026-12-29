@@ -1,0 +1,5 @@
+{
+ "bin": "random_event_names",
+ "target": 100,
+ "names": []
+}
