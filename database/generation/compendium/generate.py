@@ -19,6 +19,101 @@ import llm  # shared Radiance-Omni client; key from .env
 # model actually loaded on the Radiance-Omni server.
 MODEL = "muse-glimmer-1.5-30b-superquant-16gb-v1"
 
+# Concrete, physical modifiers allowed as the first part of a critter
+# name, per biome. Abstract/conceptual modifiers (Open, Deep, Dream,
+# Whisper, Murk) and other animal kinds (Gull) are excluded: a modifier
+# must denote an element, color, material, texture, habitat, or light.
+CRITTER_MODIFIERS = {
+    "Blackstone Foothills": {"slate", "granite", "ember", "boulder",
+                             "ashen", "stone", "coal", "iron", "rust",
+                             "cinder", "pebble", "flint"},
+    "Cliffs of Aethelgard": {"cliff", "ridge", "sky", "wind", "stone",
+                             "salt", "foam", "spray", "rocky", "azure",
+                             "silver", "storm"},
+    "Fire Opal Caverns": {"fire", "opal", "ember", "glow", "crystal",
+                          "pyre", "flame", "lava", "coal", "cinder",
+                          "amber", "ruby", "scarlet", "gold"},
+    "Frostglass Mountain": {"frost", "ice", "crystal", "snow", "glacier",
+                            "winter", "white", "silver", "pale", "blue",
+                            "mist", "stone"},
+    "Moonfern Marsh": {"moon", "fern", "moss", "mist", "tide", "dew",
+                       "green", "emerald", "jade", "silver", "reed",
+                       "bog"},
+    "Silverwood Forest": {"silver", "leaf", "acorn", "velvet", "moss",
+                          "glimmer", "green", "amber", "oak", "pine",
+                          "fern", "gold", "brown", "hazel"},
+    "Sunken Forest": {"sunken", "drowned", "mist", "tide", "moss",
+                      "fern", "green", "silver", "stone", "root", "bog",
+                      "reed", "mud", "swamp"},
+    "Sunstone Desert": {"sun", "sand", "amber", "dune", "solar",
+                        "copper", "gold", "red", "scarlet", "stone",
+                        "rock", "dust", "bone", "ivory"},
+    "Windswept Plains": {"wind", "meadow", "russet", "grass", "sky",
+                         "gold", "green", "brown", "stone", "dust",
+                         "storm", "sun", "amber", "wheat"},
+}
+
+# Magical modifiers usable in any biome: they denote light or a magical
+# effect (not abstract/conceptual states like Dream or Whisper).
+CRITTER_MAGIC_MODIFIERS = {
+    "glimmer", "shimmer", "starlit", "moonlit", "luminous", "rune",
+    "ethereal", "crystal", "mana", "teleporting", "firetail",
+    "windwing", "glacial",
+}
+
+# Trait modifiers from the user's example set: gemstones, materials,
+# habitat/place, diet, pattern/marking, behavior/movement, body-part
+# compounds, and size. Hyphenated modifiers (Jade-Backed) draw both
+# parts from this pool (or the biome/magic pools).
+CRITTER_TRAIT_MODIFIERS = {
+    "sapphire", "ruby", "emerald", "jade", "iron", "ironbark",
+    "ironclad", "ore", "giant", "striped", "spotted", "banded",
+    "leafeater", "fluttering", "burrowing", "climbing", "gliding",
+    "silverwood", "foothill", "backed", "tailed", "winged", "maned",
+    "crested",
+}
+
+# Abstract/conceptual modifier parts are banned (Open, Deep, Dream,
+# Whisper, Murk). Concrete compounds built from physical/magical roots
+# (Pebbleback, Crystalwing, Ruby-Eyed, Mana-Charged) are welcome.
+BANNED_MODIFIERS = {"open", "deep", "dream", "whisper", "murk",
+                    "mysterious", "gloomy", "dreary", "lonely", "sad",
+                    "happy", "angry", "quiet", "silent", "hidden",
+                    "secret", "eternal", "endless", "infinite",
+                    "boundless", "limitless", "nameless"}
+
+# Small, harmless animal kinds allowed as the second part of a critter
+# name. Insects are limited to larger, charismatic kinds (dragonflies,
+# scarabs, beetles); birds are real species. No kind may appear more
+# than rule["kind_cap"] times in a bin.
+CRITTER_KINDS = {
+    # mammals
+    "fox", "cat", "dog", "otter", "weasel", "mink", "ferret",
+    "chipmunk", "squirrel", "rabbit", "hare", "mouse", "rat", "vole",
+    "shrew", "mole", "bat", "hedgehog", "skunk", "raccoon", "opossum",
+    "gopher", "marmot", "badger", "groundhog", "hamster", "gerbil",
+    "cavy", "porcupine", "armadillo",
+    # insects and invertebrates (large, charismatic, or distinctive)
+    "dragonfly", "damselfly", "beetle", "scarab", "butterfly",
+    "swallowtail", "moth", "grasshopper", "mantis", "cicada",
+    "katydid", "ladybug", "roach", "snail",
+    # birds (real species)
+    "finch", "wren", "sparrow", "robin", "chickadee", "titmouse",
+    "warbler", "thrush", "goldfinch", "grosbeak", "towhee",
+    "mockingbird", "hummingbird", "swallow", "swift", "dove", "jay",
+    "nuthatch", "kinglet", "bunting", "canary", "bluebird", "starling",
+    "owl", "cardinal", "oriole", "crow", "raven", "magpie",
+    "woodpecker", "flicker", "kingfisher", "sunbird", "lorikeet",
+    "parakeet", "budgerigar", "cockatoo", "parrot", "pigeon", "duck",
+    "teal", "heron", "egret", "ibis", "puffin", "tern", "gull",
+    "petrel", "lark", "pipit", "wagtail", "vireo", "shrike",
+    "nutcracker", "toucan",
+    # amphibians and reptiles
+    "frog", "bullfrog", "toad", "newt", "salamander", "axolotl",
+    "gecko", "skink", "anole", "lizard", "turtle", "tortoise",
+    "chameleon", "treefrog",
+}
+
 # Baked-in rules per bin. Add a bin only after its rules are confirmed.
 BIN_RULES = {
     "first_names": {
@@ -95,6 +190,81 @@ BIN_RULES = {
             r"[A-Z][a-z]{1,15}(?:-[A-Z][a-z]{1,15}| of the [A-Z][a-z]{1,15})?", n))
             and sum(ch.isalpha() for ch in n) <= 24,
     },
+    "critter_names": {
+        "target": 216,
+        "modifiers": CRITTER_MODIFIERS,
+        "batch": 36,
+        "sexed": False,
+        "quota": 4,  # per biome per batch
+        "kind_cap": 4,  # no animal kind more than 4 times in the bin
+        "field": "biome",
+        "biomes": ["Blackstone Foothills", "Cliffs of Aethelgard",
+                   "Fire Opal Caverns", "Frostglass Mountain",
+                   "Moonfern Marsh", "Silverwood Forest",
+                   "Sunken Forest", "Sunstone Desert",
+                   "Windswept Plains"],
+        "same_first_part": False,  # Ember Fox / Ember Cat share a modifier fine
+        "vary": "biome, modifier, and animal kind",
+        "system": (
+            "You generate names for small magical creature types in a "
+            "fantasy RPG. Output only JSON: {\"names\": [{\"name\": "
+            "\"<Modifier> <Kind>\", \"biome\": \"<biome>\"}, ...]} "
+            "with exactly 36 entries and exactly 4 per biome for each "
+            "of: Blackstone Foothills, Cliffs of Aethelgard, Fire Opal "
+            "Caverns, Frostglass Mountain, Moonfern Marsh, Silverwood "
+            "Forest, Sunken Forest, Sunstone Desert, Windswept Plains. "
+            "Each name is exactly two words, Title case, ASCII letters "
+            "only, each part 2 to 12 letters, total at most 24 letters. "
+            "Compound modifiers built from concrete roots are "
+            "welcome (Pebbleback, Stoneclaw, Glacierwing, Ruby-Eyed, "
+            "Mana-Charged). The first word is a modifier describing a "
+            "salient, "
+            "visible property of the animal: an element, a color or "
+            "gemstone, a material, a habitat or place, a diet, a "
+            "pattern or marking, a behavior or movement, a body-part "
+            "compound (one word, or hyphenated: Firetail, Windwing, "
+            "Jade-Backed), a size, or a magical substance or power. "
+            "Never use an abstract or conceptual modifier (Open, Deep, "
+            "Dream, Whisper, Murk) and never use another animal as a "
+            "modifier. At least half of the entries (18 or more of 36) "
+            "must use a magical or gemstone modifier: Mana, Glimmer, "
+            "Shimmer, Starlit, Moonlit, Luminous, Rune, Ethereal, "
+            "Crystal, Firetail, Windwing, Teleporting, Sapphire, Ruby, "
+            "Emerald, Jade, Opal, Amber. Favor modifiers that fit the "
+            "entry's biome, but any family may be used. The second "
+            "word must be one of these small, harmless animal kinds, "
+            "chosen for variety (no kind more than twice in this "
+            "batch): mammals: fox, cat, dog, otter, weasel, mink, "
+            "ferret, chipmunk, squirrel, rabbit, hare, mouse, rat, "
+            "vole, shrew, mole, bat, hedgehog, skunk, raccoon, "
+            "opossum, gopher, marmot, badger, groundhog, hamster, "
+            "gerbil, cavy, porcupine, armadillo; insects and "
+            "invertebrates (large, charismatic, or distinctive): "
+            "dragonfly, damselfly, beetle, scarab, butterfly, "
+            "swallowtail, moth, grasshopper, mantis, cicada, "
+            "katydid, ladybug, roach, snail; birds (real species): "
+            "finch, wren, sparrow, robin, chickadee, titmouse, "
+            "warbler, thrush, goldfinch, grosbeak, towhee, "
+            "mockingbird, hummingbird, swallow, swift, dove, jay, "
+            "nuthatch, kinglet, bunting, canary, bluebird, starling, "
+            "owl, cardinal, oriole, crow, raven, magpie, woodpecker, "
+            "flicker, kingfisher, sunbird, lorikeet, parakeet, "
+            "budgerigar, cockatoo, parrot, pigeon, duck, teal, "
+            "heron, egret, ibis, puffin, tern, gull, petrel, lark, "
+            "pipit, wagtail, vireo, shrike, nutcracker, toucan; "
+            "amphibians and reptiles: frog, bullfrog, toad, newt, "
+            "salamander, axolotl, gecko, skink, anole, lizard, "
+            "turtle, tortoise, chameleon, treefrog. No larger or "
+            "dangerous kinds. These are creature types, not proper "
+            "pet names: no single-word names, no human first names, "
+            "no titles, numbers, or apostrophes. Do not repeat a "
+            "name, and do not list the batch in alphabetical "
+        ),
+        "validate": lambda n: bool(re.fullmatch(
+            r"[A-Z][a-z]{1,11}(?:-[A-Z][a-z]{1,11})? [A-Z][a-z]{1,11}", n))
+            and sum(ch.isalpha() for ch in n) <= 24
+            and n.rsplit(" ", 1)[-1].lower() in CRITTER_KINDS,
+    },
 }
 
 def load_bin(name):
@@ -105,14 +275,22 @@ def save_bin(name, data):
     (HERE / "bins" / name / "names.json").write_text(json.dumps(data, indent=1) + "\n")
 
 def write_sorted(name, data):
-    """Grouped view: {group: {sex: [names]}} if sexed, else {group: [names]}."""
+    """Grouped view: {group: {sex: [names]}} if sexed, else {group: [names]};
+    a flat sorted list for name-only bins (no group/sex)."""
+    if data["names"] and all(isinstance(e, dict) and "group" not in e
+                             and "biome" not in e for e in data["names"]):
+        (HERE / "bins" / name / "sorted.json").write_text(
+            json.dumps(sorted(entry_name(e) for e in data["names"]),
+                       indent=1) + "\n")
+        return
     grouped = {}
     for e in data["names"]:
         if isinstance(e, dict):
+            key = e.get("group") or e.get("biome")
             if "sex" in e:
-                grouped.setdefault(e["group"], {}).setdefault(e["sex"], []).append(e["name"])
+                grouped.setdefault(key, {}).setdefault(e["sex"], []).append(e["name"])
             else:
-                grouped.setdefault(e["group"], []).append(e["name"])
+                grouped.setdefault(key, []).append(e["name"])
     for v in grouped.values():
         if isinstance(v, dict):
             for names in v.values():
@@ -152,9 +330,9 @@ def build_prompt(rule, taken):
         f"Generate the next batch of {rule['batch']} names. "
         f"Do not reuse any of these names, and do not reuse the same "
         f"opening root or stem as any of them: {sorted(taken)}. "
-        f"Vary the opening letters and the naming pattern (place, "
-        f"occupation, trait, ancestry, nature, material) from batch "
-        f"to batch. Do not list the batch in alphabetical order."
+        f"Vary the opening letters and the naming pattern "
+        f"({rule.get('vary', 'place, occupation, trait, ancestry, nature, material')}) "
+        f"from batch to batch. Do not list the batch in alphabetical order."
     )
 
 def lev(a, b):
@@ -201,6 +379,10 @@ def main():
         # but a derivative of an already-kept surname is not.
         same_bin_taken = {entry_name(e).lower() for e in data["names"]}
         same_bin_names = [entry_name(e) for e in data["names"]]
+        kind_counts = {}
+        for _n in same_bin_names:
+            _k = _n.rsplit(" ", 1)[-1].lower()
+            kind_counts[_k] = kind_counts.get(_k, 0) + 1
         pruned_p = HERE / "bins" / a.bin / "pruned.json"
         if pruned_p.exists():
             for e in json.loads(pruned_p.read_text())["dropped"]:
@@ -217,27 +399,43 @@ def main():
             # edit distance <= 2 (e.g. stem variants differing by a
             # letter or two).
             near_duplicate = any(
-                re.split(r"[- ]", name)[0].lower()
-                == re.split(r"[- ]", t)[0].lower()
+                (rule.get("same_first_part", True)
+                 and re.split(r"[- ]", name)[0].lower()
+                 == re.split(r"[- ]", t)[0].lower())
                 or lev(name.lower(), t.lower()) <= 2
                 for t in same_bin_names)
+            field = rule.get("field", "group")
             quota_key = ((e.get("group"), e.get("sex")) if rule.get("sexed", True)
-                         else e.get("group"))
+                         else e.get(field)) if (rule.get("groups")
+                         or rule.get("biomes")) else None
             ok = (isinstance(e, dict) and rule["validate"](name)
                   and (e.get("sex") in ("male", "female") if rule.get("sexed", True) else True)
                   and not (rule.get("place_parts") and "-" in name
                            and name.rsplit("-", 1)[-1].lower() in rule["place_parts"])
-                  and e.get("group") in rule["groups"]
+                  and (not (rule.get("groups") or rule.get("biomes"))
+                       or e.get(field) in (rule.get("groups")
+                                           or rule.get("biomes")))
+                  and (not rule.get("modifiers")
+                       or all(part.lower() not in BANNED_MODIFIERS
+                              for part in
+                              name.split(" ", 1)[0].split("-")))
+                  and (not rule.get("kind_cap")
+                       or kind_counts.get(name.rsplit(" ", 1)[-1].lower(),
+                                          0) < rule["kind_cap"])
                   and name.lower() not in taken
                   and not prefix_variant and not near_duplicate
                   and seen_quota.get(quota_key, 0) < rule.get("quota", 1))
             if ok:
                 kept.append({"name": name, "sex": e["sex"], "group": e["group"]}
                             if rule.get("sexed", True)
-                            else {"name": name, "group": e["group"]})
+                            else {"name": name, field: e[field]}
+                            if (rule.get("groups") or rule.get("biomes"))
+                            else {"name": name})
                 taken.add(name.lower())
                 same_bin_taken.add(name.lower())
                 same_bin_names.append(name)
+                _k = name.rsplit(" ", 1)[-1].lower()
+                kind_counts[_k] = kind_counts.get(_k, 0) + 1
                 seen_quota[quota_key] = seen_quota.get(quota_key, 0) + 1
             else:
                 dropped.append(e)

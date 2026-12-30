@@ -25,7 +25,7 @@ A cell may have 2–3 named zones. The layout is a mermaid flowchart:
 
 ```
 graph LR
-  player enters --> A[Market Square]
+  player enters --> A[Main Zone]
   A --> B[Ferry Steps]
   A --> C[Harbor Lane]
   B -X-> C
@@ -38,7 +38,7 @@ graph LR
 - `B -X-> C` — a BLOCKED edge: the zones are adjacent in the chart but not
   passable (a wall, a drop, locked). Use sparingly; the engine does not
   enforce in-cell movement, it is fiction only.
-- Zone names are plain place names ("Stream Crossing", "Drying Yard") — never
+- Zone names are plain place names (`<a crossing>`, `<a work yard>`) — never
   actions, postures, or activities. Every entity's `location_in_cell` must be
   one of the chart's zone names, exactly.
 

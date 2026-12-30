@@ -118,6 +118,84 @@ def cells():
     return {"cells": rows}
 
 
+@app.get("/api/cell/{x}/{y}/contents")
+def cell_contents(x: int, y: int):
+    """Read-only view of everything generated for one cell: people, buildings,
+    critters, plants, monsters, puzzles, holdables (on the ground or held by
+    a resident), and quests given here or stepped here. Slim fields only."""
+    if not (X0 <= x <= X1 and Y0 <= y <= Y1):
+        raise HTTPException(400, "coordinates out of range")
+    coord = f"{x},{y}"
+    db = connect()
+    try:
+        def q(sql, params=()):
+            try:
+                return [dict(r) for r in db.execute(sql, params)]
+            except sqlite3.Error:
+                return []  # a missing table must never break the view
+        npcs = q("SELECT name, location_in_cell, role, description, gold, "
+                 "current_hp, is_player, known, is_hostile FROM npcs "
+                 "WHERE x=? AND y=? ORDER BY is_player DESC, name", (x, y))
+        resident_names = [n["name"] for n in npcs]
+        out = {
+            "x": x, "y": y, "npcs": npcs,
+            "buildings": q("SELECT name, location_in_cell, description, interior, owner "
+                           "FROM buildings WHERE cell=? ORDER BY name", (coord,)),
+            "critters": q("SELECT name, location_in_cell, description, tameable, "
+                          "tame_requirements, tamed FROM critters WHERE cell=? ORDER BY name", (coord,)),
+            "plants": q("SELECT name, location_in_cell, description, harvest, cooldown, "
+                        "harvest_ready FROM plants WHERE cell=? ORDER BY name", (coord,)),
+            "monsters": q("SELECT name, location_in_cell, description, max_hp, current_hp, "
+                          "gold, drops, agility FROM monsters WHERE cell=? ORDER BY name", (coord,)),
+            "puzzles": q("SELECT name, location_in_cell, description, solved, progress "
+                         "FROM puzzles WHERE cell=? ORDER BY name", (coord,)),
+        }
+        for tbl, cols in {
+            "items": "name, description, value, slot, holder",
+            "weapons": "name, description, value, attack_moves, holder",
+            "armor": "name, description, value, slot, damage_reduction, holder",
+            "crafting_materials": "name, description, value, effect, holder",
+        }.items():
+            if resident_names:
+                ph = ",".join("?" * len(resident_names))
+                out[tbl] = q(f"SELECT {cols} FROM {tbl} WHERE holder=? OR holder IN ({ph}) ORDER BY name",
+                             (coord, *resident_names))
+            else:
+                out[tbl] = q(f"SELECT {cols} FROM {tbl} WHERE holder=? ORDER BY name", (coord,))
+        # harvest-only materials have holder NULL; surface them via the
+        # plants growing in this cell so the view is complete
+        seen_cm = {r["name"] for r in out["crafting_materials"]}
+        harvest_names = []
+        for plant in out["plants"]:
+            try:
+                harvest_names += json.loads(plant.get("harvest") or "[]")
+            except (TypeError, ValueError):
+                pass
+        for hn in dict.fromkeys(harvest_names):
+            if hn not in seen_cm:
+                out["crafting_materials"].extend(q(
+                    "SELECT name, description, value, effect, holder "
+                    "FROM crafting_materials WHERE name=?", (hn,)))
+        quests = []
+        if resident_names:
+            ph = ",".join("?" * len(resident_names))
+            qrows = q(f"SELECT * FROM quests WHERE source IN ({ph}) OR id IN "
+                      f"(SELECT quest_id FROM quest_steps WHERE cell=?) ORDER BY id",
+                      (*resident_names, coord))
+        else:
+            qrows = q("SELECT * FROM quests WHERE id IN "
+                      "(SELECT quest_id FROM quest_steps WHERE cell=?) ORDER BY id", (coord,))
+        for qr in qrows:
+            qr["steps"] = q("SELECT step, is_final, description, cell, completed "
+                            "FROM quest_steps WHERE quest_id=? ORDER BY step", (qr["id"],))
+            quests.append(qr)
+        out["quests"] = quests
+        out["summary"] = {k: len(v) for k, v in out.items() if isinstance(v, list)}
+        return out
+    finally:
+        db.close()
+
+
 class Zone(BaseModel):
     name: str
     description: str = ""

@@ -8,7 +8,7 @@ document covers critter design.
 
 | Column | Rules |
 |--------|-------|
-| `name` | PRIMARY KEY — descriptive: "Glade Faun", "Sorrel", "Field Wren". Plain, functional; named critters get proper names, generic ones get kind names. |
+| `name` | PRIMARY KEY — descriptive: a kind-name for a generic animal, or a compendium name for a named one (see `COMPENDIUM.md`). Plain, functional; named critters get proper names, generic ones get kind names. |
 | `description` | Look + how it behaves around the player. One or two sentences: what it is and what it does. |
 | `cell` | "x,y" — the cell this critter lives in. |
 | `location_in_cell` | A zone name from the cell's layout — never an exact pin. |
@@ -28,7 +28,7 @@ document covers critter design.
   requirement names something the player cannot get, the critter is
   untameable in practice.
 - **Behavior is the description's job.** "A russet fox kit with one white
-  tail-tip; it barks at Pebble from behind its front paws" tells the writer
+  tail-tip; it barks at the other critter from behind its front paws" tells the writer
   how to stage it. "Friendly" tells nothing.
 - **The ACTIVE pet follows the player.** A tamed critter with `active=1` moves
   cells with the player automatically; its `location_in_cell` becomes the

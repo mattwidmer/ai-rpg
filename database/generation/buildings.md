@@ -7,7 +7,7 @@ covers building design.
 
 | Column | Rules |
 |--------|-------|
-| `name` | PRIMARY KEY — plain functional name ("Hillhouse General Store", "Sunken Mill"). The name says what it is. |
+| `name` | PRIMARY KEY — plain functional name (what it is, e.g. `<a named general store>`). The name says what it is. |
 | `description` | What it looks like FROM OUTSIDE — one or two concrete sentences. |
 | `interior` | What you see/experience WHEN YOU'RE INSIDE: room names, layout, who works there. One or two sentences. |
 | `cell` | "x,y" — the cell this building sits in. |
@@ -24,8 +24,8 @@ covers building design.
   in `npcs` and is usually stationed inside it (`location_in_cell` matches the
   building's zone). A shop's owner is its shopkeeper.
 - **location_in_cell is a zone, not an address.** Use a zone name from the
-  cell's layout ("Market Square"), never a street address or a pin.
-- **Plain names.** "General Store", not "The Gilded Coffer of Whimsies". The
+  cell's layout (`<a chart zone>`), never a street address or a pin.
+- **Plain names.** a plain store name, not "The Gilded Coffer of Whimsies". The
   building is named for what it is.
 
 ## Runtime notes

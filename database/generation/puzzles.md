@@ -23,7 +23,7 @@ counts when it works within the fiction.
 
 | Column | Rules |
 |--------|-------|
-| `name` | PRIMARY KEY — plain, functional (world style guide): "Three Hollows", "Stone Door Mechanism". Never a riddle-name. |
+| `name` | PRIMARY KEY — plain, functional (world style guide): `<a multi-part mechanism>`, `<a door mechanism>`. Never a riddle-name. |
 | `description` | The fiction the judge rules against. Vague about the ANSWER, concrete about the PARTS: material, weight, moving parts, what each part holds or shows. 1–4 sentences (world style guide). Never state or hint the solution outright. |
 | `cell` | "x,y" — where the mechanism sits. The player must be able to reach it: place it on a path the quest or exploration actually walks. |
 | `location_in_cell` | A zone name from the cell's layout — where in the cell it stands. |
@@ -99,9 +99,7 @@ solving it flips `solved` with nothing else attached.
 
 ## Reference example
 
-`database/batches/08_puzzle.json` — "The Slab at the Old Tree": Bram the
-glade-keeper, the Three Hollows puzzle (ash / moss / fractal cracks in a
-fallen slab), a talk step then a puzzle step. The batch shape (`npcs`,
+`database/batches/08_puzzle.json` — a worked slab puzzle (ash / moss / fractal cracks in a fallen slab), given by a named keeper, a talk step then a puzzle step. The batch shape (`npcs`,
 `puzzles`, `quests`, `quest_steps` keys) is the insert convention.
 
 ## Common mistakes

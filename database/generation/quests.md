@@ -11,7 +11,7 @@ good as its steps.
 | Column | Rules |
 |--------|-------|
 | `id` | INTEGER PK AUTOINCREMENT — surrogate id. The quest system uses ids, not names. Generation does not set this. |
-| `name` | TEXT NOT NULL UNIQUE — human-readable quest name (a label, not the key): "The Rain Pond Terror". Plain, evocative, no articles-as-titles. |
+| `name` | TEXT NOT NULL UNIQUE — human-readable quest name (a label, not the key): a plain, evocative title. Plain, evocative, no articles-as-titles. |
 | `description` | What the quest is about — 1-2 sentences of prose. |
 | `source` | → `npcs.name` — who gives the quest and takes it on turn-in. MUST be a real NPC. |
 | `reward` | JSON array of typed entries — the MAIN reward, paid when the final step completes. Always present (NOT NULL, default `[]`). |
@@ -34,8 +34,8 @@ A JSON array; each element is one entry; every entry has a `type`:
 
 Examples:
 ```jsonc
-[{"type":"gold","amount":40}, {"type":"prose","text":"Maren's regard"}]
-[{"type":"weapon","name":"Redblade","qty":1}]
+[{"type":"gold","amount":40}, {"type":"prose","text":"the giver's regard"}]
+[{"type":"weapon","name":"<a named weapon>","qty":1}]
 [{"type":"prose","text":"the village's gratitude"}]
 ```
 

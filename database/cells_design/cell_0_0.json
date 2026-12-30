@@ -1,0 +1,21 @@
+{
+  "cell": {
+    "x": 0,
+    "y": 0,
+    "region": "Windswept Plains",
+    "terrain": "Thatched huts, muddy streets, pens for magical livestock",
+    "cell_type": "Village"
+  },
+  "layout": "graph LR\n  player enters --> A[Player home]\n  A[Player home] --> B[Town Square]\n  A[Player home] --> C[Field]\n  B[Town Square] --> C[Field]",
+  "zone_descriptions": {
+    "Player home": "Starting area for the player. Parents inside. Starter gear inside.",
+    "Town Square": "Carts being pushed, muddy roads, people talking, people working",
+    "Field": "Grassy field on the outskirts of town"
+  },
+  "events": [],
+  "notes": {
+    "neighbors": null,
+    "notes": "Starter cell for the player. Offer one tameable animal in the Field zone."
+  },
+  "designed_on": "2026-12-28"
+}

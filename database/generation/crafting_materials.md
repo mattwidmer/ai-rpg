@@ -8,7 +8,7 @@ They feed crafting. Position rules identical to items. Field rules live in
 
 | Column | Rules |
 |--------|-------|
-| `name` | PRIMARY KEY — descriptive, often lowercase-plain ("slime core", "glowpollen", "dreamthistle seed"). Duplicates numbered ("Warg Fang 1"). |
+| `name` | PRIMARY KEY — descriptive, often lowercase-plain (`<a monster drop>`, `<a plant harvest>`). Duplicates numbered (`<a drop> 1`). |
 | `description` | What it is, where it came from, what it's good for. One or two sentences. |
 | `value` | INTEGER — gold. |
 | `effect` | Optional \| NULL — a property the material itself has (prose, e.g. "chewed before sleep, grants a night of sweet and healing dreams"). |
@@ -22,13 +22,13 @@ They feed crafting. Position rules identical to items. Field rules live in
   something yields it: a monster's `drops`, a plant's `harvest`, or a critter.
   Write the material and its source together — a drop with no monster, or a
   harvest with no plant, is a dangling reference.
-- **description says what it's for.** "Fine golden pollen from glowblossom;
+- **description says what it's for.** "Fine golden pollen from a glowing flower;
   stays warm to the touch for hours" — what it is, where it comes from, and
   its one practical property. This is the crafter's and the writer's material.
 - **effect is optional prose, not mechanics.** A material's `effect` is a
   flavor property the DM can narrate; there is no engine hook that reads it
   automatically. NULL is fine for inert materials.
-- **value scales with rarity.** Common drops (slime core) 3–8; quest-specific
+- **value scales with rarity.** Common drops 3–8; quest-specific
   or rare materials (dreamthistle seed) 10+.
 - **The holder rule is absolute** (see items.md). At generation, materials sit
   on a real NPC, a real cell floor, or nowhere yet (a drop that has not been
@@ -36,9 +36,7 @@ They feed crafting. Position rules identical to items. Field rules live in
 
 ## Naming
 
-Materials are named for what they are, plainly: "slime core", "meadowmint
-leaf", "cloverbloom petal", "Bone Shard". The engine numbers duplicates
-("Slime Core 2") when a payout hands out more than one of a named material.
+Materials are named for what they are, plainly (`<a monster drop>`, `<a plant harvest>`, `<a bone fragment>`). The engine numbers duplicates (`<a drop> 2`) when a payout hands out more than one of a named material.
 
 ## Runtime notes
 

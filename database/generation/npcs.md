@@ -9,13 +9,13 @@ NPC design.
 
 | Column | Rules |
 |--------|-------|
-| `name` | PRIMARY KEY — proper name. Plain and human-scale ("Maren", "Brannok", "Edda Tolliver"); surnames for people who matter beyond their cell. |
+| `name` | PRIMARY KEY — proper name. Plain and human-scale (draw from the compendium — see `COMPENDIUM.md`); surnames for people who matter beyond their cell. |
 | `is_player` | 0 for every generated NPC. The player's row already exists — never generate another. |
 | `known` | 0\|1 — 0 hides the name from the player until first interaction. Starter-cell NPCs start at 1; everyone else starts at 0. |
 | `race` | → `npc_races.name`. Every NPC has a race; the race description colors the individual. |
 | `sex` | male \| female — the pronoun the prose uses for them. The description, personality, and talking_style must use matching pronouns; the column is what the scene renders, so the two can never drift apart. |
 | `x`, `y` | Current position. NPCs carry their own position — an NPC in cell "1,0" has x=1, y=0. |
-| `location_in_cell` | A zone name from the cell's layout — NEVER an action, posture, or activity ("Market Square", not "browsing the stalls"). NULL for cells without a layout. |
+| `location_in_cell` | A zone name from the cell's layout — NEVER an action, posture, or activity (`<a chart zone>`, not "browsing the stalls"). NULL for cells without a layout. |
 | `description` | Looks — one or two sentences of what a stranger sees first. |
 | `personality` | Disposition, tics, wants — the conversation fuel. What they care about, what they avoid. |
 | `talking_style` | The voice: rhythm, vocabulary, sentence length, how much they say. Brief an actor, not a trait sheet — this feeds the npc-engine's SPEAKING NPC block verbatim. |

@@ -1,5 +1,13 @@
 # Quest System Redesign — Implementation Handoff
 
+> **STATUS: DONE (2026-12-16).** The migration described below has been
+> carried out and verified against the live DB (2026-12-23): `quests` and
+> `quest_steps` match the §5 DDL exactly, all live quests carry exactly one
+> `is_final` step, and fresh content (6 quests / 17 steps) replaced the
+> discarded 53. **Do not re-run the migration in §8.** This document is kept
+> as the design record for the locked decisions (§3) and the reward format
+> (§6). The follow-up content phase (§9) also landed (batches 01-08).
+
 **For:** the incoming agent taking over this task.
 **Read this whole doc before touching anything.** It is written to be fully self-contained: it assumes you know nothing about what came before. Every design decision below is **locked** (settled with the stakeholder across 10 rounds of Q&A). Your job is **implementation, not re-design.** If something here looks wrong, flag it — do not silently change it.
 

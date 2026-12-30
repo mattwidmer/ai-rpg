@@ -8,13 +8,13 @@ ambient beats, scene color — not a simulation. Field rules live in
 
 | Column | Rules |
 |--------|-------|
-| `name` | PRIMARY KEY — the condition's plain name: "Calm Morning", "River Fog", "Dry Spell". Named for what it is, never for a mood ("Melancholy Drizzle" is out). |
+| `name` | PRIMARY KEY — the condition's plain name (`<a calm condition>`, `<a river condition>`, `<a dry condition>`). Named for what it is, never for a mood ("Melancholy Drizzle" is out). |
 | `description` | What it looks/feels like + what it does to travel and scenes. Prose, no numbers. One or two sentences: the sensory beat and the practical consequence. |
 | `region` | → `regions.name` — the region this weather can appear in. Every weather row belongs to exactly one region. |
 
 ## Design rules
 
-- **Conditions, not events.** "Light Rain" is a standing condition the region
+- **Conditions, not events.** A named standing condition is a standing condition the region
   can be in; "the storm that flooded the mill" is an event (and events belong
   to `random_events.md` or quest prose, not this table).
 - **Every condition has a consequence.** What does it do to travel, to crops,

@@ -85,7 +85,7 @@ def render(cells):
     by_region = {}
     for (region, _, _, _) in cells.values():
         by_region[region] = by_region.get(region, 0) + 1
-    out.append(f"Planned cells: {len(cells)} of 900")
+    out.append(f"Planned cells: {len(cells)} of {(X1 - X0 + 1) * (Y1 - Y0 + 1)}")
     for region in sorted(by_region):
         out.append(f"  {region:22} {by_region[region]:3}")
     return "\n".join(out)
@@ -189,7 +189,7 @@ def render_html(cells, pending=None):
          vertical-align: middle; border: 1px solid #666; }}
   h1 {{ font-size: 18px; }} p {{ margin: 6px 0; }}
 </style></head><body>
-<h1>World Map — {len(cells)}/900 cells planned</h1>
+<h1>World Map — {len(cells)}/{(X1 - X0 + 1) * (Y1 - Y0 + 1)} cells planned</h1>
 <p>{counts}</p>
 {pend_note}
 <div class="grid">{"".join(divs)}</div>

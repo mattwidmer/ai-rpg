@@ -117,7 +117,18 @@ def _item_stat_bonuses(db, item_name):
         val = json.loads(raw) if isinstance(raw, str) and raw.strip() else (raw or {})
     except (ValueError, TypeError):
         return {}
-    return val if isinstance(val, dict) else {}
+    if not isinstance(val, dict):
+        return {}
+    # a corrupted row (e.g. {"strength": "strong"}) must not poison every
+    # combat calculation that touches this item's holder (#187) — coerce
+    # non-numeric values to 0 instead of raising
+    clean = {}
+    for k, v in val.items():
+        try:
+            clean[k] = int(v)
+        except (TypeError, ValueError):
+            clean[k] = 0
+    return clean
 
 
 def _get_equipment_stat_bonus(db, npc_row, stat_name):
@@ -662,6 +673,10 @@ def attack(db, **args):
         return f"No combatant named '{args.get('attacker')}'."
     if target is None:
         return f"No combatant named '{args.get('target')}'."
+    # dead rows persist for npcs (no deletion); re-attacking one is not combat
+    thp = _get_field(trow, "current_hp")
+    if thp is not None and thp <= 0:
+        return f"{trow['name']} is already dead — there is nothing left to strike."
     moves = _combatant_moves(db, attacker, arow)
     move_row = next((m for m in moves if m.get("name") == move_name), None)
     if move_row is None:
@@ -680,7 +695,10 @@ def attack(db, **args):
     total_reduction = min((fort_eff / 2) + armor_red, 80)
     dmg *= (1 - total_reduction / 100)
     dmg = max(1, int(dmg))
-    hp = (_get_field(trow, "current_hp") or _base_max_hp(trow)) - dmg
+    # explicit None check: current_hp of exactly 0 is falsy and must NOT be
+    # read as "full HP" — an hp-0 target gets hit, not resurrected (#203)
+    thp = _get_field(trow, "current_hp")
+    hp = (thp if thp is not None else _base_max_hp(trow)) - dmg
     db.execute(f"UPDATE {target} SET current_hp=? WHERE name=?", (hp, trow["name"]))
     if hp <= 0:
         loot, vgold = _handle_death(db, attacker, arow, target, trow)
@@ -703,7 +721,9 @@ def cast_spell(db, **args):
         return f"No npc named '{args.get('caster')}'."
     known = _get_json_list(caster, "spells_known")
     spell = _get_row_by_name(db, "spells", spell_name)
-    if spell is None or (known and spell_name not in [str(k) for k in known]):
+    # an empty spells_known list means the caster knows NO spells — the
+    # old `known and ...` guard let a [] caster cast anything (#74)
+    if spell is None or spell_name not in [str(k) for k in known]:
         return f"'{spell_name}' is not in {caster['name']}'s spells_known: {known}."
     cost = _get_field(spell, "mp_cost") or 0
     mp = _get_field(caster, "current_mp") or 0
@@ -724,6 +744,13 @@ def cast_spell(db, **args):
         tcur = _get_field(trow, "current_hp") or 0
         tmax = (_get_effective_max_hp(db, trow) if ttable == "npcs"
                 else _base_max_hp(trow))
+        # a corpse cannot be healed back to life — "dead" is current_hp<=0
+        # and nothing else records it (#204)
+        if tcur <= 0 and trow is not caster:
+            db.execute("UPDATE npcs SET current_mp=? WHERE name=?", (mp, caster["name"]))
+            return (f"NO EFFECT — {caster['name']} casts {spell_name}, but "
+                    f"{trow['name']} is already dead; the wound does not close "
+                    f"(MP refunded).")
         new_hp = min(tcur + int(heal), tmax)
         if new_hp < tcur:
             new_hp = tcur              # a heal never lowers HP (odd state guard)
@@ -742,6 +769,10 @@ def cast_spell(db, **args):
     if target is None:
         db.execute("UPDATE npcs SET current_mp=? WHERE name=?", (mp, caster["name"]))  # refund
         return f"No valid target named '{target_name}' — MP refunded."
+    thp = _get_field(trow, "current_hp")
+    if thp is not None and thp <= 0:   # corpses are not spell targets (#91)
+        db.execute("UPDATE npcs SET current_mp=? WHERE name=?", (mp, caster["name"]))
+        return f"{trow['name']} is already dead — the spell finds no living target (MP refunded)."
     dodge = _get_dodge_percent(db, trow, target)
     if random.randint(1, 100) <= dodge:
         return f"DODGED — {trow['name']} avoids {spell_name} ({dodge}% chance)."
@@ -753,10 +784,17 @@ def cast_spell(db, **args):
     dmg = (spell["damage"] or 0) * (1 + wis_eff / 10)
     dmg *= (1 - total_reduction / 100)
     dmg = max(1, int(dmg))
-    hp = (_get_field(trow, "current_hp") or _base_max_hp(trow)) - dmg
+    thp = _get_field(trow, "current_hp")   # explicit None: 0 HP stays 0 (#203)
+    hp = (thp if thp is not None else _base_max_hp(trow)) - dmg
     db.execute(f"UPDATE {target} SET current_hp=? WHERE name=?", (hp, trow["name"]))
     if hp <= 0:
         loot, vgold = _handle_death(db, "npcs", caster, target, trow)
+        # melee deletes the monster row; a spell kill must leave the same
+        # absence, or the corpse persists with negative hp and the writer
+        # narrates it as alive (#202)
+        if target == "monsters":
+            db.execute("UPDATE monsters SET current_hp=0 WHERE name=?", (trow["name"],))
+            db.execute("DELETE FROM monsters WHERE name=?", (trow["name"],))
         bits = list(loot) + ([f"{vgold} gold"] if vgold else [])
         extra = f" Loot to {caster['name']}: {', '.join(bits)}." if bits else ""
         return f"KILL — {trow['name']} dies from {spell_name} ({dmg} damage).{extra}"
@@ -1049,6 +1087,24 @@ def consume_item(db, **args):
     table, row = _find_item(db, name)
     if row is None:
         return f"No item named '{name}' in items, weapons, armor, or crafting_materials."
+    # consumability: the schema has no consumable flag. Weapons/armor and
+    # jewelry are WORN (equip/unequip are their beats), and crafting_materials
+    # are stock for future crafting — consuming either is a data-loss trap,
+    # not a use (#5). Only generic `items` rows are consumable.
+    if table == "crafting_materials":
+        return f"'{name}' is a crafting material — it is stock, not consumed."
+    if table in ("weapons", "armor"):
+        return f"'{name}' is equipment — it is worn, not consumed."
+    if table == "items" and (_get_field(row, "slot") or "") in JEWELRY_SLOTS:
+        return f"'{name}' is jewelry — it is worn, not consumed."
+    # custody: only the player's own items may be consumed (#138) — an item
+    # on the player's cell floor counts (pick up and use in one beat)
+    prow = db.execute("SELECT name, x, y FROM npcs WHERE is_player=1").fetchone()
+    if prow is None:
+        return "No player row found — cannot check keeping."
+    holder = _get_field(row, "holder")
+    if holder not in (prow[0], f"{prow[1]},{prow[2]}"):
+        return f"'{name}' is not in your keeping (held by '{holder}')."
     db.execute(f"DELETE FROM {table} WHERE name=?", (name,))
     return f"CONSUMED — {name} is used up and gone."
 

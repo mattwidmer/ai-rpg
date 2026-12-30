@@ -8,7 +8,7 @@ cell and changes nothing permanent. Field rules live in
 
 | Column | Rules |
 |--------|-------|
-| `name` | PRIMARY KEY — the event's plain name: "Starling Flock", "Meadow Hum", "Trout Leap". Names the scene, not a mood. |
+| `name` | PRIMARY KEY — the event's plain name (`<a flock scene>`, `<a meadow sound>`, `<a fish leap>`). Names the scene, not a mood. |
 | `description` | A COMPLETE small scene — who's involved, what happens, how it ends harmlessly. One or two sentences that the DM can place verbatim into a turn. |
 | `cell` | "x,y" — the cell where this event can fire. |
 
@@ -19,11 +19,10 @@ cell and changes nothing permanent. Field rules live in
   it is not a random event. A LASTING TRACE IS ALLOWED: the aftermath (a
   trampled patch, damp tracks, a crooked stake) may live in the story and be
   played in later narration, but it is never a row, an item, or a stat.
-- **A complete scene, not a fragment.** "Sorrel and Pebble lock horns over the
+- **A complete scene, not a fragment.** "Two named critters lock horns over the
   half-buried bone — snapping, huffing, circling each other until the badger
   cub decides the bone is not worth it and lumbers off." Who, what, resolution.
-- **Named entities only from the cell.** An event that names Sorrel, Pebble,
-  or Pell only makes sense in the cell those rows live in — the `cell` column
+- **Named entities only from the cell.** An event that names critters or people only makes sense in the cell those rows live in — the `cell` column
   and the named entities must agree. Generic events (a wind, a bird) need no
   names.
 - **Harmless endings.** Every event resolves with nothing lost: the quarrel

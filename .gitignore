@@ -6,3 +6,4 @@ database/world.db
 model/
 backups/
 map.html
+.env

@@ -1,6 +1,7 @@
 # NPC Dialogue Engine — Integration Notes
 
-Status: 2026-12-15. **The talk pathway is wired.** The game calls the
+Status: 2026-12-15 (updated 2026-12-23 — item 5 re-checked and CLOSED;
+item 4 re-checked and still open). **The talk pathway is wired.** The game calls the
 npc-engine contract through `npc_speaker.py`; one system calls the other and
 reads its output. The `npcs` table carries `talking_style` (added to
 `database/generation/schema.sql`, `database/generation/schema_design.json`,
@@ -61,10 +62,10 @@ is enough for the writer to comply in practice. If staged turns ever get
 paraphrased, the durable fix is a line in `prompts/dm_core.txt` telling the
 narrator that events marked final are placed verbatim.
 
-### 5. Future NPC generation must fill talking_style
-`database/generation/npcs.md` is empty (0 bytes) — the Stage C prose-pass
-guidance (GAMEPLAN.md line 86) has no NPC section yet. When written, it
-needs the talking_style spec:
+### 5. Future NPC generation must fill talking_style — CLOSED 2026-12-23
+`database/generation/npcs.md` is written (6.5 KB) and covers talking_style
+("brief an actor, not a trait sheet") and the sex column. The spec below is
+kept for reference; the guide already implements it:
 
 > **talking_style** — brief an actor, not a trait sheet. Rhythm, vocabulary,
 > sentence length, how much they say at once, and one or two signature

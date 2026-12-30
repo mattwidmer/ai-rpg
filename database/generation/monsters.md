@@ -8,7 +8,7 @@ document covers monster design.
 
 | Column | Rules |
 |--------|-------|
-| `name` | PRIMARY KEY — descriptive: "Tunnel Nest-Mare", "Grull", "Ringstead Ghoul". The name says what it is; plain, functional. |
+| `name` | PRIMARY KEY — descriptive (`<a tunnel-dwelling monster>`, `<a named brute>`, `<a ghoul>`). The name says what it is; plain, functional. |
 | `description` | Look + how it moves/hunts. One or two sentences: what a stranger sees and what it does. |
 | `cell` | "x,y" — the cell this monster lives in. Monsters never move cells on their own. |
 | `location_in_cell` | A zone name from the cell's layout. Groups of the same kind share a zone so encounters stay independent. |

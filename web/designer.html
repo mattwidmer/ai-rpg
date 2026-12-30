@@ -94,6 +94,18 @@
   .actions{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
   .actions .primary{flex:1}
   #status{margin-top:12px;font-size:13.5px;min-height:20px}
+  .contents .cgroup{margin-top:14px}
+  .contents .cgroup h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--dim);margin:0 0 6px;border-bottom:1px solid var(--line);padding-bottom:3px}
+  .contents .citem{border:1px solid var(--line);border-radius:var(--radius);
+    padding:8px 10px;margin-bottom:6px;background:var(--panel2)}
+  .contents .citem .cn{font-weight:bold}
+  .contents .citem .cmeta{font-size:12.5px;color:var(--dim);margin-top:2px}
+  .contents .citem .cdesc{font-size:13.5px;margin-top:3px}
+  .contents .ctag{font-size:11px;border:1px solid var(--line);border-radius:10px;
+    padding:0 7px;color:var(--accent2);white-space:nowrap}
+  .contents .cstep{font-size:13px;margin:3px 0 3px 14px}
+  .contents .empty-contents{color:var(--dim);font-style:italic}
   #status.ok{color:var(--ok)} #status.err{color:#e88a7a}
   #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
          background:#2e2a25;border:1px solid var(--accent);color:var(--ink);
@@ -467,7 +479,10 @@ function renderEditor(s){
       <button id="clearBtn" class="danger">Clear cell</button>
       <button id="deselectBtn">Close</button>
     </div>
-    <div id="status"></div>`;
+    <div id="status"></div>
+
+    <h2>Cell contents <span style="text-transform:none;letter-spacing:0">(generated entities — read-only)</span></h2>
+    <div id="contents" class="contents"><p class="hint">Loading…</p></div>`;
 
   // wire zone controls
   b.querySelectorAll(".zone").forEach(el => {
@@ -517,6 +532,51 @@ function renderEditor(s){
   $("clearBtn").onclick = () => clearCell(s);
   $("deselectBtn").onclick = closeEditor;
   window._editorState = s;
+  loadContents(s);
+}
+
+const contentsCache = new Map();
+function _json(v){ try{ return typeof v === "string" ? JSON.parse(v) : v; }catch(_){ return null; } }
+function _moves(v){ const a = _json(v); return Array.isArray(a) ? a.map(m => `${m.name} (${m.damage})`).join(", ") : ""; }
+function loadContents(s, force=false){
+  const key = s.x + "," + s.y, el = $("contents");
+  if(!el) return;
+  if(!force && contentsCache.has(key)){ renderContents(s, contentsCache.get(key)); return; }
+  el.innerHTML = '<p class="hint">Loading…</p>';
+  fetch(`/api/cell/${s.x}/${s.y}/contents`).then(r => { if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(d => { contentsCache.set(key, d); if(selected && selected.x === s.x && selected.y === s.y) renderContents(s, d); })
+    .catch(e => { if(el) el.innerHTML = `<p class="hint">Contents unavailable: ${esc(e.message)}</p>`; });
+}
+function renderContents(s, d){
+  const el = $("contents"); if(!el || !d) return;
+  const coord = s.x + "," + s.y;
+  const total = Object.values(d.summary || {}).reduce((a, b) => a + b, 0);
+  if(!total){ el.innerHTML = '<p class="empty-contents">No generated contents yet — only the shell above. Fill it with a generation batch, then reopen this cell.</p>'; return; }
+  const item = (name, zone, desc, meta) => `<div class="citem"><span class="cn">${esc(name)}</span> ${zone ? `<span class="ctag">${esc(zone)}</span>` : ""}<div class="cdesc">${esc(desc || "")}</div>${meta ? `<div class="cmeta">${meta}</div>` : ""}</div>`;
+  const group = (title, html) => html ? `<div class="cgroup"><h3>${title}</h3>${html}</div>` : "";
+  const held = (rows, fmt) => rows.map(r => fmt(r)).join("");
+  const onGround = rows => rows.filter(r => r.holder === coord);
+  const heldBy = rows => rows.filter(r => r.holder !== coord);
+  const questHtml = (d.quests || []).map(q => `<div class="citem"><span class="cn">${esc(q.name)}</span> <span class="ctag">${esc(q.status)}</span><div class="cdesc">${esc(q.description || "")}</div><div class="cmeta">Given by ${esc(q.source)} · reward: ${esc(JSON.stringify(_json(q.reward) || []))}</div>${(q.steps || []).map(st => `<div class="cstep">${st.step}. ${esc(st.description)}${st.is_final ? " <b>(final)</b>" : ""} <span class="ctag">${esc(st.cell || "anywhere")}</span></div>`).join("")}</div>`).join("");
+  el.innerHTML =
+    `<p class="hint">${total} generated entit${total === 1 ? "y" : "ies"} in this cell.</p>` +
+    group("People", held(d.npcs || [], n => item(n.name, n.location_in_cell, n.description,
+      [n.role, n.is_player ? "PLAYER" : "", n.is_hostile ? "hostile" : "", `HP ${n.current_hp}`, `${n.gold} gold`].filter(Boolean).join(" · ")))) +
+    group("Buildings", held(d.buildings || [], b => item(b.name, b.location_in_cell, b.description,
+      `Owner: ${esc(b.owner || "—")} · Inside: ${esc(b.interior || "")}`))) +
+    group("Critters", held(d.critters || [], c => item(c.name, c.location_in_cell, c.description,
+      [c.tameable ? "tameable" : "display", c.tamed ? "tamed" : "", c.tame_requirements ? `Tame: ${esc(c.tame_requirements)}` : ""].filter(Boolean).join(" · ")))) +
+    group("Plants", held(d.plants || [], pl => item(pl.name, pl.location_in_cell, pl.description,
+      `Harvest: ${esc((_json(pl.harvest) || []).join(", "))} · regrows in ${pl.cooldown} turns · ${pl.harvest_ready ? "ready" : "on cooldown"}`))) +
+    group("Monsters", held(d.monsters || [], m => item(m.name, m.location_in_cell, m.description,
+      `HP ${m.current_hp}/${m.max_hp} · ${m.gold} gold · drops: ${esc((_json(m.drops) || []).join(", ") || "—")}`))) +
+    group("Puzzles", held(d.puzzles || [], pu => item(pu.name, pu.location_in_cell, pu.description,
+      pu.solved ? "solved" : "unsolved"))) +
+    group("On the ground", held([...onGround(d.items || []), ...onGround(d.weapons || []), ...onGround(d.armor || []), ...onGround(d.crafting_materials || [])],
+      r => item(r.name, "", r.description, [r.value != null ? `${r.value} gold` : "", r.slot || "", r.damage_reduction != null ? `${r.damage_reduction}% damage reduction` : "", _moves(r.attack_moves)].filter(Boolean).join(" · ")))) +
+    group("Held by residents", held([...heldBy(d.items || []), ...heldBy(d.weapons || []), ...heldBy(d.armor || []), ...heldBy(d.crafting_materials || [])],
+      r => item(r.name, `held by ${r.holder}`, r.description, [r.value != null ? `${r.value} gold` : "", r.slot || "", _moves(r.attack_moves)].filter(Boolean).join(" · ")))) +
+    group("Quests", questHtml);
 }
 function closeEditor(){
   document.body.classList.add('no-selection');
@@ -551,6 +611,7 @@ async function saveCell(s){
       throw new Error(detail);
     }
     cells.set(s.x + "," + s.y, data.cell);
+    contentsCache.delete(s.x + "," + s.y);
     renderMap();
     setStatus(`Saved ${s.x},${s.y} → ${data.spec}` + (data.warnings?.length ? ` · ⚠ ${data.warnings.join("; ")}` : ""), "ok");
     toast(`Cell ${s.x},${s.y} saved`, !!data.warnings?.length);
@@ -562,6 +623,7 @@ async function clearCell(s){
     const r = await fetch(`/api/cell/${s.x}/${s.y}`, {method:"DELETE"});
     const data = await r.json();
     if(!r.ok) throw new Error(data.detail || "Clear failed");
+    contentsCache.delete(s.x + "," + s.y);
     cells.set(s.x + "," + s.y, data.cell);
     renderMap(); selectCell(s.x, s.y);
     toast(`Cell ${s.x},${s.y} cleared`);

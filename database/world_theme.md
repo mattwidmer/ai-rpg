@@ -48,7 +48,7 @@ but are handled with restraint.
 - **No overuse of metaphors or comparisons.** One good comparison per paragraph
   maximum. Prefer direct description: "the door was split down the middle" not
   "the door stood wounded like a fallen soldier."
-- **Names are plain and functional.** "Iron Shortsword", "Clay Pot", "Worn Boots".
+- **Names are plain and functional.** `<a plain sword>`, `<a clay pot>`, `<worn boots>`.
   Not "Blade of the Eternal Dawn" or "Chalice of Whispers". A legendary item
   earns an unusual name through its story, not its suffix.
 - **Descriptions are sensory and specific.** What do you see, hear, smell,

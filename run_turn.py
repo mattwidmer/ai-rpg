@@ -50,8 +50,20 @@ def run_turn(player_input, db, extra_events=(), log_input=None):
     `log_input` overrides what the turn is recorded as in turn_history —
     used when the routed input is a neutral scene direction but the player
     really typed a command (e.g. a companion swap)."""
-    narration, notices = question_tree.run_turn(player_input, db,
-                                                extra_events=extra_events)
+    try:
+        narration, notices = question_tree.run_turn(player_input, db,
+                                                    extra_events=extra_events)
+    except BaseException:
+        # A failed turn must never leave its partial engine changes in an
+        # open transaction - otherwise the NEXT turn commits them, applying
+        # state from a turn that never narrated anything (NOTES.md #130).
+        # Roll back and re-raise; the caller reports the error and the world
+        # stays as it was before this turn.
+        try:
+            db.rollback()
+        except sqlite3.Error:
+            pass
+        raise
     with db:
         _log_turn(db, log_input or player_input, narration, notices)
     # the EVENT and AMBUSH markers are the engine's cooldown records, not

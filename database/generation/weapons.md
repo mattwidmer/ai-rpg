@@ -8,7 +8,7 @@ Field rules live in `schema_design.json`; this document covers weapon design.
 
 | Column | Rules |
 |--------|-------|
-| `name` | PRIMARY KEY — plain functional name ("Worn Shortsword", "Redblade"). Duplicates numbered. |
+| `name` | PRIMARY KEY — plain functional name (`<a worn blade>`, `<a named blade>`). Duplicates numbered. |
 | `description` | What it looks like — one or two concrete sentences. |
 | `value` | INTEGER — gold. |
 | `attack_moves` | JSON array of embedded move objects `{name, description, damage}` — the moves a wielder has. This is the weapon's damage source. |

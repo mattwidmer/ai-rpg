@@ -98,9 +98,11 @@ def build_state(db, include_all_cells=False):
         if not item_name:
             continue
         found = engine._find_item(db, item_name)
-        if found is None:
-            continue
+        # _find_item returns (None, None) for a missing row — never None —
+        # so the tuple itself must be checked (#11)
         _, irow = found
+        if irow is None:
+            continue
         if not (irow.get("enchanted") or 0):
             continue
         e = {"item": item_name,

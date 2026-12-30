@@ -15,13 +15,40 @@ Invariants:
 
 import datetime
 import json
+import os
 import requests
 from pathlib import Path
 
 HERE = Path(__file__).parent
 
+
+def _load_dotenv():
+    """Read KEY=VALUE lines from .env next to this file (if present) into
+    os.environ, without overriding variables already set. The .env file is
+    chmod-600 and gitignored; the game never writes it."""
+    env_path = HERE / ".env"
+    if not env_path.exists():
+        return
+    try:
+        for line in env_path.read_text().splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, _, v = line.partition("=")
+            k, v = k.strip(), v.strip().strip('"').strip("'")
+            if k and k not in os.environ:
+                os.environ[k] = v
+    except OSError:
+        pass
+
+
+_load_dotenv()
+
 SERVER_URL = "http://127.0.0.1:8000"
-API_KEY    = "c5428bf9b3bc54ff7394737c1fa52dab2355268c615cc501"
+# API key comes from the environment (AI_RPG_API_KEY), never from source.
+# Set it in the shell, or in a .env file next to llm.py (chmod 600, not
+# committed); _load_dotenv below reads that file if the variable is unset.
+API_KEY    = os.environ.get("AI_RPG_API_KEY", "")
 # Served by the radiance gateway (2.8.0): qwen4-35b, 262144 context.
 # Thinking is OFF by default; sampling params agreed for the January release.
 # Radiance accepts the full legacy payload (id_slot, chat_template_kwargs).

@@ -4,9 +4,9 @@
 Three question sheets per action turn (two on pure-narration turns):
 
   SET 1            the R1 worksheet: a fixed set of routing questions, one per
-                   decision (npc, critter, plant, combat, building, item, move,
-                   time, enchant, quest), each mapped to the JSON field it
-                   fills. Every question is answered from the player's CURRENT
+                   decision (npc, critter, plant, combat, command, cast,
+                   building, item, puzzle, move, zone, rest, enchant, quest),
+                   each mapped to the JSON field it fills. Every question is answered from the player's CURRENT
                    input alone, so an entity that merely sits in the scene or in
                    recent turns is never tagged. The cell table prints
                    location_in_cell for every entity so presence and range can
@@ -471,6 +471,18 @@ def _extract_notice(result):
     return None
 
 
+def _consumable(table, row):
+    """True when a holdable row is plausibly something to use up. The schema
+    has no consumable flag: weapons/armor and jewelry (items with a slot) are
+    worn, not consumed (#5/#138). Mirrors engine.consume_item's guard — keep
+    the two in step."""
+    if table in ("weapons", "armor", "crafting_materials"):
+        return False
+    if table == "items" and (row.get("slot") or "") in engine.JEWELRY_SLOTS:
+        return False
+    return True
+
+
 def _classify_item_action(prose, row, table, player_row, snap):
     """Item answer prose (+ Set 2 action hint) -> one deterministic item beat:
     'PICKUP' / 'EQUIP' / 'CONSUME' / 'DROPOFF', or None when the intent is
@@ -491,13 +503,15 @@ def _classify_item_action(prose, row, table, player_row, snap):
         if mentions(("equip", "wear", "put on", "don")) and wearable:
             return "EQUIP"
         if mentions(("eat", "drink", "use", "quaff", "consume", "swallow")):
-            return "CONSUME"
+            # non-consumable (weapon/armor/jewelry/material): no deterministic
+            # beat — the writer narrates the attempt instead (#5)
+            return "CONSUME" if _consumable(table, row) else None
         return "PICKUP"
     if player_holds:
         if mentions(("drop", "put down", "set down", "leave", "doff", "take off", "unequip")):
             return "DROPOFF"
         if mentions(("eat", "drink", "use", "quaff", "consume", "swallow")):
-            return "CONSUME"
+            return "CONSUME" if _consumable(table, row) else None
         if mentions(("equip", "wear", "put on", "don")) and wearable and not equipped:
             return "EQUIP"
     return None
@@ -1261,7 +1275,10 @@ def _entity_full_line(db, table, label, row):
         if row.get("active") == 1 and not row.get("is_hostile"):
             tags.append("travels with the player")
         if row.get("current_hp") is not None:
-            tags.append(f"hp {row.get('current_hp')}/{row.get('max_hp')}")
+            # npcs have no max_hp column — their max is 100+10*vitality
+            # (engine._base_max_hp); rendering row.get('max_hp') told the
+            # writer "hp 130/None" for every npc (#205)
+            tags.append(f"hp {row.get('current_hp')}/{engine._base_max_hp(row)}")
     elif table == "monsters":
         if row.get("current_hp") is not None:
             tags.append(f"hp {row.get('current_hp')}/{row.get('max_hp')}")
@@ -1658,6 +1675,12 @@ def run_turn(player_input, db, extra_events=()):
 
     if primary_pw == "TALK" and focus:
         # The npc-engine owns the NPC's voice: context in, one speaking turn out.
+        # A corpse has no voice — skip the speaking turn entirely (#91);
+        # the executor below reports the absence instead.
+        _focus_row = engine._get_row_by_name(db, "npcs", focus[0])
+        if _focus_row is not None and (_focus_row.get("current_hp") or 0) <= 0:
+            focus = None
+    if primary_pw == "TALK" and focus:
         resp = npc_speaker.speak_turn(db, snap, focus[0], player_input)
         r2["talk.response"] = resp if resp.lower() not in ("no reply", "no response", "") else ""
         print(f"[question_tree] SET3 (npc_speaker): {r2['talk.response'][:120]!r}", file=sys.stderr)
@@ -2210,8 +2233,14 @@ def run_turn(player_input, db, extra_events=()):
             said = str(player_input).strip()   # the player's own words are what they said
             resp = v2("talk.response")
             for who in [w for w in _extract_names(v("talk")) if w]:
-                if engine._get_row_by_name(db, "npcs", who) is None:
+                _trow = engine._get_row_by_name(db, "npcs", who)
+                if _trow is None:
                     continue          # an unknown name is no beat, not a claim
+                if (_trow.get("current_hp") or 0) <= 0:
+                    # dead rows persist (#91): no conversation with a corpse
+                    events.append(f"CLARIFY — {who} is dead; there is no one "
+                                  f"left to talk to.")
+                    continue
                 if said:
                     events.append(f"engine -> TALK — {p_name} says to {who}: {said}")
                 if resp:
@@ -2465,6 +2494,12 @@ def run_turn(player_input, db, extra_events=()):
                     calls.append({"fn": engine.move_item, "args": {"item": n,
                                                                 "from": snap["key"], "to": p_name}})
                 elif act == "CONSUME":
+                    p_row = snap["player"]
+                    if holder not in (p_row["name"], snap["key"]):
+                        events.append(f"CLARIFY — '{n}' is not in the player's "
+                                      f"keeping (held by '{holder}'); nothing "
+                                      f"is used.")
+                        continue
                     calls.append({"fn": engine.consume_item, "args": {"item": n}})
                 elif act == "EQUIP":
                     calls.append({"fn": engine.equip_to, "args": {"npc": p_name, "item": n}})

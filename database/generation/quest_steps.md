@@ -30,8 +30,7 @@ alongside.
   lowest-numbered incomplete one; a later step is locked until the earlier
   ones are done. Write steps so each follows naturally from the last.
 - **description states the task AND how to pass it.** The DM judges completion
-  from this prose plus the scene. Be concrete about the goal ("Kill Grull in
-  the sunken mill") so the judge and the fact-check agree.
+  from this prose plus the scene. Be concrete about the goal ("Kill `<monster>` in `<cell>`") so the judge and the fact-check agree.
 - **cell is where the step happens.** The player must be in this cell for the
   step to complete (the engine checks). A puzzle step's cell must equal the
   puzzle's cell. Nullable for steps that happen "wherever" (rare).

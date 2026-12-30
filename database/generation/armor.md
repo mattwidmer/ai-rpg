@@ -8,7 +8,7 @@ design.
 
 | Column | Rules |
 |--------|-------|
-| `name` | PRIMARY KEY — plain functional name ("Linen Tunic", "Reed Mail"). Duplicates numbered. |
+| `name` | PRIMARY KEY — plain functional name (a material + a slot, e.g. `<cloth chest armor>`). Duplicates numbered. |
 | `description` | What it looks like — one or two concrete sentences. |
 | `value` | INTEGER — gold. |
 | `slot` | The armor slot it fits: `head` \| `chest` \| `shoulders` \| `arms` \| `hands` \| `legs` \| `feet`. |
@@ -25,7 +25,7 @@ design.
 - **damage_reduction is a percentage, modest.** 0–20% for light gear (a tunic,
   reed mail), up to ~40% for heavy plate. It stacks with the wearer's
   fortitude in the engine's reduction math (capped so no one is invulnerable).
-  Keep numbers honest — "Linen Tunic" at 8% is good for cloth.
+  Keep numbers honest — a plain cloth chest piece at 8% is good for cloth.
 - **The holder rule is absolute** (see items.md).
 - **Generated unenchanted.** `stat_bonuses` `{}`, `enchanted` 0.
 

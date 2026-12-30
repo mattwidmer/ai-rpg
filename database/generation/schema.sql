@@ -80,7 +80,7 @@ CREATE TABLE npcs (
 
 -- items — made/usable things: tools, treasure, jewelry, clothing. Enchanting writes onto the item row itself (stat_bonuses + enchanted); the pre-enchantment row is preserved in item_backups.
 CREATE TABLE items (
-    name          TEXT PRIMARY KEY,      -- duplicates numbered ("Iron Shortsword 1")
+    name          TEXT PRIMARY KEY,      -- duplicates numbered (`<a plain blade> 1`)
     description   TEXT,                  -- what it looks like
     value         INTEGER,              -- int — gold
     slot          TEXT,                  -- jewelry slot: necklace | ring | bracelet | face; NULL for non-jewelry
@@ -112,20 +112,20 @@ CREATE TABLE turn_history (
 
 -- npc_races — the peoples of the world; stat bonuses deferred until actually specced
 CREATE TABLE npc_races (
-    name         TEXT PRIMARY KEY,      -- "Elves", "Snow-Golems", "Birdmen"
+    name         TEXT PRIMARY KEY,      -- `<a race>` (fixed list in npc_races.md)
     description  TEXT                   -- what they look like + how they live and behave — every member is written from this field
 );
 
 -- random_events — mundane everyday flavor, zero consequence. Cell-specific.
 CREATE TABLE random_events (
-    name         TEXT PRIMARY KEY,      -- "Starling Flock"
+    name         TEXT PRIMARY KEY,      -- `<an event name>`
     description  TEXT,                  -- a complete small scene — who's involved, what happens, how it ends harmlessly
     cell         TEXT                   -- "x,y" — the cell where this event can fire
 );
 
 -- regions — the designed countries; cells point here by name
 CREATE TABLE regions (
-    name                      TEXT PRIMARY KEY,   -- "Moonfern Marsh"
+    name                      TEXT PRIMARY KEY,   -- `<a region>` (fixed list in regions.md)
     ruling_race               TEXT,              -- → npc_races.name
     environment               TEXT,              -- the lay of the land, a few sentences
     climate                   TEXT,              -- standing baseline — what the air is like, not a specific storm
@@ -136,14 +136,14 @@ CREATE TABLE regions (
 
 -- weather — catalog of conditions per region; a future weather system assigns current_weather
 CREATE TABLE weather (
-    name         TEXT PRIMARY KEY,      -- "Fog Bank"
+    name         TEXT PRIMARY KEY,      -- `<a weather condition>`
     description  TEXT,                  -- what it looks/feels like + what it does to travel and scenes — prose, no numbers
     region       TEXT                   -- → regions.name — the region this weather can appear in
 );
 
 -- spells — one table for every spell; the true power lives in the description (referenced by the DM whenever cast); damage optional — NULL for non-attack spells
 CREATE TABLE spells (
-    name         TEXT PRIMARY KEY,      -- "Magic Arrow", "Levitate"
+    name         TEXT PRIMARY KEY,      -- `<a spell>` (fixed list in spells.md)
     description  TEXT,                  -- 1) what it looks like when cast, 2) how it looks as it exists, 3) how it fades out or settles in; notes on target materials/entities
     damage       INTEGER,              -- attack spells only: 1-100 (most 1-15, competent 16-40, expert 40-80, legendary 80+); NULL for utility spells
     heal         INTEGER,              -- heal spells only: HP restored on cast (capped at the target's max); NULL for everything else
@@ -152,7 +152,7 @@ CREATE TABLE spells (
 
 -- armor — worn protection — one row per physical suit/plate; position rules identical to items
 CREATE TABLE armor (
-    name               TEXT PRIMARY KEY,   -- "Reed Mail"
+    name               TEXT PRIMARY KEY,   -- `<a chest armor>`
     description        TEXT,               -- what it looks like
     value              INTEGER,            -- int — gold
     slot               TEXT,               -- the armor slot it fits: head | chest | shoulders | arms | hands | legs | feet
@@ -176,7 +176,7 @@ CREATE TABLE weapons (
 
 -- crafting_materials — raw parts the world yields: monster drops, plant harvests, critter catches; feed crafting. Position rules identical to items.
 CREATE TABLE crafting_materials (
-    name          TEXT PRIMARY KEY,      -- numbered on duplicates ("Warg Fang 1")
+    name          TEXT PRIMARY KEY,      -- numbered on duplicates (`<a drop> 1`)
     description   TEXT,                  -- what it is, where it came from, what it's good for
     value         INTEGER,               -- int — gold
     effect        TEXT,                  -- optional | NULL — a property the material itself has
@@ -226,7 +226,7 @@ CREATE TABLE critters (
 
 -- plants — growing things; stay in their cell; the world's gathering system
 CREATE TABLE plants (
-    name               TEXT PRIMARY KEY,   -- descriptive ("Moonfern Thicket")
+    name               TEXT PRIMARY KEY,   -- descriptive (`<a plant>`)
     description        TEXT,               -- look + what it does in the light
     cell               TEXT,               -- "x,y" — the cell this plant grows in
     location_in_cell   TEXT,            -- a zone name from the cell's layout

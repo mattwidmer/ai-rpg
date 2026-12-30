@@ -9,7 +9,7 @@ document covers item design.
 
 | Column | Rules |
 |--------|-------|
-| `name` | PRIMARY KEY — plain functional name ("Brass Compass", "Old Coin Purse"). Duplicates numbered ("Iron Shortsword 1", "Iron Shortsword 2"). |
+| `name` | PRIMARY KEY — plain functional name (`<a navigation tool>`, `<a coin container>`). Duplicates numbered (`<a plain blade> 1`, `<a plain blade> 2`). |
 | `description` | What it looks like — one or two concrete sentences. |
 | `value` | INTEGER — gold. The trade price base; charisma adjusts it at sale time. |
 | `slot` | Jewelry slot: `necklace` \| `ring` \| `bracelet` \| `face`; NULL for non-jewelry. |
@@ -23,8 +23,8 @@ document covers item design.
   crafting_materials) has exactly one holder: an NPC name or a cell coordinate.
   At generation, place every item on a real NPC or a real cell floor. An item
   with holder NULL or a nonsense holder is unreachable.
-- **Plain names, numbered duplicates.** "Sealed Vial", not "Vial of Unseen
-  Sorrows". Two of the same thing are "Old Coin Purse" and "Old Coin Purse 2" —
+- **Plain names, numbered duplicates.** a plain container name, not "Vial of Unseen
+  Sorrows". Two of the same thing are `<a coin container>` and `<a coin container> 2` —
   the engine numbers duplicates, generation should too.
 - **value drives the economy.** It is the gold the item is worth; trade prices
   scale from it (charisma discounts up to 50%). Keep values proportional to

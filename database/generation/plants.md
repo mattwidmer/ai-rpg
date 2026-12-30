@@ -8,7 +8,7 @@ in `schema_design.json`; this document covers plant design.
 
 | Column | Rules |
 |--------|-------|
-| `name` | PRIMARY KEY — descriptive: "Dreamthistle", "Glowblossom", "Meadowmint". The plant's real name, plain and botanical. |
+| `name` | PRIMARY KEY — descriptive (`<a thistle>`, `<a glowing flower>`, `<a mint herb>`). The plant's real name, plain and botanical. |
 | `description` | Look + what it does in the light. One or two sentences: what it looks like and its one characteristic behavior. |
 | `cell` | "x,y" — the cell this plant grows in. |
 | `location_in_cell` | A zone name from the cell's layout — a static thing has one true spot. |
@@ -29,8 +29,7 @@ in `schema_design.json`; this document covers plant design.
   means a herb the player can revisit; a long one (20+) means a rare regrowth.
   `advance_time` decrements `current_cooldown` and flips `harvest_ready` when
   it reaches 0.
-- **Description carries the characteristic.** "A soft violet thistle that does
-  not prick; its seeds drift like slow snow when the wind stirs" — the look
+- **Description carries the characteristic.** "A soft thistle that does not prick; its seeds drift like slow snow when the wind stirs" — the look
   plus the one behavior that makes it this plant and not another.
 - **Placement follows ecology.** Marsh plants by water, forest plants under
   trees, meadow herbs in open ground. Read the cell's terrain and zones.
