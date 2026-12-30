@@ -2,11 +2,11 @@
 """Render the world map from database/world.db as a text grid.
 
 Usage:
-    python3 view_map.py                 # full 30x30 grid + legend (terminal)
-    python3 view_map.py --cell 3 0      # inspect one cell (full row)
-    python3 view_map.py --block 2 -1    # list the 9 cells of a 3x3 block
-    python3 view_map.py --html          # write map.html (browser view)
-    python3 view_map.py --html --pending database/batches/02d_plains_se.json
+    python3 tools/view_map.py                 # full 30x30 grid + legend (terminal)
+    python3 tools/view_map.py --cell 3 0      # inspect one cell (full row)
+    python3 tools/view_map.py --block 2 -1    # list the 9 cells of a 3x3 block
+    python3 tools/view_map.py --html          # write map.html (browser view)
+    python3 tools/view_map.py --html --pending database/batches/02d_plains_se.json
                                        # overlay a pending batch in dashed outline
 """
 import json
@@ -15,7 +15,8 @@ import sqlite3
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(HERE, "database", "world.db")
+ROOT = os.path.dirname(HERE)  # project root (tools/ is one level down)
+DB_PATH = os.path.join(ROOT, "database", "world.db")
 
 SYMBOLS = {
     "market": "#",
@@ -195,7 +196,7 @@ def render_html(cells, pending=None):
 <div class="grid">{"".join(divs)}</div>
 <p>{legend} &nbsp;·&nbsp; dashed red = pending batch · thick lines = region-block boundaries</p>
 </body></html>"""
-    out_path = os.path.join(HERE, "map.html")
+    out_path = os.path.join(ROOT, "map.html")
     with open(out_path, "w") as f:
         f.write(html)
     return out_path
@@ -208,7 +209,7 @@ def main():
         pending = set()
         if "--pending" in args:
             i = args.index("--pending")
-            batch = json.load(open(os.path.join(HERE, args[i + 1])))
+            batch = json.load(open(os.path.join(ROOT, args[i + 1])))
             pending = {(r["x"], r["y"]) for r in batch.get("cells", [])}
         path = render_html(cells, pending)
         print(f"wrote {path} — open it in a browser")

@@ -6,6 +6,12 @@ admin mode — the database is built before play and only ever changed by play.
 
 ## Layout
 
+Core game modules stay at the project root: they import each other as
+top-level modules (`engine`, `context`, `llm`, `question_tree`,
+`run_turn`, `npc_speaker`) and resolve `database/`, `prompts/` and
+`web/` relative to the root. Standalone tools live in `tools/`;
+completed plan/handoff documents live in `docs/archive/`.
+
 ```
 run_turn.py          entry point: one turn = question tree + history row
 play.py              terminal game loop: /pet, /companion, /stats, /reset
@@ -17,22 +23,35 @@ context.py           DB renderers: scene, player state, world backdrop,
                      recent turns (last n=5 verbatim pairs)
 npc_speaker.py       the NPC dialogue engine call (talk pathway)
 llm.py               the one shared LLM client (config at top)
+web_server.py        FastAPI server: GET /state, POST /action, GET /stage
+run_game.sh          one-command launcher (server on :8765)
 prompts/dm_core.txt  DM role + contract + narrator doctrine
 prompts/npc_speaker_system.txt  the NPC engine's system prompt (vendored)
-web_server.py        FastAPI server: GET /state, POST /action, GET /stage
 web/index.html       three-column play UI (player panel, transcript, map)
-run_game.sh          one-command launcher (server on :8765)
-view_map.py          terminal/HTML map viewer for the whole world
-prompt_trace.py      prints every prompt of a turn (prompt auditing)
-import_cell.py       imports a generated cell/batch JSON into world.db
+web/designer.html    cell-designer UI (tools/designer_server.py)
+tools/
+  import_cell.py     imports a generated cell/batch JSON into world.db
+  view_map.py        terminal/HTML map viewer for the whole world
+  prompt_trace.py    prints every prompt of a turn (prompt auditing)
+  cell_designer.py   interactive cell-frame designer -> database/cells_design/
+  designer_server.py web cell designer on :8766 (cells table + spec files)
 database/
   generation/
     schema_design.json   the locked schema — every table and field
     schema.sql           DDL emitted 1:1 from the JSON (JSON wins)
     *.md                 per-table generation guides (cells, npcs, quests, ...)
+    BRIEF.md             short generation brief (read instead of all guides)
+    COMPENDIUM.md        name-bin compendium spec (phase 1: names only)
     world_theme.md       style/tone rules for all generated content
   batches/             applied generation batches (JSON) + tooling
-  world.db             the game state (2,025 cells; gitignored)
+  cells_design/        cell spec files from the designer tools
+  world.db             the game state (gitignored; see "Running it")
+docs/
+  NOTES.md            living audit log (bugs/oversights; fixed = deleted)
+  archive/            completed plans & handoffs (GAMEPLAN, quest-system
+                     handoff, NPC dialogue integration) — historical only
+archive/
+  setup_quest.py      DEPRECATED retired-schema seeder (exits immediately)
 ```
 
 ## How a turn works
@@ -63,12 +82,16 @@ a missing cell is narrated as the edge of the mapped world.
 
 ## Running it
 
+> **Current state (2026-12-29):** `database/world.db` was wiped
+> 2026-12-28 and holds only the starter cell (0,0) — the 45×45 husk
+> grid is not regenerated yet. Regenerate husks before bulk generation.
+
 1. Build an empty DB from the schema:
    `sqlite3 database/world.db < database/generation/schema.sql`
 2. Generate the world in reviewable batches: an external agent works from
    `database/generation/schema_design.json` + the per-table guides in
    `database/generation/`, writing batch JSON into the DB for review
-   (`python3 import_cell.py <batch.json>`); `database/batches/make_husks.py`
+   (`python3 tools/import_cell.py <batch.json>`); `database/batches/make_husks.py`
    pre-fills the 45×45 cell grid.
 3. Play:
    `./run_game.sh`                          # browser game on :8765
@@ -90,4 +113,4 @@ a missing cell is narrated as the edge of the mapped world.
 - **One LLM client.** A single `llm.py` with a model override for pregeneration.
 - **Integer-id quest system.** `quests`/`quest_steps` use surrogate ids and
   typed JSON rewards (the one deliberate break from the name-key convention);
-  see `QUEST_SYSTEM_HANDOFF.md` (done) and the quest fact-checks in engine.py.
+  see `docs/archive/QUEST_SYSTEM_HANDOFF.md` (done) and the quest fact-checks in engine.py.

@@ -3,16 +3,16 @@
 This script targets the RETIRED quest schema: it writes `quests(reward_gold)`
 and `quest_steps(quest, step, cell, prompt)` — the pre-2026-12-16 shape. The
 live schema is integer-id keyed (quests.id / quest_steps.quest_id, see
-QUEST_SYSTEM_HANDOFF.md); running this against world.db raises
+docs/archive/QUEST_SYSTEM_HANDOFF.md); running this against world.db raises
 OperationalError on the first quests INSERT (no column 'reward_gold').
 Kept only as a historical example of quest seeding. For fresh quest content
-use database/batches/*.json + import_cell.py.
+use database/batches/*.json + tools/import_cell.py.
 """
 import sqlite3, json
 import sys
 
 print("setup_quest.py is deprecated — it writes the retired quest schema "
-      "and will fail against the live DB. See QUEST_SYSTEM_HANDOFF.md.",
+      "and will fail against the live DB. See docs/archive/QUEST_SYSTEM_HANDOFF.md.",
       file=sys.stderr)
 sys.exit(1)
 

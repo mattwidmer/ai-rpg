@@ -7,7 +7,7 @@ tick the events it promises, and save. Saves write straight to
 database/world.db (the cells table only) and mirror to
 database/cells_design/<name>.json spec files.
 
-Run:  python3 designer_server.py [port]      (default 8766)
+Run:  python3 tools/designer_server.py [port]      (default 8766)
       V5_DB=<path> overrides the database (used for testing on copies).
 
 Plugged into home-hub as the "cell-designer" app (port 8766).
@@ -25,9 +25,10 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 HERE = Path(__file__).parent
-DB_PATH = Path(os.environ.get("V5_DB") or (HERE / "database" / "world.db"))
-WEB_DIR = HERE / "web"
-DESIGN_DIR = HERE / "database" / "cells_design"
+ROOT = HERE.parent  # project root (tools/ is one level down)
+DB_PATH = Path(os.environ.get("V5_DB") or (ROOT / "database" / "world.db"))
+WEB_DIR = ROOT / "web"
+DESIGN_DIR = ROOT / "database" / "cells_design"
 
 X0, X1 = -22, 22          # world extent (45x45)
 Y0, Y1 = -22, 22

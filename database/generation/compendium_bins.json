@@ -1,5 +1,5 @@
 {
- "status": "bins proposed, not filled - awaiting confirmation",
+ "status": "partially filled 2026-12-29: first_names and surnames filled (502 each, target 500); critter_names rules confirmed (target 216), names not yet filled; all other bins unconfirmed and empty. Source of truth: compendium/bins/<bin>/names.json",
  "rules": [
   "No example names in this file: use <placeholders> only, so no name seeds later generation.",
   "A compendium entry is a reusable template. A DB row placed in a cell gets a unique name (numbered duplicates).",
@@ -25,7 +25,7 @@
   },
   {
    "bin": "critter_names",
-   "target": 200,
+   "target": 216,
    "maps_to": "critters",
    "notes": "Proper names for named companions/pets only; descriptive kind-names stay descriptive.",
    "names": []

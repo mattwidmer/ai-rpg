@@ -1,3 +1,8 @@
+> **Moved to `docs/` 2026-12-29** (was root `NOTES.md`). Living audit log —
+> still active; fixed findings are deleted from it, not annotated. Paths in
+> the body below are as written on 2026-12-23; tools moved to `tools/` and
+> plan/handoff docs to `docs/archive/` on 2026-12-29 (see `docs/README.md`).
+
 # V5 Audit Notes
 
 Autonomous review of documentation + code for bugs, oversights, improvements.

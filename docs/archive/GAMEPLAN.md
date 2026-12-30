@@ -1,3 +1,10 @@
+> **ARCHIVED 2026-12-29 — historical plan, not the current plan of record.**
+> January plan agreed 2026-12-07, status last updated 2026-12-23. Phases 0–2
+> landed; Phase 3 was partial. Do not treat the 2026-12-23 husk claim
+> (2,025 cells) as current: `database/world.db` was wiped 2026-12-28 and
+> currently holds only the starter cell (0,0). Current state: see
+> `../NOTES.md` and the root `README.md`. Body below is preserved as written.
+
 # GAMEPLAN — January Playable Release
 
 The plan of record for wrapping AI_RPG into a **playable release by January**.

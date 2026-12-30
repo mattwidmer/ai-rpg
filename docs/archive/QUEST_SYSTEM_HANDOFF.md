@@ -1,3 +1,9 @@
+> **ARCHIVED 2026-12-29 — task DONE 2026-12-16.** The integer-id quest
+> migration described below was carried out and verified against the live DB.
+> This is a historical handoff/spec, not an open task. Current quest rules:
+> `database/generation/quests.md`, `database/generation/quest_steps.md`,
+> and the fact-checks in `engine.py`. Body below is preserved as written.
+
 # Quest System Redesign — Implementation Handoff
 
 > **STATUS: DONE (2026-12-16).** The migration described below has been

@@ -17,8 +17,9 @@ import sys
 from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(HERE, "database", "world.db")
-DESIGN_DIR = os.path.join(HERE, "database", "cells_design")
+ROOT = os.path.dirname(HERE)  # project root (tools/ is one level down)
+DB_PATH = os.path.join(ROOT, "database", "world.db")
+DESIGN_DIR = os.path.join(ROOT, "database", "cells_design")
 
 # ---------------------------------------------------------------- lists ---
 

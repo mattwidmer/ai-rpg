@@ -2,7 +2,7 @@
 """Import a generated cell (JSON) into world.db — validated.
 
 Usage:
-    python3 import_cell.py <path_to_json_file> [--dry-run]
+    python3 tools/import_cell.py <path_to_json_file> [--dry-run]
 
 The JSON file has top-level keys matching table names:
     cells, buildings, npcs, critters, plants, monsters, puzzles,
@@ -33,8 +33,9 @@ import sqlite3
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.environ.get("V5_DB") or os.path.join(HERE, "database", "world.db")
-SCHEMA_PATH = os.path.join(HERE, "database", "generation", "schema.sql")
+ROOT = os.path.dirname(HERE)  # project root (tools/ is one level down)
+DB_PATH = os.environ.get("V5_DB") or os.path.join(ROOT, "database", "world.db")
+SCHEMA_PATH = os.path.join(ROOT, "database", "generation", "schema.sql")
 
 JSON_FIELDS = {
     "npcs": {"attack_moves", "spells_known"},

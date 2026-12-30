@@ -1,3 +1,9 @@
+> **ARCHIVED 2026-12-29 — talk pathway wired (2026-12-15/23).** Items 1–3 and
+> 5 are closed; only item 4 (optional `dm_core.txt` staged-speech guidance)
+> was still open at archive time. This is a historical integration record,
+> not an open task. Current talk pathway: `npc_speaker.py` +
+> `prompts/npc_speaker_system.txt`. Body below is preserved as written.
+
 # NPC Dialogue Engine — Integration Notes
 
 Status: 2026-12-15 (updated 2026-12-23 — item 5 re-checked and CLOSED;

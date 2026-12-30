@@ -5,9 +5,12 @@ The old name pools are wiped: `name_pool.json`, `names.md`, and
 show a cell template, ask for e.g. 15 flame spiders and a spell as loot in
 a chest, and the entries are drawn from here instead of invented fresh.
 
-**Status: bins proposed, not filled. Awaiting confirmation before any
-names are generated.** Machine-readable skeleton:
-`compendium_bins.json` (every bin currently has `"names": []`).
+**Status (updated 2026-12-29): partially filled.** `first_names` and
+`surnames` are filled (502 each, target 500) and `critter_names` rules
+are confirmed (target 216, names not yet filled). All other bins are
+unconfirmed and empty. The source of truth is each bin's
+`compendium/bins/<bin>/names.json`; `compendium_bins.json` is only a
+skeleton index (its `"names"` arrays stay empty).
 
 ## Rules
 
@@ -35,7 +38,7 @@ names are generated.** Machine-readable skeleton:
 |---|---|---|
 | `first_names` | 500 | npcs |
 | `surnames` | 500 | npcs |
-| `critter_names` | 200 | critters (named companions only) |
+| `critter_names` | 216 | critters (named companions only) |
 | `monster_kinds` | 200 | monsters (reusable kind templates) |
 | `plant_names` | 200 | plants |
 | `building_names` | 200 | buildings |
@@ -80,5 +83,6 @@ names are generated.** Machine-readable skeleton:
 
 ## Next step
 
-Confirm (or revise) the bins above. Only then fill `compendium_bins.json`
-bin by bin, then write descriptions and stats for each entry.
+Confirm (or revise) each bin's rules one at a time, then fill that bin's
+`compendium/bins/<bin>/names.json` with `compendium/generate.py`, then
+write descriptions and stats for each entry (phase 2).

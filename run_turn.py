@@ -56,7 +56,7 @@ def run_turn(player_input, db, extra_events=(), log_input=None):
     except BaseException:
         # A failed turn must never leave its partial engine changes in an
         # open transaction - otherwise the NEXT turn commits them, applying
-        # state from a turn that never narrated anything (NOTES.md #130).
+        # state from a turn that never narrated anything (docs/NOTES.md #130).
         # Roll back and re-raise; the caller reports the error and the world
         # stays as it was before this turn.
         try:

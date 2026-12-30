@@ -1,7 +1,9 @@
 # Compendium generation
 
 One folder per bin: `bins/<bin>/rules.md` (the confirmed rules) and
-`bins/<bin>/names.json` (the filled names, starting empty).
+`bins/<bin>/names.json` (the filled names). Status 2026-12-29:
+`first_names`/`surnames` filled (502 each); `critter_names` confirmed,
+not yet filled; all other bins unconfirmed and empty.
 
 `generate.py` is the only generator. It reuses the shared `llm.py`
 client (Radiance-Omni at `http://127.0.0.1:8000`, key from `.env`),

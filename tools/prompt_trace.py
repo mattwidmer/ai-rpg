@@ -1,7 +1,7 @@
 """prompt_trace.py — run ONE turn against a throwaway DB copy and print
 every LLM call's full input (system + prompt) in order.
 
-Usage: python3 prompt_trace.py "look around" > /tmp/prompt_trace.txt
+Usage: python3 tools/prompt_trace.py "look around" > /tmp/prompt_trace.txt
 """
 import shutil
 import sqlite3
@@ -9,9 +9,11 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
+ROOT = HERE.parent  # project root (tools/ is one level down)
+sys.path.insert(0, str(ROOT))
 DBFILE = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("/tmp/v5trace.db")
 if not DBFILE.exists():
-    shutil.copy(HERE / "database" / "world.db", DBFILE)
+    shutil.copy(ROOT / "database" / "world.db", DBFILE)
 
 import llm as llm_mod
 import run_turn as rt

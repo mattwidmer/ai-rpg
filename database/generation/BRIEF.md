@@ -11,7 +11,7 @@ already exists — do not rewrite it.
 1. Draw names **only** from the compendium (`database/generation/COMPENDIUM.md` /
    `compendium_bins.json`). Never invent or reuse names. Parents/shopkeepers count as NPCs.
 2. Write **one JSON batch** (see `import_cell.py` docstring for shape).
-3. `python3 import_cell.py batch.json --dry-run` — fix every error it
+3. `python3 tools/import_cell.py batch.json --dry-run` — fix every error it
    reports, then run without `--dry-run`. It validates zones, holders,
    races, harvests/drops, quest links, and duplicate names, and computes
    NPC HP/MP for you. Do not hand-write `current_hp`/`current_mp`.
